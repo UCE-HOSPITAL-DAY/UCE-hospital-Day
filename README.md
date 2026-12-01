@@ -46,11 +46,12 @@ The project plans separate local, QA, and production demonstration environments.
 | Path | Purpose |
 | --- | --- |
 | `backend/` | Spring Boot application, business rules, and API endpoints |
-| `frontend-public/` | Astro public portal |
-| `frontend-app/` | React host application for authenticated users |
-| `frontend-admin/` | Administrative microfrontend |
-| `packages/ui/` | Shared interface components |
-| `packages/api/` | Shared API contracts and client code |
+| `apps/web/` | Astro public portal |
+| `apps/host/` | React application for patients and professionals |
+| `apps/admin/` | Administrative microfrontend |
+| `apps/desktop/` | Tauri desktop client |
+| `apps/mobile/` | Capacitor Android client |
+| `packages/shared/` | Shared models, API clients and components |
 | `infra/docker/` | Container definitions and local environment setup |
 | `infra/aws/` | AWS infrastructure configuration |
 | `infra/keycloak/` | Identity provider configuration |
