@@ -1,0 +1,25 @@
+import type { ReactNode } from 'react'
+import { AppBar, Box, Toolbar, Typography } from '@mui/material'
+import AppNav from './AppNav'
+
+interface AppLayoutProps {
+  children: ReactNode
+}
+
+export default function AppLayout({ children }: AppLayoutProps) {
+  return (
+    <Box sx={{ minHeight: '100vh', bgcolor: 'background.default' }}>
+      <AppBar position="static" color="primary">
+        <Toolbar>
+          <Typography variant="h6" component="span" sx={{ mr: 4 }}>
+            Hospital del Día UCE
+          </Typography>
+          <AppNav />
+        </Toolbar>
+      </AppBar>
+      <Box component="main" sx={{ p: 3 }}>
+        {children}
+      </Box>
+    </Box>
+  )
+}
