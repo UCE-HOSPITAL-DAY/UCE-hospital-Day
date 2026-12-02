@@ -31,3 +31,10 @@ docker compose down -v  # deletes the data
 
 See [Local Setup](../../README.md#local-setup) for the full startup steps.
 
+### Keycloak Test Users (Synthetic Data)
+The realm import creates the following test users (password: `Test1234!`):
+- `patient.test` (Role: PATIENT)
+- `professional.test` (Role: PROFESSIONAL)
+- `admin.test` (Role: ADMIN)
+
+*Note: Public self-registration is enabled and automatically assigns the `PATIENT` role.*
