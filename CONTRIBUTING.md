@@ -28,3 +28,9 @@ Never push directly to `main` or `test`.
 
 ## Architecture decisions
 Copy `docs/adr/0000-template.md` to `docs/adr/NNNN-title.md`.
+## Verificación automática (CI)
+
+Todo pull request hacia `main` o `test` ejecuta el check `repo-checks`
+(`.github/workflows/ci.yml`). Verifica que existan `README.md`,
+`CONTRIBUTING.md` y `.gitignore`, y que no haya archivos `.env` versionados.
+`main` exige que este check pase antes de fusionar.
