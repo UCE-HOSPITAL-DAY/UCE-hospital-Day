@@ -11,3 +11,4 @@ The `postgres` service must show `healthy`.
 ## Stop
 docker compose down # keeps the data
 docker compose down -v # deletes the data
+| Keycloak | 8081 | Admin console at http://localhost:8081; realm `uce-day-hospital` is imported on first start |
