@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main, test]
+
+permissions:
+  contents: read
+
+jobs:
+  repo-checks:
+    name: repo-checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify required files exist
+        run: |
+          for f in README.md CONTRIBUTING.md .gitignore; do
+            test -f "$f" || { echo "Falta $f"; exit 1; }
+          done
+
+      - name: Verify no env files are tracked
+        run: |
+          if git ls-files | grep -E '(^|/)\.env(\..+)?$' | grep -v '\.env\.example$'; then
+            echo "Hay archivos .env versionados"
+            exit 1
+          fi
