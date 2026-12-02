@@ -60,6 +60,78 @@ The project plans separate local, QA, and production demonstration environments.
 | `tests/load/` | Performance and load tests |
 | `.github/workflows/` | GitHub Actions workflows |
 
+## Local Setup
+
+These commands start the parts of the project that exist today: the local dependencies (PostgreSQL and Keycloak) and the React host application. No real secrets are needed; the example values are for local use only.
+
+### Prerequisites
+
+| Tool | Version |
+| --- | --- |
+| Git | Any recent version |
+| Node.js | 20.19 or later, or 22.12 or later (required by Vite) |
+| npm | Included with Node.js |
+| Docker | Docker Desktop or Docker Engine with Compose v2 (`docker compose`) |
+
+### 1. Clone the repository and switch to `test`
+
+```bash
+git clone https://github.com/UCE-HOSPITAL-DAY/UCE-hospital-Day.git
+cd UCE-hospital-Day
+git switch test
+```
+
+### 2. Install the JavaScript dependencies
+
+Run this once from the repository root. npm workspaces install every app in `apps/*` and the shared package `@uce/shared` with a single lockfile.
+
+```bash
+npm install
+```
+
+### 3. Start PostgreSQL and Keycloak
+
+```bash
+cd infra/docker
+cp .env.example .env
+docker compose up -d
+docker compose ps
+```
+
+Wait until both services show `healthy`. Keycloak can take about a minute on the first start while it imports the `uce-day-hospital` realm.
+
+| Service | URL or port | Notes |
+| --- | --- | --- |
+| PostgreSQL | `localhost:5432` | Database and user come from `.env` |
+| Keycloak | http://localhost:8081 | Admin console; user and password come from `.env` |
+
+### 4. Run the React host application
+
+From the repository root:
+
+```bash
+npm run dev -w host
+```
+
+Open http://localhost:5173. The Keycloak `hospital-web` client expects this port, so keep the default.
+
+To check that the application compiles:
+
+```bash
+npm run build -w host
+npm run lint -w host
+```
+
+### Stop the local environment
+
+```bash
+cd infra/docker
+docker compose down     # keeps the data
+docker compose down -v  # also deletes the database volume
+```
+
+The backend (`backend/`) and the other clients (`apps/web`, `apps/admin`, `apps/desktop`, `apps/mobile`) do not have runnable code yet. Their setup steps will be added here as each one is delivered.
+
 ## Project Roadmap
 
 | Phase | Objective |
