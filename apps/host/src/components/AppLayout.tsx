@@ -10,8 +10,8 @@ export default function AppLayout({ children }: AppLayoutProps) {
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default' }}>
       <AppBar position="static" color="primary">
-        <Toolbar>
-          <Typography variant="h6" component="span" sx={{ mr: 4 }}>
+        <Toolbar sx={{ flexWrap: 'wrap', gap: 1, py: 1 }}>
+          <Typography variant="h6" component="span" sx={{ mr: 3 }}>
             Hospital del Día UCE
           </Typography>
           <AppNav />

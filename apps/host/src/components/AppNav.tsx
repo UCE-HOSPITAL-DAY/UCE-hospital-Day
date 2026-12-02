@@ -10,7 +10,7 @@ const links = [
 
 export default function AppNav() {
   return (
-    <Box component="nav" sx={{ display: 'flex', gap: 1 }}>
+    <Box component="nav" sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
       {links.map((link) => (
         <Button key={link.to} color="inherit" component={RouterLink} to={link.to}>
           {link.label}
