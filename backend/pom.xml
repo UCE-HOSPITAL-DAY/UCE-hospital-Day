@@ -11,7 +11,7 @@
 	<groupId>ec.edu.uce.hospitaldia</groupId>
 	<artifactId>backend</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name/>
+	<name>uce-hospital-day</name>
 	<description/>
 	<url/>
 	<licenses>
@@ -41,6 +41,11 @@
 			<artifactId>archunit-junit5</artifactId>
 			<version>${archunit.version}</version>
 			<scope>test</scope>
+		</dependency>
+
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-actuator</artifactId>
 		</dependency>
 
 		<dependency>
