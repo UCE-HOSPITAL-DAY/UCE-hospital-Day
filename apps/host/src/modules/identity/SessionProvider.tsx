@@ -1,17 +1,37 @@
-import { useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 import type { ReactNode } from 'react'
+import { useAuth } from 'react-oidc-context'
+import type { UserProfile } from '@uce/shared'
 import { SessionContext } from './SessionContext'
-import type { SessionState } from './SessionContext'
+import type { SessionState, SessionStatus } from './SessionContext'
+import { userFromOidc } from './userFromOidc'
 
 interface SessionProviderProps {
   children: ReactNode
 }
 
-/** Placeholder: real sign-in state arrives with the OIDC tickets (DP-38, DP-186). */
+
 export default function SessionProvider({ children }: SessionProviderProps) {
+  const { isLoading, isAuthenticated, user: oidcUser, signinRedirect, signoutRedirect } =
+    useAuth()
+  // A token refresh creates a new OIDC user object. Keying the profile by its
+  // content keeps the same `user` reference, so consumers do not re-render.
+  const profileKey = oidcUser ? JSON.stringify(userFromOidc(oidcUser)) : ''
+  const user = useMemo(
+    () => (profileKey ? (JSON.parse(profileKey) as UserProfile) : null),
+    [profileKey],
+  )
+
+  let status: SessionStatus = 'unauthenticated'
+  if (isLoading) status = 'loading'
+  else if (isAuthenticated) status = 'authenticated'
+
+  const signIn = useCallback(() => signinRedirect(), [signinRedirect])
+  const signOut = useCallback(() => signoutRedirect(), [signoutRedirect])
+
   const value = useMemo<SessionState>(
-    () => ({ status: 'unauthenticated', user: null }),
-    [],
+    () => ({ status, user, signIn, signOut }),
+    [status, user, signIn, signOut],
   )
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>
 }
