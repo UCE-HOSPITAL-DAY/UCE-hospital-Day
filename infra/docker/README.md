@@ -15,6 +15,11 @@ cd infra/docker
 cp .env.example .env
 docker compose up -d
 docker compose ps
+```
+
+## First user
+
+The realm is imported without users. Open the host, choose **Register** on the sign-in page and read the verification email in Mailpit. If the sign-in page has no **Register** link, the realm was imported before registration was enabled: run `docker compose down -v` and start again to import the current realm.
 
 ### Mailpit (Development Only)
 Mailpit is included as a local SMTP server for development. 
