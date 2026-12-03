@@ -1,12 +1,21 @@
-import { Link } from 'react-router-dom'
+import { Box, Button } from '@mui/material'
+import { Link as RouterLink } from 'react-router-dom'
+
+const links = [
+  { to: '/', label: 'Inicio' },
+  { to: '/patient', label: 'Paciente' },
+  { to: '/professional', label: 'Profesional' },
+  { to: '/admin', label: 'Administración' },
+]
 
 export default function AppNav() {
   return (
-    <nav style={{ display: 'flex', gap: 16, padding: 16 }}>
-      <Link to="/">Inicio</Link>
-      <Link to="/patient">Paciente</Link>
-      <Link to="/professional">Profesional</Link>
-      <Link to="/admin">Administración</Link>
-    </nav>
+    <Box component="nav" sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+      {links.map((link) => (
+        <Button key={link.to} color="inherit" component={RouterLink} to={link.to}>
+          {link.label}
+        </Button>
+      ))}
+    </Box>
   )
 }
