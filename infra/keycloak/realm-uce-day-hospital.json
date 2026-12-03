@@ -5,46 +5,17 @@
   "sslRequired": "external",
   "registrationAllowed": true,
   "registrationEmailAsUsername": true,
+  "verifyEmail": true,
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,
-  "defaultRole": {
-    "name": "default-roles-uce-day-hospital",
-    "description": "${role_default-roles}",
-    "composite": true,
-    "clientRole": false
-  },
-  "roles": {
-    "realm": [
-      {
-        "name": "offline_access",
-        "description": "${role_offline-access}"
-      },
-      {
-        "name": "uma_authorization",
-        "description": "${role_uma_authorization}"
-      },
-      {
-        "name": "PATIENT",
-        "description": "Paciente autorizado para agendar citas"
-      },
-      {
-        "name": "PROFESSIONAL",
-        "description": "Médico autorizado para gestionar su agenda"
-      },
-      {
-        "name": "ADMIN",
-        "description": "Administrador del sistema"
-      },
-      {
-        "name": "default-roles-uce-day-hospital",
-        "description": "${role_default-roles}",
-        "composite": true,
-        "composites": {
-          "realm": ["offline_access", "uma_authorization", "PATIENT"],
-          "client": { "account": ["view-profile", "manage-account"] }
-        }
-      }
-    ]
+  "smtpServer": {
+    "host": "mailpit",
+    "port": "1025",
+    "from": "no-reply@uce-day-hospital.local",
+    "fromDisplayName": "UCE Day Hospital",
+    "auth": "false",
+    "ssl": "false",
+    "starttls": "false"
   },
   "clients": [
     {
@@ -64,7 +35,9 @@
       "directAccessGrantsEnabled": false,
       "redirectUris": ["http://localhost:5173/*"],
       "webOrigins": ["http://localhost:5173"],
-      "attributes": { "pkce.code.challenge.method": "S256" },
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
       "protocolMappers": [
         {
           "name": "audience-hospital-api",
@@ -87,7 +60,9 @@
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
       "redirectUris": ["http://127.0.0.1/*"],
-      "attributes": { "pkce.code.challenge.method": "S256" },
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
       "protocolMappers": [
         {
           "name": "audience-hospital-api",
@@ -110,7 +85,9 @@
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
       "redirectUris": ["com.uce.dayhospital:/oauth2redirect"],
-      "attributes": { "pkce.code.challenge.method": "S256" },
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
       "protocolMappers": [
         {
           "name": "audience-hospital-api",

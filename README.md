@@ -130,7 +130,9 @@ docker compose down     # keeps the data
 docker compose down -v  # also deletes the database volume
 ```
 
-The backend (`backend/`) and the other clients (`apps/web`, `apps/admin`, `apps/desktop`, `apps/mobile`) do not have runnable code yet. Their setup steps will be added here as each one is delivered.
+The backend (`backend/`) runs with Java 21 and Maven (`cd backend && ./mvnw spring-boot:run`, then open http://localhost:8080/health). It needs the PostgreSQL container above, applies the Flyway migrations at startup and allows CORS for the host on port 5173. Set `SERVER_PORT` if port 8080 is already in use.
+
+The host needs `apps/host/.env` (copy `apps/host/.env.example`) with `VITE_OIDC_AUTHORITY=http://localhost:8081/realms/uce-day-hospital` and `VITE_API_BASE_URL=http://localhost:8080`. The realm has no users: use the **Register** link on the sign-in page and read the verification email in Mailpit (http://localhost:8025). The other clients (`apps/web`, `apps/admin`, `apps/desktop`, `apps/mobile`) do not have runnable code yet. Their setup steps will be added here as each one is delivered.
 
 ## Project Roadmap
 
