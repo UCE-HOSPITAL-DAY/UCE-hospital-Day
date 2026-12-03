@@ -1,0 +1,31 @@
+# syntax=docker/dockerfile:1
+
+# Production image for the React host application (apps/host).
+# Build from the repository root so npm workspaces can resolve @uce/shared:
+#   docker build -f apps/host/Dockerfile -t uce-host .
+
+# ---- Build stage ----
+FROM node:22-alpine AS build
+WORKDIR /app
+
+# Install dependencies first to reuse the layer cache when only source code changes.
+COPY package.json package-lock.json ./
+COPY apps/host/package.json apps/host/
+COPY packages/shared/package.json packages/shared/
+RUN npm ci --no-audit --no-fund
+
+COPY packages/shared packages/shared
+COPY apps/host apps/host
+RUN npm run build -w host
+
+# ---- Runtime stage ----
+# Unprivileged nginx: runs as a non-root user and listens on port 8080.
+FROM nginxinc/nginx-unprivileged:1.27-alpine AS runtime
+
+COPY apps/host/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/apps/host/dist /usr/share/nginx/html
+
+EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+  CMD wget -q --spider http://127.0.0.1:8080/ || exit 1

@@ -3,7 +3,49 @@
   "enabled": true,
   "displayName": "UCE Day Hospital",
   "sslRequired": "external",
-  "registrationAllowed": false,
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "defaultRole": {
+    "name": "default-roles-uce-day-hospital",
+    "description": "${role_default-roles}",
+    "composite": true,
+    "clientRole": false
+  },
+  "roles": {
+    "realm": [
+      {
+        "name": "offline_access",
+        "description": "${role_offline-access}"
+      },
+      {
+        "name": "uma_authorization",
+        "description": "${role_uma_authorization}"
+      },
+      {
+        "name": "PATIENT",
+        "description": "Paciente autorizado para agendar citas"
+      },
+      {
+        "name": "PROFESSIONAL",
+        "description": "Médico autorizado para gestionar su agenda"
+      },
+      {
+        "name": "ADMIN",
+        "description": "Administrador del sistema"
+      },
+      {
+        "name": "default-roles-uce-day-hospital",
+        "description": "${role_default-roles}",
+        "composite": true,
+        "composites": {
+          "realm": ["offline_access", "uma_authorization", "PATIENT"],
+          "client": { "account": ["view-profile", "manage-account"] }
+        }
+      }
+    ]
+  },
   "clients": [
     {
       "clientId": "hospital-api",
