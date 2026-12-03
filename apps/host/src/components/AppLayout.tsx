@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { AppBar, Box, Toolbar, Typography } from '@mui/material'
 import AppNav from './AppNav'
+import AuthActions from './AuthActions'
 
 interface AppLayoutProps {
   children: ReactNode
@@ -15,6 +16,9 @@ export default function AppLayout({ children }: AppLayoutProps) {
             Hospital del Día UCE
           </Typography>
           <AppNav />
+           <Box sx={{ ml: 'auto' }}>
+             <AuthActions />
+              </Box>
         </Toolbar>
       </AppBar>
       <Box component="main" sx={{ p: 3 }}>
