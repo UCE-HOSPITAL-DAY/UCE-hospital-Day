@@ -11,18 +11,18 @@
     "name": "default-roles-uce-day-hospital",
     "description": "${role_default-roles}",
     "composite": true,
-    "clientRole": false,
-    "containerId": "uce-day-hospital",
-    "composites": {
-      "realm": [
-        "offline_access",
-        "uma_authorization",
-        "PATIENT"
-      ]
-    }
+    "clientRole": false
   },
   "roles": {
     "realm": [
+      {
+        "name": "offline_access",
+        "description": "${role_offline-access}"
+      },
+      {
+        "name": "uma_authorization",
+        "description": "${role_uma_authorization}"
+      },
       {
         "name": "PATIENT",
         "description": "Paciente autorizado para agendar citas"
@@ -34,6 +34,15 @@
       {
         "name": "ADMIN",
         "description": "Administrador del sistema"
+      },
+      {
+        "name": "default-roles-uce-day-hospital",
+        "description": "${role_default-roles}",
+        "composite": true,
+        "composites": {
+          "realm": ["offline_access", "uma_authorization", "PATIENT"],
+          "client": { "account": ["view-profile", "manage-account"] }
+        }
       }
     ]
   },
