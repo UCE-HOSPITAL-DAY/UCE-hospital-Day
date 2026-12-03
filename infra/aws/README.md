@@ -43,7 +43,7 @@ docker compose -f docker-compose.prod.yml ps
 ## Verify
 
 ```bash
-curl -I https://auth.<BASE_DOMAIN>/realms/uce-day-hospital
+curl -s -o /dev/null -w "%{http_code}\n" https://auth.<BASE_DOMAIN>/realms/uce-day-hospital
 curl https://api.<BASE_DOMAIN>/health     # after DP-172 is merged
 ```
 
