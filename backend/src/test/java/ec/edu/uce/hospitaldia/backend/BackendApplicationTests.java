@@ -25,7 +25,21 @@ class BackendApplicationTests {
 
 	@Test
 	void healthEndpointReturnsUp() throws Exception {
-		mockMvc.perform(get("/actuator/health"))
+		mockMvc.perform(get("/health"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("UP"));
+	}
+
+	@Test
+	void livenessEndpointReturnsUp() throws Exception {
+		mockMvc.perform(get("/health/liveness"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("UP"));
+	}
+
+	@Test
+	void readinessEndpointReturnsUp() throws Exception {
+		mockMvc.perform(get("/health/readiness"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.status").value("UP"));
 	}
