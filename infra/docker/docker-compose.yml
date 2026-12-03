@@ -94,7 +94,13 @@ services:
       timeout: 5s
       retries: 5
     restart: unless-stopped
-
+  mailpit:
+    image: axllent/mailpit:v1.21
+    container_name: uce-mailpit
+    ports:
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
+    restart: unless-stopped
 volumes:
   postgres_data:
   mongo_data:
