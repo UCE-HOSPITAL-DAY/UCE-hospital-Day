@@ -1,4 +1,4 @@
-import type { PlatformName } from '../modules/platform'
+import type { PlatformAdapter,PlatformName } from '../modules/platform'
 
 export interface OidcClientSettings {
   clientId: string
@@ -20,4 +20,28 @@ export const oidcClients: Record<PlatformName, OidcClientSettings> = {
     scope: 'openid profile email',
     redirectUri: 'com.uce.dayhospital:/oauth2redirect',
   },
+  }
+ 
+  
+  /** Settings accepted by the OIDC client library (authorization code + PKCE). */
+  export interface OidcProviderSettings {
+  authority: string
+  client_id: string
+  redirect_uri: string
+  scope: string
+  response_type: 'code'
+}
+/** Builds the provider settings for the platform the adapter runs on. */
+export function buildOidcSettings(
+  adapter: PlatformAdapter,
+  authority: string,
+): OidcProviderSettings {
+  const client = oidcClients[adapter.platform]
+  return {
+    authority,
+    client_id: client.clientId,
+    redirect_uri: client.redirectUri ?? adapter.getSignInRedirectUri(),
+    scope: client.scope,
+    response_type: 'code',
+  }
 }
