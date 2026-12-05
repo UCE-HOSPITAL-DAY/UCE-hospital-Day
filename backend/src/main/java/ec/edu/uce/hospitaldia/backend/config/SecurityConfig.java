@@ -23,10 +23,11 @@ import org.springframework.security.web.SecurityFilterChain;
 /**
  * Configures the API as an OAuth2 resource server that accepts Keycloak access tokens (DP-188).
  *
- * <p>Every request except the Actuator health endpoints needs a bearer token. A token is accepted
- * only when its signature matches a key from the realm's JWK set and its expiration, not-before,
- * issuer and audience claims are valid. Missing or invalid tokens get {@code 401 Unauthorized}
- * with a {@code WWW-Authenticate} header.
+ * <p>Every request except the Actuator health endpoints and the inbound webhooks under
+ * {@code /api/v1/webhooks/**} (verified by provider signature, DP-287) needs a bearer token. A
+ * token is accepted only when its signature matches a key from the realm's JWK set and its
+ * expiration, not-before, issuer and audience claims are valid. Missing or invalid tokens get
+ * {@code 401 Unauthorized} with a {@code WWW-Authenticate} header.
  *
  * <p>The issuer and the JWK set URI are configured separately: in AWS the keys are fetched over
  * the internal network, while the tokens carry the public HTTPS issuer. The keys are downloaded
@@ -37,7 +38,8 @@ import org.springframework.security.web.SecurityFilterChain;
 @Configuration
 public class SecurityConfig {
 
-    private static final String[] PUBLIC_PATHS = {"/health", "/health/**"};
+    // Webhook routes carry no JWT: each request is authenticated by its provider signature (DP-287).
+    private static final String[] PUBLIC_PATHS = {"/health", "/health/**", "/api/v1/webhooks/**"};
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
