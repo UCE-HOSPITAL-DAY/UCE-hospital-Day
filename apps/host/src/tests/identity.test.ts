@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { User, UserManager } from 'oidc-client-ts'
-import type { OidcProviderSettings, PlatformAdapter, SystemBrowserAuth } from '@uce/shared'
+import type {
+  OidcProviderSettings,
+  PlatformAdapter,
+  SecureTokenStorage,
+  SystemBrowserAuth,
+} from '@uce/shared'
 import { webPlatformAdapter } from '@uce/shared'
 import {
   createSystemBrowserSession,
@@ -50,17 +55,92 @@ describe('SystemBrowserNavigator', () => {
   })
 })
 
-describe('createUserManager', () => {
-  it('keeps the desktop sign-in state and user out of local storage', async () => {
-    const desktop: PlatformAdapter = { ...webPlatformAdapter, systemBrowserAuth: fakeAuth() }
-    const userManager = createUserManager(settings, desktop)
+function memoryTokenStorage(initial: Record<string, string> = {}) {
+  const values = new Map(Object.entries(initial))
+  return {
+    values,
+    get: vi.fn(async (key: string) => values.get(key) ?? null),
+    set: vi.fn(async (key: string, value: string) => {
+      values.set(key, value)
+    }),
+    remove: vi.fn(async (key: string) => {
+      values.delete(key)
+    }),
+  } satisfies SecureTokenStorage & { values: Map<string, string> }
+}
 
+const desktopUserKey =
+  'oidc.user:http://localhost:8081/realms/uce-day-hospital:hospital-desktop'
+
+describe('createUserManager', () => {
+  it('keeps the desktop user in the secure token storage, never in web storage', async () => {
+    const tokenStorage = memoryTokenStorage()
+    const desktop: PlatformAdapter = {
+      ...webPlatformAdapter,
+      tokenStorage,
+      systemBrowserAuth: fakeAuth(),
+    }
+    const userManager = createUserManager(settings, desktop, { persistSession: true })
+
+    await userManager.settings.userStore.set(
+      'user:http://localhost:8081/realms/uce-day-hospital:hospital-desktop',
+      'tokens',
+    )
     await userManager.settings.stateStore.set('pkce', 'verifier')
+
+    expect(tokenStorage.values.get(desktopUserKey)).toBe('tokens')
+    expect(window.sessionStorage.getItem('oidc.pkce')).toBe('verifier')
+    expect(window.sessionStorage.length).toBe(1)
+    expect(window.localStorage.length).toBe(0)
+  })
+
+  it('restores the saved desktop session when persistence is on', async () => {
+    const tokenStorage = memoryTokenStorage({ [desktopUserKey]: 'saved' })
+    const desktop: PlatformAdapter = { ...webPlatformAdapter, tokenStorage, systemBrowserAuth: fakeAuth() }
+    const userManager = createUserManager(settings, desktop, { persistSession: true })
+
+    await expect(
+      userManager.settings.userStore.get(
+        'user:http://localhost:8081/realms/uce-day-hospital:hospital-desktop',
+      ),
+    ).resolves.toBe('saved')
+    expect(tokenStorage.remove).not.toHaveBeenCalled()
+  })
+
+  it('deletes the saved desktop session on start when persistence is off', async () => {
+    const tokenStorage = memoryTokenStorage({ [desktopUserKey]: 'saved' })
+    const desktop: PlatformAdapter = { ...webPlatformAdapter, tokenStorage, systemBrowserAuth: fakeAuth() }
+    const userManager = createUserManager(settings, desktop, { persistSession: false })
+
+    await expect(
+      userManager.settings.userStore.get(
+        'user:http://localhost:8081/realms/uce-day-hospital:hospital-desktop',
+      ),
+    ).resolves.toBeNull()
+    expect(tokenStorage.remove).toHaveBeenCalledWith(desktopUserKey)
+  })
+
+  it('deletes the saved desktop session on sign-out', async () => {
+    const tokenStorage = memoryTokenStorage({ [desktopUserKey]: 'saved' })
+    const desktop: PlatformAdapter = { ...webPlatformAdapter, tokenStorage, systemBrowserAuth: fakeAuth() }
+    const userManager = createUserManager(settings, desktop, { persistSession: true })
+
+    await userManager.removeUser()
+
+    expect(tokenStorage.remove).toHaveBeenCalledWith(desktopUserKey)
+    expect(tokenStorage.values.has(desktopUserKey)).toBe(false)
+  })
+
+  it('keeps the library defaults on the web', async () => {
+    const userManager = createUserManager(
+      { ...settings, client_id: 'hospital-web' },
+      webPlatformAdapter,
+      { persistSession: false },
+    )
+
     await userManager.settings.userStore.set('user', 'tokens')
 
-    expect(window.sessionStorage.getItem('oidc.pkce')).toBe('verifier')
     expect(window.sessionStorage.getItem('oidc.user')).toBe('tokens')
-    expect(window.localStorage.length).toBe(0)
   })
 })
 

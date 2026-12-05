@@ -5,7 +5,7 @@ import { platformAdapter } from '../config/platform'
 
 const baseUrl = (import.meta.env.VITE_API_BASE_URL as string | undefined) || 'http://localhost:8080'
 
-/** Key under which oidc-client-ts keeps the signed-in user in session storage. */
+/** Key under which oidc-client-ts keeps the signed-in user in the platform's token storage. */
 const userStorageKey = `oidc.user:${oidcSettings.authority}:${oidcSettings.client_id}`
 
 async function getAccessToken(): Promise<string | null> {
