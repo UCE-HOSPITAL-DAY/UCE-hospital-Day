@@ -1,0 +1,15 @@
+{
+  "name": "@uce/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env ../../node_modules/@tauri-apps/cli/tauri.js dev",
+    "build": "node --env-file-if-exists=.env ../../node_modules/@tauri-apps/cli/tauri.js build",
+    "dev:web": "npm --prefix ../host run dev -- --port 5173 --strictPort",
+    "build:web": "npm --prefix ../host run build",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0"
+  }
+}
