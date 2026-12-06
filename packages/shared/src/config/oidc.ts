@@ -13,6 +13,8 @@ export const oidcClients: Record<PlatformName, OidcClientSettings> = {
   desktop: {
     clientId: 'hospital-desktop',
     scope: 'openid profile email',
+    // Base loopback URI. Each sign-in adds the dynamic port of its listener;
+    // Keycloak accepts any port for a loopback IP literal (RFC 8252).
     redirectUri: 'http://127.0.0.1/callback',
   },
   mobile: {
