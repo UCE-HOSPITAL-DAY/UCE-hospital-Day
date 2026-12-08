@@ -5,6 +5,8 @@ import type { UserProfile } from '@uce/shared'
 import { SessionContext } from './SessionContext'
 import type { SessionState, SessionStatus } from './SessionContext'
 import { userFromOidc } from './userFromOidc'
+import { platformAdapter } from '../../platform'
+import { startMobileSignIn } from '../../platform/mobile-sign-in'
 
 interface SessionProviderProps {
   children: ReactNode
@@ -12,8 +14,14 @@ interface SessionProviderProps {
 
 
 export default function SessionProvider({ children }: SessionProviderProps) {
-  const { isLoading, isAuthenticated, user: oidcUser, signinRedirect, signoutRedirect } =
-    useAuth()
+  const {
+    isLoading,
+    isAuthenticated,
+    user: oidcUser,
+    signinRedirect,
+    signoutRedirect,
+    removeUser,
+  } = useAuth()
   // A token refresh creates a new OIDC user object. Keying the profile by its
   // content keeps the same `user` reference, so consumers do not re-render.
   const profileKey = oidcUser ? JSON.stringify(userFromOidc(oidcUser)) : ''
@@ -26,8 +34,15 @@ export default function SessionProvider({ children }: SessionProviderProps) {
   if (isLoading) status = 'loading'
   else if (isAuthenticated) status = 'authenticated'
 
-  const signIn = useCallback(() => signinRedirect(), [signinRedirect])
-  const signOut = useCallback(() => signoutRedirect(), [signoutRedirect])
+  const isMobile = platformAdapter.platform === 'mobile'
+  const signIn = useCallback(
+    () => (isMobile ? startMobileSignIn() : signinRedirect()),
+    [isMobile, signinRedirect],
+  )
+  const signOut = useCallback(
+    () => (isMobile ? removeUser() : signoutRedirect()),
+    [isMobile, removeUser, signoutRedirect],
+  )
 
   const value = useMemo<SessionState>(
     () => ({ status, user, signIn, signOut }),
