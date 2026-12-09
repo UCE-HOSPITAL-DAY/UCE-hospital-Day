@@ -6,7 +6,8 @@ import { SessionContext } from './SessionContext'
 import type { SessionState, SessionStatus } from './SessionContext'
 import { userFromOidc } from './userFromOidc'
 import { platformAdapter } from '../../platform'
-import { startMobileSignIn } from '../../platform/mobile-sign-in'
+import { startMobileSignIn, startMobileSignOut } from '../../platform/mobile-sign-in'
+import { userManager } from '../../config/oidc'
 
 interface SessionProviderProps {
   children: ReactNode
@@ -20,7 +21,6 @@ export default function SessionProvider({ children }: SessionProviderProps) {
     user: oidcUser,
     signinRedirect,
     signoutRedirect,
-    removeUser,
   } = useAuth()
   // A token refresh creates a new OIDC user object. Keying the profile by its
   // content keeps the same `user` reference, so consumers do not re-render.
@@ -40,8 +40,8 @@ export default function SessionProvider({ children }: SessionProviderProps) {
     [isMobile, signinRedirect],
   )
   const signOut = useCallback(
-    () => (isMobile ? removeUser() : signoutRedirect()),
-    [isMobile, removeUser, signoutRedirect],
+    () => (isMobile ? startMobileSignOut(userManager) : signoutRedirect()),
+    [isMobile, signoutRedirect],
   )
 
   const value = useMemo<SessionState>(
