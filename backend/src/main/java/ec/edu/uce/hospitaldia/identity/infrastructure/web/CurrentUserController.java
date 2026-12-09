@@ -32,18 +32,18 @@ public class CurrentUserController {
     @GetMapping("/me")
     public CurrentUserResponse me(@AuthenticationPrincipal Jwt jwt) {
         return new CurrentUserResponse(
-                jwt.getSubject(), name(jwt), jwt.getClaimAsString("email"), realmRoles(jwt));
+                jwt.getSubject(), fullName(jwt), jwt.getClaimAsString("email"), realmRoles(jwt));
     }
 
-    private static String name(Jwt jwt) {
+    private static String fullName(Jwt jwt) {
         String name = jwt.getClaimAsString("name");
         if (name != null) {
             return name;
         }
-        String fullName = Stream.of(jwt.getClaimAsString("given_name"), jwt.getClaimAsString("family_name"))
+        String joined = Stream.of(jwt.getClaimAsString("given_name"), jwt.getClaimAsString("family_name"))
                 .filter(Objects::nonNull)
                 .collect(Collectors.joining(" "));
-        return fullName.isEmpty() ? null : fullName;
+        return joined.isEmpty() ? null : joined;
     }
 
     private static List<String> realmRoles(Jwt jwt) {

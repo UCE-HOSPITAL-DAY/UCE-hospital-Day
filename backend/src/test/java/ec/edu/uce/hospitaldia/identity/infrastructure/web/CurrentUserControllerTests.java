@@ -48,7 +48,7 @@ class CurrentUserControllerTests {
                 .andExpect(content().json("""
                         {
                           "id": "%s",
-                          "name": "Ana Torres",
+                          "fullName": "Ana Torres",
                           "email": "ana.torres@example.com",
                           "roles": ["PATIENT"]
                         }
@@ -76,13 +76,13 @@ class CurrentUserControllerTests {
     }
 
     @Test
-    void nameIsBuiltFromGivenAndFamilyNameWhenNameIsMissing() throws Exception {
+    void fullNameIsBuiltFromGivenAndFamilyNameWhenNameClaimIsMissing() throws Exception {
         mockMvc.perform(get(ME_PATH).with(jwt().jwt(token -> token
                         .subject(SUBJECT)
                         .claim("given_name", "Ana")
                         .claim("family_name", "Torres"))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("Ana Torres"));
+                .andExpect(jsonPath("$.fullName").value("Ana Torres"));
     }
 
     @Test
