@@ -1,8 +1,8 @@
 package ec.edu.uce.hospitaldia.shared.webhook;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import ec.edu.uce.hospitaldia.backend.BackendApplication;
@@ -96,8 +96,9 @@ class WebhookReceiverWebTests {
         String eventId = newEventId();
         controller.failNextHandling();
 
-        assertThatThrownBy(() -> mockMvc.perform(signedRequest(eventId)))
-                .hasRootCauseInstanceOf(IllegalStateException.class);
+                mockMvc.perform(signedRequest(eventId))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"));
         assertThat(isRecorded(eventId)).isFalse();
 
         int before = controller.handledEvents();
