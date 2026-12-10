@@ -21,3 +21,9 @@ auth.{$BASE_DOMAIN} {
 	import security_headers
 	reverse_proxy keycloak:8080
 }
+
+app.{$BASE_DOMAIN} {
+	import security_headers
+	encode gzip
+	reverse_proxy web:8080
+}
