@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Alert, Stack, Typography } from '@mui/material'
-import { UnauthorizedError } from '@uce/shared'
+import {
+  ApiRequestError,
+  NetworkError,
+  RequestTimeoutError,
+  UnauthorizedError,
+} from '@uce/shared'
 import { apiClient } from '../api/client'
 import { useSession } from '../hooks/useSession'
 
@@ -12,9 +17,13 @@ type RequestState<T> =
 const loadHealth = () => apiClient.getHealth()
 const loadCurrentUser = () => apiClient.getCurrentUser()
 
+/** Readable message for each way a request can fail. */
 function describeError(error: unknown): string {
   if (error instanceof UnauthorizedError) return 'Sesión no válida o expirada (401).'
-  return 'No se pudo conectar con el backend.'
+  if (error instanceof RequestTimeoutError) return 'El backend no respondió a tiempo.'
+  if (error instanceof NetworkError) return 'No se pudo conectar con el backend.'
+  if (error instanceof ApiRequestError) return `El backend respondió con un error (${error.status}).`
+  return 'Error inesperado al consultar el backend.'
 }
 
 function useRequest<T>(request: () => Promise<T>): RequestState<T> {
@@ -55,7 +64,10 @@ function CurrentUserLine() {
   )
 }
 
-/** Shows what the shared API client returns for /health and /api/v1/auth/me. */
+/**
+ * Shows what the shared API client returns for /health and, with a session, the user from
+ * /api/v1/auth/me (the backend profile, not the token claims).
+ */
 export default function ApiStatus() {
   const { status } = useSession()
   return (

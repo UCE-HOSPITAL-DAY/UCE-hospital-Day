@@ -1,4 +1,5 @@
 export { createApiClient } from './api-client'
 export type { ApiClient, HealthStatus } from './api-client'
 export type { ApiClientOptions } from './http-client'
-export { ApiRequestError, UnauthorizedError } from './errors'
+export { ApiRequestError, NetworkError, RequestTimeoutError, UnauthorizedError } from './errors'
+export { DEFAULT_REQUEST_TIMEOUT_MS } from './http-client'
