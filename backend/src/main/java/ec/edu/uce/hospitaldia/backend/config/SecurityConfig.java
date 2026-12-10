@@ -6,6 +6,7 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -26,7 +27,8 @@ import org.springframework.security.web.SecurityFilterChain;
  * Configures the API as an OAuth2 resource server that accepts Keycloak access tokens (DP-188).
  *
  * <p>Every request except the Actuator health endpoints, the OpenAPI documentation routes and the inbound webhooks under
- * {@code /api/v1/webhooks/**} (verified by provider signature, DP-287) needs a bearer token. A
+ * {@code /api/v1/webhooks/**} (verified by provider signature, DP-287) needs a bearer token. The catalog
+ * listing {@code GET /api/v1/units} (DP-104) is also public. A
  * token is accepted only when its signature matches a key from the realm's JWK set and its
  * expiration, not-before, issuer and audience claims are valid. Missing or invalid tokens get
  * {@code 401 Unauthorized} with a {@code WWW-Authenticate} header.
@@ -51,6 +53,9 @@ public class SecurityConfig {
         "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html"
     };
 
+    // Read-only catalog listing that visitors can browse before signing in (DP-104).
+    private static final String[] PUBLIC_GET_PATHS = {"/api/v1/units"};
+
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http.cors(withDefaults())
@@ -58,6 +63,7 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(PUBLIC_PATHS).permitAll()
+                        .requestMatchers(HttpMethod.GET, PUBLIC_GET_PATHS).permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(resourceServer -> resourceServer.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));
         return http.build();
