@@ -2,4 +2,78 @@
 
 Tauri desktop client that packages the apps/host build.
 
+The window loads the React Host: the Vite dev server of apps/host in development
+and `apps/host/dist` in production builds. This package defines no screens of
+its own; every screen lives in apps/host.
+
 See the [src folder convention](https://uce-day-hospital2026-t86ks6d9.atlassian.net/wiki/spaces/UDH1/pages/12156973/Frontend+Stack+Architecture).
+
+## Layout
+
+| Path | Purpose |
+| --- | --- |
+| `src-tauri/` | Rust entry point, Tauri configuration, capabilities and icons |
+| `src-tauri/tauri.conf.json` | Window, `devUrl` (apps/host dev server) and `frontendDist` (`../../host/dist`) |
+| `src/` | Folders of the src convention, reserved for desktop-only code |
+| `.env.example` | Environment values passed to the apps/host build |
+
+## Requirements (Windows)
+
+1. Node 24 and npm, as for the rest of the monorepo.
+2. Rust stable with the MSVC toolchain: install [rustup](https://rustup.rs) and run
+   `rustup default stable-msvc`.
+3. Visual Studio Build Tools with the "Desktop development with C++" workload.
+4. Microsoft Edge WebView2 Runtime. It ships with Windows 10 (1803 and later) and
+   Windows 11; otherwise install the Evergreen runtime from Microsoft.
+
+See the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for macOS and Linux.
+
+## Environment
+
+The React Host reads `VITE_API_BASE_URL` (backend origin on AWS) and
+`VITE_OIDC_AUTHORITY` (Keycloak realm URL) at build time.
+
+1. Copy `.env.example` to `.env` in this folder and fill in the values.
+2. `npm run dev` and `npm run build` load `.env` into the Tauri CLI process. Tauri
+   runs the apps/host dev server or build with that environment, and Vite gives it
+   priority over `apps/host/.env`.
+
+Without `apps/desktop/.env`, the values from `apps/host/.env` are used. Never commit `.env`.
+
+## Development
+
+From the repository root:
+
+```bash
+npm install
+npm run dev --workspace apps/desktop
+```
+
+Tauri starts the apps/host Vite dev server on port 5173 and opens the desktop
+window. The first run compiles the Rust crate and takes several minutes.
+
+## Production build
+
+```bash
+npm run build --workspace apps/desktop
+```
+
+This builds apps/host for production (`npm run build:web`) and then the desktop
+executable. To compile without creating installers:
+
+```bash
+cd apps/desktop
+npx tauri build --debug --no-bundle
+```
+
+Output goes to `src-tauri/target/`, which is not versioned.
+
+## Scripts
+
+| Script | Description |
+| --- | --- |
+| `dev` | Run the desktop window against the apps/host dev server |
+| `build` | Build apps/host for production and the desktop app |
+| `dev:web` | Start only the apps/host dev server (used by Tauri) |
+| `build:web` | Build only apps/host for production (used by Tauri) |
+| `tauri` | Run any Tauri CLI command |
