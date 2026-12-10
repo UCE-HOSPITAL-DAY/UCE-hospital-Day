@@ -25,7 +25,7 @@ import org.springframework.security.web.SecurityFilterChain;
 /**
  * Configures the API as an OAuth2 resource server that accepts Keycloak access tokens (DP-188).
  *
- * <p>Every request except the Actuator health endpoints and the inbound webhooks under
+ * <p>Every request except the Actuator health endpoints, the OpenAPI documentation routes and the inbound webhooks under
  * {@code /api/v1/webhooks/**} (verified by provider signature, DP-287) needs a bearer token. A
  * token is accepted only when its signature matches a key from the realm's JWK set and its
  * expiration, not-before, issuer and audience claims are valid. Missing or invalid tokens get
@@ -45,7 +45,11 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     // Webhook routes carry no JWT: each request is authenticated by its provider signature (DP-287).
-    private static final String[] PUBLIC_PATHS = {"/health", "/health/**", "/api/v1/webhooks/**"};
+    // The OpenAPI spec and Swagger UI are public in dev; they are disabled in prod (DP-180).
+    private static final String[] PUBLIC_PATHS = {
+        "/health", "/health/**", "/api/v1/webhooks/**",
+        "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html"
+    };
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {

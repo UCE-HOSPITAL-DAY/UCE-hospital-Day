@@ -28,3 +28,11 @@ jobs:
         run: |
           chmod +x mvnw
           ./mvnw -B test
+
+      # The OpenAPI specification is written by OpenApiConfigTests (DP-180).
+      - name: Upload the OpenAPI specification
+        uses: actions/upload-artifact@v4
+        with:
+          name: openapi-spec
+          path: backend/target/openapi.json
+          if-no-files-found: error
