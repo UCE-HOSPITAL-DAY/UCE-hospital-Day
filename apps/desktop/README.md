@@ -41,6 +41,11 @@ The React Host reads `VITE_API_BASE_URL` (backend origin on AWS),
 
 Without `apps/desktop/.env`, the values from `apps/host/.env` are used. Never commit `.env`.
 
+The CSP in `src-tauri/tauri.conf.json` allows the AWS API and Keycloak origins of
+the temporary sslip.io domain (`https://api.18-210-126-164.sslip.io` and
+`https://auth.18-210-126-164.sslip.io`). When the domain changes (DP-292), update
+`connect-src` in both `csp` and `devCsp`, and the values in `.env`.
+
 ## Sign-in
 
 The desktop client signs in through the system browser; it never shows a
