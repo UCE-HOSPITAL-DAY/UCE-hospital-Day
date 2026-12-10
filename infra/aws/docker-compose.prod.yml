@@ -34,7 +34,8 @@ services:
     image: uce-backend:prod
     container_name: uce_prod_backend
     environment:
-      SPRING_PROFILES_ACTIVE: prod
+      # Add the demo profile (prod,demo) in .env to load the synthetic demo catalog (DP-193).
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
       SERVER_PORT: 8080
       DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:?Set POSTGRES_DB in .env}
       DB_USERNAME: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
