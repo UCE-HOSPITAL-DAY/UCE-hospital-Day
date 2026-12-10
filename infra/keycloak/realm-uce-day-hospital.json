@@ -86,6 +86,7 @@
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
       "redirectUris": ["com.uce.dayhospital:/oauth2redirect"],
+      "webOrigins": ["https://localhost"],
       "attributes": {
         "pkce.code.challenge.method": "S256",
         "post.logout.redirect.uris": "com.uce.dayhospital:/logout"
