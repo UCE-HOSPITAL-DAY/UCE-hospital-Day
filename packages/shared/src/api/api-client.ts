@@ -1,4 +1,4 @@
-import type { UserProfile } from '../models'
+import type { CareUnit, Professional, UserProfile } from '../models'
 import { createHttpClient } from './http-client'
 import type { ApiClientOptions } from './http-client'
 
@@ -6,7 +6,7 @@ export interface HealthStatus {
   status: string
 }
 
-/** The two Sprint 2 endpoints shared by web, desktop and mobile. */
+/** The API endpoints shared by web, desktop and mobile. */
 export function createApiClient(options: ApiClientOptions) {
   const http = createHttpClient(options)
 
@@ -19,6 +19,18 @@ export function createApiClient(options: ApiClientOptions) {
     /** GET /api/v1/auth/me (needs a valid access token). */
     async getCurrentUser(): Promise<UserProfile> {
       const response = await http.get<UserProfile>('/api/v1/auth/me')
+      return response.data
+    },
+    /** GET /api/v1/units (public): active healthcare units. */
+    async getCareUnits(): Promise<CareUnit[]> {
+      const response = await http.get<CareUnit[]>('/api/v1/units')
+      return response.data
+    },
+    /** GET /api/v1/units/{careUnitId}/professionals (PATIENT role): active professionals of a unit. */
+    async getProfessionals(careUnitId: string): Promise<Professional[]> {
+      const response = await http.get<Professional[]>(
+        `/api/v1/units/${encodeURIComponent(careUnitId)}/professionals`,
+      )
       return response.data
     },
   }

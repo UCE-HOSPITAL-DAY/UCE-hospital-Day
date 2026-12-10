@@ -1,0 +1,63 @@
+import axios from 'axios'
+import type { AxiosAdapter } from 'axios'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createApiClient } from '@uce/shared'
+
+const originalAdapter = axios.defaults.adapter
+
+/** Answers every request with the given body and records the request. */
+function respondWith(data: unknown) {
+  const adapter = vi.fn<AxiosAdapter>(async (config) => ({
+    data,
+    status: 200,
+    statusText: 'OK',
+    headers: {},
+    config,
+  }))
+  axios.defaults.adapter = adapter
+  return adapter
+}
+
+function createClient() {
+  return createApiClient({
+    baseUrl: 'http://localhost:8080',
+    getAccessToken: async () => 'token',
+  })
+}
+
+afterEach(() => {
+  axios.defaults.adapter = originalAdapter
+})
+
+describe('catalog API client', () => {
+  it('reads the active units from GET /api/v1/units', async () => {
+    const units = [{ id: 'unit-1', name: 'Cardiología', description: '', type: 'OUTPATIENT' }]
+    const adapter = respondWith(units)
+
+    await expect(createClient().getCareUnits()).resolves.toEqual(units)
+
+    const request = adapter.mock.calls[0][0]
+    expect(request.method).toBe('get')
+    expect(request.baseURL).toBe('http://localhost:8080')
+    expect(request.url).toBe('/api/v1/units')
+  })
+
+  it('reads the professionals of a unit from GET /api/v1/units/{careUnitId}/professionals', async () => {
+    const professionals = [{ id: 'pro-1', careUnitId: 'unit-1', displayName: 'Dra. Ana Pérez' }]
+    const adapter = respondWith(professionals)
+
+    await expect(createClient().getProfessionals('unit-1')).resolves.toEqual(professionals)
+
+    const request = adapter.mock.calls[0][0]
+    expect(request.method).toBe('get')
+    expect(request.url).toBe('/api/v1/units/unit-1/professionals')
+  })
+
+  it('encodes the unit id in the path', async () => {
+    const adapter = respondWith([])
+
+    await createClient().getProfessionals('a/b?c')
+
+    expect(adapter.mock.calls[0][0].url).toBe('/api/v1/units/a%2Fb%3Fc/professionals')
+  })
+})
