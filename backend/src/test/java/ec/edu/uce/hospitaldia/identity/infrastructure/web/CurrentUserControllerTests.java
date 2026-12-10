@@ -3,6 +3,11 @@ package ec.edu.uce.hospitaldia.identity.infrastructure.web;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.startsWith;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -11,19 +16,24 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import ec.edu.uce.hospitaldia.backend.BackendApplication;
+import ec.edu.uce.hospitaldia.identity.application.SynchronizeUserProfile;
+import ec.edu.uce.hospitaldia.identity.application.SynchronizeUserProfileCommand;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
  * Checks {@code GET /api/v1/auth/me} without Keycloak: validated tokens are simulated with
- * {@code jwt()}, and invalid ones are rejected before any key is fetched.
+ * {@code jwt()}, and invalid ones are rejected before any key is fetched. The profile
+ * synchronization is mocked here; its database behaviour is covered by CurrentUserProfileSyncTests.
  */
 @SpringBootTest(classes = BackendApplication.class)
 @AutoConfigureMockMvc
@@ -35,6 +45,58 @@ class CurrentUserControllerTests {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @MockitoBean
+    private SynchronizeUserProfile synchronizeUserProfile;
+
+    @Test
+    void verifiedEmailSynchronizesTheProfileFromTheClaims() throws Exception {
+        mockMvc.perform(get(ME_PATH).with(jwt().jwt(token -> token
+                        .subject(SUBJECT)
+                        .claim("given_name", "Ana")
+                        .claim("family_name", "Torres")
+                        .claim("email", "ana.torres@example.com")
+                        .claim("email_verified", true))))
+                .andExpect(status().isOk());
+
+        verify(synchronizeUserProfile).synchronize(
+                new SynchronizeUserProfileCommand(SUBJECT, "Ana", "Torres", "ana.torres@example.com"));
+    }
+
+    @Test
+    void unverifiedEmailIsNotSynchronized() throws Exception {
+        mockMvc.perform(get(ME_PATH).with(jwt().jwt(token -> token
+                        .subject(SUBJECT)
+                        .claim("email", "ana.torres@example.com")
+                        .claim("email_verified", false))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("ana.torres@example.com"));
+
+        verify(synchronizeUserProfile, never()).synchronize(any());
+    }
+
+    @Test
+    void missingEmailIsNotSynchronized() throws Exception {
+        mockMvc.perform(get(ME_PATH).with(jwt().jwt(token -> token.subject(SUBJECT))))
+                .andExpect(status().isOk());
+
+        verify(synchronizeUserProfile, never()).synchronize(any());
+    }
+
+    @Test
+    void concurrentFirstSignInRetriesOnceInsteadOfFailing() throws Exception {
+        given(synchronizeUserProfile.synchronize(any()))
+                .willThrow(new DuplicateKeyException("uk_users_keycloak_subject"))
+                .willReturn(null);
+
+        mockMvc.perform(get(ME_PATH).with(jwt().jwt(token -> token
+                        .subject(SUBJECT)
+                        .claim("email", "ana.torres@example.com")
+                        .claim("email_verified", true))))
+                .andExpect(status().isOk());
+
+        verify(synchronizeUserProfile, times(2)).synchronize(any());
+    }
 
     @Test
     void validTokenReturnsProfileFromClaims() throws Exception {
