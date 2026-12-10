@@ -30,9 +30,9 @@ export default function AppProviders({ children }: AppProvidersProps) {
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <AuthProvider userManager={userManager} onSigninCallback={onSigninCallback}>
-      <SessionProvider>
-        <BrowserRouter>{children}</BrowserRouter>
-      </SessionProvider>
+        <SessionProvider>
+          <BrowserRouter>{children}</BrowserRouter>
+        </SessionProvider>
       </AuthProvider>
     </ThemeProvider>
   )
