@@ -1,0 +1,20 @@
+package ec.edu.uce.hospitaldia.catalog.application;
+
+import ec.edu.uce.hospitaldia.catalog.domain.CareUnit;
+import ec.edu.uce.hospitaldia.catalog.domain.Professional;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/** Output port for reading the healthcare catalog. */
+public interface CatalogRepository {
+
+    /** Returns the active care units, ordered by name. */
+    List<CareUnit> findActiveCareUnits();
+
+    /** Returns the care unit with the given id, whether it is active or not. */
+    Optional<CareUnit> findCareUnitById(UUID careUnitId);
+
+    /** Returns the active professionals of the given care unit, ordered by display name. */
+    List<Professional> findActiveProfessionalsByCareUnit(UUID careUnitId);
+}

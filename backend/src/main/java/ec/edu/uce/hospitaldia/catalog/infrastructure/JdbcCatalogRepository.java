@@ -1,0 +1,74 @@
+package ec.edu.uce.hospitaldia.catalog.infrastructure;
+
+import ec.edu.uce.hospitaldia.catalog.application.CatalogRepository;
+import ec.edu.uce.hospitaldia.catalog.domain.CareUnit;
+import ec.edu.uce.hospitaldia.catalog.domain.Professional;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+/** PostgreSQL adapter for {@link CatalogRepository}, backed by the {@code catalog} schema. */
+@Repository
+class JdbcCatalogRepository implements CatalogRepository {
+
+    private static final String CARE_UNIT_COLUMNS = "id, name, description, type, active";
+    private static final String PROFESSIONAL_COLUMNS = "id, user_id, care_unit_id, display_name, active";
+
+    private static final String FIND_ACTIVE_CARE_UNITS =
+            "SELECT " + CARE_UNIT_COLUMNS + " FROM catalog.care_units WHERE active ORDER BY name";
+
+    private static final String FIND_CARE_UNIT_BY_ID =
+            "SELECT " + CARE_UNIT_COLUMNS + " FROM catalog.care_units WHERE id = :id";
+
+    private static final String FIND_ACTIVE_PROFESSIONALS_BY_CARE_UNIT = "SELECT " + PROFESSIONAL_COLUMNS
+            + " FROM catalog.professionals WHERE care_unit_id = :careUnitId AND active ORDER BY display_name";
+
+    private final JdbcClient jdbcClient;
+
+    JdbcCatalogRepository(JdbcClient jdbcClient) {
+        this.jdbcClient = jdbcClient;
+    }
+
+    @Override
+    public List<CareUnit> findActiveCareUnits() {
+        return jdbcClient.sql(FIND_ACTIVE_CARE_UNITS).query(JdbcCatalogRepository::mapCareUnit).list();
+    }
+
+    @Override
+    public Optional<CareUnit> findCareUnitById(UUID careUnitId) {
+        return jdbcClient.sql(FIND_CARE_UNIT_BY_ID)
+                .param("id", careUnitId)
+                .query(JdbcCatalogRepository::mapCareUnit)
+                .optional();
+    }
+
+    @Override
+    public List<Professional> findActiveProfessionalsByCareUnit(UUID careUnitId) {
+        return jdbcClient.sql(FIND_ACTIVE_PROFESSIONALS_BY_CARE_UNIT)
+                .param("careUnitId", careUnitId)
+                .query(JdbcCatalogRepository::mapProfessional)
+                .list();
+    }
+
+    private static CareUnit mapCareUnit(ResultSet rs, int rowNum) throws SQLException {
+        return new CareUnit(
+                rs.getObject("id", UUID.class),
+                rs.getString("name"),
+                rs.getString("description"),
+                rs.getString("type"),
+                rs.getBoolean("active"));
+    }
+
+    private static Professional mapProfessional(ResultSet rs, int rowNum) throws SQLException {
+        return new Professional(
+                rs.getObject("id", UUID.class),
+                rs.getObject("user_id", UUID.class),
+                rs.getObject("care_unit_id", UUID.class),
+                rs.getString("display_name"),
+                rs.getBoolean("active"));
+    }
+}
