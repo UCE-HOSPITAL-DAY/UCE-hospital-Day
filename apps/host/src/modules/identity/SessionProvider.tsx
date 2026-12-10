@@ -4,18 +4,24 @@ import { useAuth } from 'react-oidc-context'
 import type { UserProfile } from '@uce/shared'
 import { SessionContext } from './SessionContext'
 import type { SessionState, SessionStatus } from './SessionContext'
-import type { SystemBrowserSession } from './systemBrowserSession'
 import { userFromOidc } from './userFromOidc'
+import { platformAdapter } from '../../platform'
+import { startMobileSignIn, startMobileSignOut } from '../../platform/mobile-sign-in'
+import { userManager } from '../../config/oidc'
 
 interface SessionProviderProps {
   children: ReactNode
-  /** Desktop sign-in through the system browser. The web uses redirects when it is absent. */
-  systemBrowserSession?: SystemBrowserSession
 }
 
-export default function SessionProvider({ children, systemBrowserSession }: SessionProviderProps) {
-  const { isLoading, isAuthenticated, user: oidcUser, signinRedirect, signoutRedirect } =
-    useAuth()
+
+export default function SessionProvider({ children }: SessionProviderProps) {
+  const {
+    isLoading,
+    isAuthenticated,
+    user: oidcUser,
+    signinRedirect,
+    signoutRedirect,
+  } = useAuth()
   // A token refresh creates a new OIDC user object. Keying the profile by its
   // content keeps the same `user` reference, so consumers do not re-render.
   const profileKey = oidcUser ? JSON.stringify(userFromOidc(oidcUser)) : ''
@@ -28,13 +34,14 @@ export default function SessionProvider({ children, systemBrowserSession }: Sess
   if (isLoading) status = 'loading'
   else if (isAuthenticated) status = 'authenticated'
 
+  const isMobile = platformAdapter.platform === 'mobile'
   const signIn = useCallback(
-    () => (systemBrowserSession ? systemBrowserSession.signIn() : signinRedirect()),
-    [systemBrowserSession, signinRedirect],
+    () => (isMobile ? startMobileSignIn() : signinRedirect()),
+    [isMobile, signinRedirect],
   )
   const signOut = useCallback(
-    () => (systemBrowserSession ? systemBrowserSession.signOut() : signoutRedirect()),
-    [systemBrowserSession, signoutRedirect],
+    () => (isMobile ? startMobileSignOut(userManager) : signoutRedirect()),
+    [isMobile, signoutRedirect],
   )
 
   const value = useMemo<SessionState>(

@@ -38,6 +38,12 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:?Set POSTGRES_DB in .env}
       DB_USERNAME: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
       DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      # JWT validation (DP-188): the issuer is the public URL found in the token's "iss" claim;
+      # the signing keys are fetched from Keycloak over the internal Docker network.
+      KEYCLOAK_ISSUER_URI: https://auth.${BASE_DOMAIN:?Set BASE_DOMAIN in .env}/realms/uce-day-hospital
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/uce-day-hospital/protocol/openid-connect/certs
+      KEYCLOAK_AUDIENCE: hospital-api
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,tauri://localhost,http://tauri.localhost,capacitor://localhost,http://localhost,https://localhost}
     expose:
       - "8080"
     depends_on:
