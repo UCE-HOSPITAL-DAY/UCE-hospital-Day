@@ -65,8 +65,13 @@ credentials again.
 
 ## Session storage
 
-Tokens never touch the webview's local or session storage
-(`src-tauri/src/secure_storage.rs`):
+`VITE_DESKTOP_PERSIST_SESSION` (default `true`) decides where the signed-in user
+is kept. The React Host chooses the storage in
+`apps/host/src/platform/tauri-platform-adapter.ts`, and `apps/host/src/config/oidc.ts`
+stores the user through `SecureStateStore`, the same store the mobile client uses.
+
+With `true`, the session survives restarting the app and tokens never touch the
+webview's local or session storage (`src-tauri/src/secure_storage.rs`):
 
 - The signed-in user (access, refresh and ID tokens) is encrypted with AES-256-GCM
   in `session.bin` inside the app's local data directory
@@ -80,8 +85,9 @@ Tokens never touch the webview's local or session storage
   (`oidc.user:<authority>:hospital-desktop`); other keys are rejected.
 - Signing out deletes the file and the key. If the key is missing or the file
   was modified, the session is discarded and the user signs in again.
-- `VITE_DESKTOP_PERSIST_SESSION` (default `true`) decides whether the session
-  survives restarting the app. With `false`, the saved session is deleted on start.
+
+With `false`, the user stays in the window's session storage and the session
+ends when the app closes. Nothing goes to local storage in either mode.
 
 Only the short-lived sign-in state (the PKCE verifier) stays in session storage
 until the code is exchanged.

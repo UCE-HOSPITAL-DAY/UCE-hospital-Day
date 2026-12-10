@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { User, UserManager } from 'oidc-client-ts'
 import {
   startDesktopSignIn,
@@ -6,17 +6,37 @@ import {
   SystemBrowserNavigator,
 } from '../platform/desktop-sign-in'
 
-const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }))
+const { invoke, apiClientOptions } = vi.hoisted(() => ({
+  invoke: vi.fn(),
+  apiClientOptions: {} as { getAccessToken?: () => Promise<string | null> },
+}))
 
 vi.mock('@tauri-apps/api/core', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tauri-apps/api/core')>()),
   invoke,
 }))
 
-// Run config/oidc as it runs inside the desktop shell.
-vi.mock('../platform', async () => ({
-  platformAdapter: (await import('../platform/tauri-platform-adapter')).tauriPlatformAdapter,
-}))
+// Keep the options api/client.ts passes, to call its getAccessToken directly.
+vi.mock('@uce/shared', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@uce/shared')>()
+  return {
+    ...original,
+    createApiClient: (options: Parameters<typeof original.createApiClient>[0]) => {
+      Object.assign(apiClientOptions, options)
+      return original.createApiClient(options)
+    },
+  }
+})
+
+type TauriGlobal = typeof globalThis & { isTauri?: boolean }
+
+// Run platform/index and config/oidc as they run inside the desktop shell.
+beforeAll(() => {
+  ;(globalThis as TauriGlobal).isTauri = true
+})
+afterAll(() => {
+  delete (globalThis as TauriGlobal).isTauri
+})
 
 afterEach(() => {
   invoke.mockReset()
@@ -47,23 +67,85 @@ describe('SystemBrowserNavigator', () => {
   })
 })
 
+/** Key the user manager uses for the signed-in user (without the store prefix). */
+const userKey = 'user:http://localhost:8081/realms/uce-day-hospital:hospital-desktop'
+/** The only key secure_storage.rs accepts: oidc.user:<authority>:hospital-desktop. */
+const secureStorageKey = `oidc.${userKey}`
+
+/** config/oidc and the adapter read VITE_DESKTOP_PERSIST_SESSION once, when they load. */
+async function loadDesktopOidc(persistSession: 'true' | 'false') {
+  vi.stubEnv('VITE_DESKTOP_PERSIST_SESSION', persistSession)
+  vi.resetModules()
+  return import('../config/oidc')
+}
+
 describe('desktop user manager', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
   it('uses the hospital-desktop client with the loopback redirect URI', async () => {
-    const { userManager } = await import('../config/oidc')
+    const { userManager } = await loadDesktopOidc('true')
 
     expect(userManager.settings.client_id).toBe('hospital-desktop')
     expect(userManager.settings.redirect_uri).toBe('http://127.0.0.1/callback')
   })
 
-  it('keeps the sign-in state and the user out of local storage', async () => {
-    const { userManager } = await import('../config/oidc')
+  describe('with a persistent session', () => {
+    it('keeps the user in the secure storage of the shell under the allowed key', async () => {
+      invoke.mockResolvedValue(undefined)
+      const { userManager } = await loadDesktopOidc('true')
 
-    await userManager.settings.stateStore.set('pkce', 'verifier')
-    await userManager.settings.userStore.set('user', 'tokens')
+      await userManager.settings.userStore.set(userKey, 'tokens')
+      await userManager.settings.stateStore.set('pkce', 'verifier')
 
-    expect(window.sessionStorage.getItem('oidc.pkce')).toBe('verifier')
-    expect(window.sessionStorage.getItem('oidc.user')).toBe('tokens')
-    expect(window.localStorage.length).toBe(0)
+      expect(invoke).toHaveBeenCalledWith('secure_storage_set', {
+        key: secureStorageKey,
+        value: 'tokens',
+      })
+      expect(window.sessionStorage.getItem('oidc.pkce')).toBe('verifier')
+      expect(window.sessionStorage.length).toBe(1)
+      expect(window.localStorage.length).toBe(0)
+    })
+
+    it('restores the saved session', async () => {
+      invoke.mockResolvedValue('saved')
+      const { userManager } = await loadDesktopOidc('true')
+
+      await expect(userManager.settings.userStore.get(userKey)).resolves.toBe('saved')
+      expect(invoke).toHaveBeenCalledWith('secure_storage_get', { key: secureStorageKey })
+    })
+
+    it('deletes the saved session on sign-out', async () => {
+      invoke.mockResolvedValue(null)
+      const { userManager } = await loadDesktopOidc('true')
+
+      await userManager.removeUser()
+
+      expect(invoke).toHaveBeenCalledWith('secure_storage_remove', { key: secureStorageKey })
+    })
+
+    it('lets the API client read the access token from the secure storage', async () => {
+      invoke.mockResolvedValue(JSON.stringify({ access_token: 'desktop-token' }))
+      await loadDesktopOidc('true')
+      await import('../api/client')
+
+      await expect(apiClientOptions.getAccessToken?.()).resolves.toBe('desktop-token')
+      expect(invoke).toHaveBeenCalledWith('secure_storage_get', { key: secureStorageKey })
+    })
+  })
+
+  describe('without a persistent session', () => {
+    it('keeps the user and the sign-in state in session storage only', async () => {
+      const { userManager } = await loadDesktopOidc('false')
+      const { platformAdapter } = await import('../platform')
+
+      await userManager.settings.userStore.set(userKey, 'tokens')
+      await userManager.settings.stateStore.set('pkce', 'verifier')
+
+      expect(window.sessionStorage.getItem(secureStorageKey)).toBe('tokens')
+      await expect(platformAdapter.tokenStorage.get(secureStorageKey)).resolves.toBe('tokens')
+      expect(window.localStorage.length).toBe(0)
+      expect(invoke).not.toHaveBeenCalled()
+    })
   })
 })
 

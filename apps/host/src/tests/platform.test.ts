@@ -70,6 +70,20 @@ describe('Tauri platform adapter', () => {
     ])
   })
 
+  it('keeps tokens in session storage when the session must not persist', async () => {
+    const key = 'oidc.user:http://localhost:8081/realms/uce-day-hospital:hospital-desktop'
+    vi.stubEnv('VITE_DESKTOP_PERSIST_SESSION', 'false')
+    vi.resetModules()
+    const { tauriPlatformAdapter: adapter } = await import('../platform/tauri-platform-adapter')
+
+    await adapter.tokenStorage.set(key, 'tokens')
+
+    expect(window.sessionStorage.getItem(key)).toBe('tokens')
+    expect(invoke).not.toHaveBeenCalled()
+    vi.unstubAllEnvs()
+    window.sessionStorage.clear()
+  })
+
   it('opens external links in the system browser', async () => {
     invoke.mockResolvedValueOnce(undefined)
     await tauriPlatformAdapter.openExternalLink('https://example.com')
