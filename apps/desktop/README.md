@@ -30,8 +30,9 @@ See the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for mac
 
 ## Environment
 
-The React Host reads `VITE_API_BASE_URL` (backend origin on AWS) and
-`VITE_OIDC_AUTHORITY` (Keycloak realm URL) at build time.
+The React Host reads `VITE_API_BASE_URL` (backend origin on AWS),
+`VITE_OIDC_AUTHORITY` (Keycloak realm URL) and `VITE_DESKTOP_PERSIST_SESSION`
+(see [Session storage](#session-storage)) at build time.
 
 1. Copy `.env.example` to `.env` in this folder and fill in the values.
 2. `npm run dev` and `npm run build` load `.env` into the Tauri CLI process. Tauri
@@ -62,9 +63,34 @@ Sign-out revokes the refresh token, removes the local session and opens the
 Keycloak sign-out page in the system browser, so the next sign-in asks for
 credentials again.
 
-Until secure storage is added (DP-277), the user and the sign-in state stay in
-the window's session storage and are cleared when the app closes. Nothing is
-kept in local storage.
+## Session storage
+
+`VITE_DESKTOP_PERSIST_SESSION` (default `true`) decides where the signed-in user
+is kept. The React Host chooses the storage in
+`apps/host/src/platform/tauri-platform-adapter.ts`, and `apps/host/src/config/oidc.ts`
+stores the user through `SecureStateStore`, the same store the mobile client uses.
+
+With `true`, the session survives restarting the app and tokens never touch the
+webview's local or session storage (`src-tauri/src/secure_storage.rs`):
+
+- The signed-in user (access, refresh and ID tokens) is encrypted with AES-256-GCM
+  in `session.bin` inside the app's local data directory
+  (`%LOCALAPPDATA%\com.uce.dayhospital.desktop` on Windows).
+- The random encryption key is the only secret in the operating-system
+  credential store: Windows Credential Manager (generic credential
+  `session-encryption-key.com.uce.dayhospital.desktop`), the macOS Keychain or the
+  Secret Service on Linux. A whole OIDC user is larger than the ~2560 bytes a
+  Credential Manager secret allows, so only the key goes there.
+- The webview can only read and write the desktop OIDC user
+  (`oidc.user:<authority>:hospital-desktop`); other keys are rejected.
+- Signing out deletes the file and the key. If the key is missing or the file
+  was modified, the session is discarded and the user signs in again.
+
+With `false`, the user stays in the window's session storage and the session
+ends when the app closes. Nothing goes to local storage in either mode.
+
+Only the short-lived sign-in state (the PKCE verifier) stays in session storage
+until the code is exchanged.
 
 ## Development
 
