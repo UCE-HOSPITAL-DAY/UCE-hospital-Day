@@ -47,7 +47,9 @@ The desktop client signs in through the system browser; it never shows a
 credentials form in its own window (Authorization Code with PKCE, public client
 `hospital-desktop`).
 
-1. The React Host detects Tauri and uses the Tauri platform adapter from packages/shared.
+1. The React Host picks its platform in `apps/host/src/platform/index.ts`: Tauri
+   first, then Capacitor, then the web. On desktop it uses the Tauri adapter and
+   `desktop-sign-in.ts` from the same folder.
 2. The shell binds a one-shot listener on `127.0.0.1` with a dynamic port
    (`src-tauri/src/loopback.rs`). Keycloak accepts any port for the registered
    `http://127.0.0.1/*` redirect URI (RFC 8252).

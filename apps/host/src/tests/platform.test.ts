@@ -1,48 +1,58 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { selectPlatformAdapter, tauriPlatformAdapter, webPlatformAdapter } from '@uce/shared'
+import { webPlatformAdapter } from '@uce/shared'
+import { capacitorPlatformAdapter } from '../platform/capacitor-platform-adapter'
+import { tauriPlatformAdapter } from '../platform/tauri-platform-adapter'
 
-const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }))
+const { invoke, isNativePlatform } = vi.hoisted(() => ({
+  invoke: vi.fn(),
+  isNativePlatform: vi.fn(() => false),
+}))
 
 vi.mock('@tauri-apps/api/core', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tauri-apps/api/core')>()),
   invoke,
 }))
 
+vi.mock('@capacitor/core', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@capacitor/core')>()
+  return { ...original, Capacitor: { ...original.Capacitor, isNativePlatform } }
+})
+
 type TauriGlobal = typeof globalThis & { isTauri?: boolean }
+
+/** The adapter is chosen once, when the module loads. */
+async function loadPlatformAdapter() {
+  vi.resetModules()
+  return (await import('../platform')).platformAdapter
+}
 
 describe('platform adapter selection', () => {
   afterEach(() => {
     delete (globalThis as TauriGlobal).isTauri
-    invoke.mockReset()
+    isNativePlatform.mockReturnValue(false)
   })
 
-  it('uses the web adapter in a regular browser', () => {
-    expect(selectPlatformAdapter()).toBe(webPlatformAdapter)
+  it('uses the web adapter in a regular browser', async () => {
+    expect((await loadPlatformAdapter()).platform).toBe(webPlatformAdapter.platform)
   })
 
-  it('uses the Tauri adapter inside the desktop shell', () => {
+  it('uses the Capacitor adapter inside the Android app', async () => {
+    isNativePlatform.mockReturnValue(true)
+    expect((await loadPlatformAdapter()).platform).toBe(capacitorPlatformAdapter.platform)
+  })
+
+  it('uses the Tauri adapter inside the desktop shell, before checking Capacitor', async () => {
     ;(globalThis as TauriGlobal).isTauri = true
-    expect(selectPlatformAdapter()).toBe(tauriPlatformAdapter)
+    isNativePlatform.mockReturnValue(true)
+    expect((await loadPlatformAdapter()).platform).toBe(tauriPlatformAdapter.platform)
   })
 })
 
 describe('Tauri platform adapter', () => {
   afterEach(() => invoke.mockReset())
 
-  it('builds the loopback redirect URI with the port of the listener', async () => {
-    invoke.mockResolvedValueOnce(53123)
-    await expect(tauriPlatformAdapter.systemBrowserAuth?.prepareRedirectUri()).resolves.toBe(
-      'http://127.0.0.1:53123/callback',
-    )
-    expect(invoke).toHaveBeenCalledWith('loopback_listen')
-  })
-
-  it('returns the callback URL received by the shell', async () => {
-    invoke.mockResolvedValueOnce('http://127.0.0.1:53123/callback?code=abc&state=xyz')
-    await expect(
-      tauriPlatformAdapter.systemBrowserAuth?.authorize('http://localhost:8081/auth'),
-    ).resolves.toBe('http://127.0.0.1:53123/callback?code=abc&state=xyz')
-    expect(invoke).toHaveBeenCalledWith('loopback_authorize', { url: 'http://localhost:8081/auth' })
+  it('uses the base loopback redirect URI until a sign-in picks a port', () => {
+    expect(tauriPlatformAdapter.getSignInRedirectUri()).toBe('http://127.0.0.1/callback')
   })
 
   it('keeps tokens in the secure storage of the desktop shell', async () => {

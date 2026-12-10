@@ -45,7 +45,9 @@ docker compose -f docker-compose.prod.yml ps
 
 Keep `POSTGRES_DB=uce_day_hospital` in `.env`: the backend connects to that database and runs the Flyway migrations on startup. The backend receives `DB_URL`, `DB_USERNAME` and `DB_PASSWORD` from the compose file and waits for PostgreSQL to be healthy.
 
-To allow a new web origin, set `CORS_ALLOWED_ORIGINS` (comma separated) for the backend service. The default list covers `http://localhost:5173`, Tauri and Capacitor.
+Token validation (DP-300): the backend receives `KEYCLOAK_ISSUER_URI` (`https://auth.<BASE_DOMAIN>/realms/uce-day-hospital`, it must match the token `iss` claim), `KEYCLOAK_JWK_SET_URI` (internal Keycloak URL) and `KEYCLOAK_AUDIENCE` (`hospital-api`). They are derived from `BASE_DOMAIN`, so no extra value is needed in `.env`.
+
+To allow a new web origin, set `CORS_ALLOWED_ORIGINS` (comma separated) in `.env`. The default list covers `http://localhost:5173`, Tauri and Capacitor.
 
 ## Verify
 
@@ -71,7 +73,6 @@ Do not use the admin account to sign in to the application: it belongs to the `m
 ## Not deployed yet
 
 - **Web host (`apps/host`)**: AWS Academy Learner Lab does not allow creating CloudFront distributions (`CreateOriginAccessControl` is denied), so the S3 + CloudFront plan of DP-21 cannot be applied there. The proposed alternative is to serve it from this instance behind Caddy at `app.<BASE_DOMAIN>`; it needs the instructor's approval. When it is published, add its URL to `CORS_ALLOWED_ORIGINS` and to the redirect URIs of the `hospital-web` client.
-- **Authentication in the API**: the backend does not validate tokens yet, so the host shows "Backend: UP" but not the current user (`GET /api/v1/auth/me`, DP-188 and DP-288).
 
 ## Stop
 

@@ -1,9 +1,3 @@
-export type {
-  PlatformAdapter,
-  PlatformName,
-  SecureTokenStorage,
-  SystemBrowserAuth,
-} from './platform-adapter'
-export { selectPlatformAdapter } from './select-platform-adapter'
-export { tauriPlatformAdapter } from './tauri-platform-adapter'
+export type { PlatformAdapter, PlatformName, SecureTokenStorage } from './platform-adapter'
+export { sessionTokenStorage } from './session-token-storage'
 export { webPlatformAdapter } from './web-platform-adapter'

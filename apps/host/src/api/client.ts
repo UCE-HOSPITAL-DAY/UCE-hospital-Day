@@ -1,11 +1,11 @@
 import { createApiClient } from '@uce/shared'
 import type { ApiClient } from '@uce/shared'
 import { oidcSettings } from '../config/oidc'
-import { platformAdapter } from '../config/platform'
+import { platformAdapter } from '../platform'
 
 const baseUrl = (import.meta.env.VITE_API_BASE_URL as string | undefined) || 'http://localhost:8080'
 
-/** Key under which oidc-client-ts keeps the signed-in user in the platform's token storage. */
+/** Key under which oidc-client-ts keeps the signed-in user in the platform storage. */
 const userStorageKey = `oidc.user:${oidcSettings.authority}:${oidcSettings.client_id}`
 
 async function getAccessToken(): Promise<string | null> {
