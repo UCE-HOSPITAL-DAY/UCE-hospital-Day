@@ -30,6 +30,8 @@ Stop a backend started from the IDE before running this stack: both use port 808
 
 The realm is imported without users. Open the host, choose **Register** on the sign-in page and read the verification email in Mailpit. If the sign-in page has no **Register** link, the realm was imported before registration was enabled: run `docker compose down -v` and start again to import the current realm.
 
+Existing Keycloak instances do not reimport the realm: to let the mobile app (Capacitor, origin `https://localhost`) exchange its code for a token, add `https://localhost` to **Web origins** of the `hospital-mobile` client in the admin console.
+
 ### Mailpit (Development Only)
 Mailpit is included as a local SMTP server for development. 
 - Web interface to view emails: http://localhost:8025
