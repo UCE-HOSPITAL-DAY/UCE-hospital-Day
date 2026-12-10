@@ -40,6 +40,32 @@ The React Host reads `VITE_API_BASE_URL` (backend origin on AWS) and
 
 Without `apps/desktop/.env`, the values from `apps/host/.env` are used. Never commit `.env`.
 
+## Sign-in
+
+The desktop client signs in through the system browser; it never shows a
+credentials form in its own window (Authorization Code with PKCE, public client
+`hospital-desktop`).
+
+1. The React Host picks its platform in `apps/host/src/platform/index.ts`: Tauri
+   first, then Capacitor, then the web. On desktop it uses the Tauri adapter and
+   `desktop-sign-in.ts` from the same folder.
+2. The shell binds a one-shot listener on `127.0.0.1` with a dynamic port
+   (`src-tauri/src/loopback.rs`). Keycloak accepts any port for the registered
+   `http://127.0.0.1/*` redirect URI (RFC 8252).
+3. Keycloak opens in the system browser. After sign-in it redirects to
+   `http://127.0.0.1:<port>/callback`; the shell returns that URL to the React Host.
+4. oidc-client-ts checks the state and exchanges the code with PKCE from the
+   webview. This needs the Tauri origins in the `webOrigins` of `hospital-desktop`
+   (`infra/keycloak/realm-uce-day-hospital.json`).
+
+Sign-out revokes the refresh token, removes the local session and opens the
+Keycloak sign-out page in the system browser, so the next sign-in asks for
+credentials again.
+
+Until secure storage is added (DP-277), the user and the sign-in state stay in
+the window's session storage and are cleared when the app closes. Nothing is
+kept in local storage.
+
 ## Development
 
 From the repository root:
