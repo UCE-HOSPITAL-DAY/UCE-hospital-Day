@@ -6,6 +6,7 @@ import { SessionContext } from './SessionContext'
 import type { SessionState, SessionStatus } from './SessionContext'
 import { userFromOidc } from './userFromOidc'
 import { platformAdapter } from '../../platform'
+import { startDesktopSignIn, startDesktopSignOut } from '../../platform/desktop-sign-in'
 import { startMobileSignIn, startMobileSignOut } from '../../platform/mobile-sign-in'
 import { userManager } from '../../config/oidc'
 
@@ -34,15 +35,17 @@ export default function SessionProvider({ children }: SessionProviderProps) {
   if (isLoading) status = 'loading'
   else if (isAuthenticated) status = 'authenticated'
 
-  const isMobile = platformAdapter.platform === 'mobile'
-  const signIn = useCallback(
-    () => (isMobile ? startMobileSignIn() : signinRedirect()),
-    [isMobile, signinRedirect],
-  )
-  const signOut = useCallback(
-    () => (isMobile ? startMobileSignOut(userManager) : signoutRedirect()),
-    [isMobile, signoutRedirect],
-  )
+  const { platform } = platformAdapter
+  const signIn = useCallback(() => {
+    if (platform === 'desktop') return startDesktopSignIn(userManager)
+    if (platform === 'mobile') return startMobileSignIn()
+    return signinRedirect()
+  }, [platform, signinRedirect])
+  const signOut = useCallback(() => {
+    if (platform === 'desktop') return startDesktopSignOut(userManager)
+    if (platform === 'mobile') return startMobileSignOut(userManager)
+    return signoutRedirect()
+  }, [platform, signoutRedirect])
 
   const value = useMemo<SessionState>(
     () => ({ status, user, signIn, signOut }),

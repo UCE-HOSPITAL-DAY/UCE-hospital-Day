@@ -7,6 +7,7 @@
 | MongoDB | 27017 | Audit DB. Credentials come from `.env` |
 | Redis | 6379 | Cache DB. Requires password from `.env` |
 | Qdrant | 6333 (HTTP), 6334 (gRPC) | Vector DB. Requires API Key from `.env` |
+| Backend | 8080 | Spring Boot API built from `backend/Dockerfile`; waits for PostgreSQL and Keycloak. Health at http://localhost:8080/health |
 
 ## Start
 
@@ -16,6 +17,14 @@ cp .env.example .env
 docker compose up -d
 docker compose ps
 ```
+
+The first `docker compose up -d` builds the backend image (a few minutes). After a backend code change, rebuild it with `docker compose up -d --build backend`. Check it with:
+
+```bash
+curl http://localhost:8080/health    # {"status":"UP",...}
+```
+
+Stop a backend started from the IDE before running this stack: both use port 8080 (or set `BACKEND_PORT` in `.env`). The backend validates Keycloak tokens whose issuer is `http://localhost:8081/realms/uce-day-hospital`; if you change `KEYCLOAK_PORT`, the issuer follows it.
 
 ## First user
 

@@ -26,9 +26,9 @@ import org.springframework.security.web.SecurityFilterChain;
 /**
  * Configures the API as an OAuth2 resource server that accepts Keycloak access tokens (DP-188).
  *
- * <p>Every request except the Actuator health endpoints and the inbound webhooks under
- * {@code /api/v1/webhooks/**} (verified by provider signature, DP-287) needs a bearer token, except the public
- * catalog listing {@code GET /api/v1/units} (DP-104). A
+ * <p>Every request except the Actuator health endpoints, the OpenAPI documentation routes and the inbound webhooks under
+ * {@code /api/v1/webhooks/**} (verified by provider signature, DP-287) needs a bearer token. The catalog
+ * listing {@code GET /api/v1/units} (DP-104) is also public. A
  * token is accepted only when its signature matches a key from the realm's JWK set and its
  * expiration, not-before, issuer and audience claims are valid. Missing or invalid tokens get
  * {@code 401 Unauthorized} with a {@code WWW-Authenticate} header.
@@ -47,7 +47,11 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     // Webhook routes carry no JWT: each request is authenticated by its provider signature (DP-287).
-    private static final String[] PUBLIC_PATHS = {"/health", "/health/**", "/api/v1/webhooks/**"};
+    // The OpenAPI spec and Swagger UI are public in dev; they are disabled in prod (DP-180).
+    private static final String[] PUBLIC_PATHS = {
+        "/health", "/health/**", "/api/v1/webhooks/**",
+        "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html"
+    };
 
     // Read-only catalog listing that visitors can browse before signing in (DP-104).
     private static final String[] PUBLIC_GET_PATHS = {"/api/v1/units"};

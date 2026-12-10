@@ -30,8 +30,9 @@ See the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for mac
 
 ## Environment
 
-The React Host reads `VITE_API_BASE_URL` (backend origin on AWS) and
-`VITE_OIDC_AUTHORITY` (Keycloak realm URL) at build time.
+The React Host reads `VITE_API_BASE_URL` (backend origin on AWS),
+`VITE_OIDC_AUTHORITY` (Keycloak realm URL) and `VITE_DESKTOP_PERSIST_SESSION`
+(see [Session storage](#session-storage)) at build time.
 
 1. Copy `.env.example` to `.env` in this folder and fill in the values.
 2. `npm run dev` and `npm run build` load `.env` into the Tauri CLI process. Tauri
@@ -39,6 +40,62 @@ The React Host reads `VITE_API_BASE_URL` (backend origin on AWS) and
    priority over `apps/host/.env`.
 
 Without `apps/desktop/.env`, the values from `apps/host/.env` are used. Never commit `.env`.
+
+The CSP in `src-tauri/tauri.conf.json` allows the AWS API and Keycloak origins of
+the temporary sslip.io domain (`https://api.18-210-126-164.sslip.io` and
+`https://auth.18-210-126-164.sslip.io`). When the domain changes (DP-292), update
+`connect-src` in both `csp` and `devCsp`, and the values in `.env`.
+
+## Sign-in
+
+The desktop client signs in through the system browser; it never shows a
+credentials form in its own window (Authorization Code with PKCE, public client
+`hospital-desktop`).
+
+1. The React Host picks its platform in `apps/host/src/platform/index.ts`: Tauri
+   first, then Capacitor, then the web. On desktop it uses the Tauri adapter and
+   `desktop-sign-in.ts` from the same folder.
+2. The shell binds a one-shot listener on `127.0.0.1` with a dynamic port
+   (`src-tauri/src/loopback.rs`). Keycloak accepts any port for the registered
+   `http://127.0.0.1/*` redirect URI (RFC 8252).
+3. Keycloak opens in the system browser. After sign-in it redirects to
+   `http://127.0.0.1:<port>/callback`; the shell returns that URL to the React Host.
+4. oidc-client-ts checks the state and exchanges the code with PKCE from the
+   webview. This needs the Tauri origins in the `webOrigins` of `hospital-desktop`
+   (`infra/keycloak/realm-uce-day-hospital.json`).
+
+Sign-out revokes the refresh token, removes the local session and opens the
+Keycloak sign-out page in the system browser, so the next sign-in asks for
+credentials again.
+
+## Session storage
+
+`VITE_DESKTOP_PERSIST_SESSION` (default `true`) decides where the signed-in user
+is kept. The React Host chooses the storage in
+`apps/host/src/platform/tauri-platform-adapter.ts`, and `apps/host/src/config/oidc.ts`
+stores the user through `SecureStateStore`, the same store the mobile client uses.
+
+With `true`, the session survives restarting the app and tokens never touch the
+webview's local or session storage (`src-tauri/src/secure_storage.rs`):
+
+- The signed-in user (access, refresh and ID tokens) is encrypted with AES-256-GCM
+  in `session.bin` inside the app's local data directory
+  (`%LOCALAPPDATA%\com.uce.dayhospital.desktop` on Windows).
+- The random encryption key is the only secret in the operating-system
+  credential store: Windows Credential Manager (generic credential
+  `session-encryption-key.com.uce.dayhospital.desktop`), the macOS Keychain or the
+  Secret Service on Linux. A whole OIDC user is larger than the ~2560 bytes a
+  Credential Manager secret allows, so only the key goes there.
+- The webview can only read and write the desktop OIDC user
+  (`oidc.user:<authority>:hospital-desktop`); other keys are rejected.
+- Signing out deletes the file and the key. If the key is missing or the file
+  was modified, the session is discarded and the user signs in again.
+
+With `false`, the user stays in the window's session storage and the session
+ends when the app closes. Nothing goes to local storage in either mode.
+
+Only the short-lived sign-in state (the PKCE verifier) stays in session storage
+until the code is exchanged.
 
 ## Development
 
