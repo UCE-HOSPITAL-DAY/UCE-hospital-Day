@@ -16,6 +16,7 @@ Emails use the reserved `.test` domain, so no message can reach a real person.
 | Users | `identity.users` (V2) | No: rows are created on first sign-in (DP-27) |
 | Student roster and demo tariffs | Not created yet | No: load them when the eligibility and tariff stories add the tables |
 | Appointments, holds and payments | Not created yet | No: these scenarios are run during the demo, not preloaded |
+| Professional weekly schedules | Not created yet | No: DP-122 (DP-130) adds the table and loads the schedules from section 3 |
 
 Fixed identifiers let the fixtures load idempotently: loading twice gives the same data.
 
@@ -34,18 +35,37 @@ Expected: `GET /api/v1/units` returns three units. Nutrición is hidden (BR-09) 
 
 | ID | Display name | Unit | User ID | Active |
 | --- | --- | --- | --- | --- |
-| `00000000-0000-4000-8000-000000000201` | Dr. Andrea Demo | Medicina General | `00000000-0000-4000-8000-000000000301` | true |
-| `00000000-0000-4000-8000-000000000202` | Dr. Bruno Demo | Medicina General | `00000000-0000-4000-8000-000000000302` | true |
-| `00000000-0000-4000-8000-000000000203` | Dr. Carla Demo | Odontología | `00000000-0000-4000-8000-000000000303` | true |
-| `00000000-0000-4000-8000-000000000204` | Dr. Diego Demo | Odontología | `00000000-0000-4000-8000-000000000304` | false |
-| `00000000-0000-4000-8000-000000000205` | Ps. Elena Demo | Psicología | `00000000-0000-4000-8000-000000000305` | true |
-| `00000000-0000-4000-8000-000000000206` | Lic. Fabián Demo | Nutrición | `00000000-0000-4000-8000-000000000306` | true |
+| `00000000-0000-4000-8000-000000000201` | Dra. Andrea Salazar | Medicina General | `00000000-0000-4000-8000-000000000301` | true |
+| `00000000-0000-4000-8000-000000000202` | Dr. Bruno Paredes | Medicina General | `00000000-0000-4000-8000-000000000302` | true |
+| `00000000-0000-4000-8000-000000000203` | Dra. Carla Mendoza | Odontología | `00000000-0000-4000-8000-000000000303` | true |
+| `00000000-0000-4000-8000-000000000204` | Dr. Diego Vásquez | Odontología | `00000000-0000-4000-8000-000000000304` | false |
+| `00000000-0000-4000-8000-000000000205` | Ps. Elena Torres | Psicología | `00000000-0000-4000-8000-000000000305` | true |
+| `00000000-0000-4000-8000-000000000206` | Lic. Fabián Ríos | Nutrición | `00000000-0000-4000-8000-000000000306` | true |
 
-Expected: Medicina General lists two professionals, Odontología lists one (Dr. Diego Demo is inactive),
+The names are fictional and do not belong to real people (DP-313).
+
+Expected: Medicina General lists two professionals, Odontología lists one (Dr. Diego Vásquez is inactive),
 Psicología lists one, and Nutrición offers none because the unit is inactive.
 
 Open point: the user IDs are fixed placeholders. The story that creates professional accounts links them to Keycloak.
 
+### Professional weekly schedules
+
+Decided by the Product Owner under DP-309 (DP-313). Times are America/Guayaquil and stay within the
+institutional hours, Monday to Friday 07:30–16:00 (BR-01, BR-13). Each appointment lasts 15 minutes (BR-02),
+so a schedule that ends at 16:00 offers its last slot at 15:45.
+
+| Professional | Days | Hours | First slot | Last slot |
+| --- | --- | --- | --- | --- |
+| Dra. Andrea Salazar | Monday to Friday | 07:30–16:00 | 07:30 | 15:45 |
+| Dr. Bruno Paredes | Monday, Wednesday, Friday | 07:30–12:00 | 07:30 | 11:45 |
+| Dra. Carla Mendoza | Tuesday, Thursday | 12:00–16:00 | 12:00 | 15:45 |
+| Ps. Elena Torres | Monday to Friday | 08:00–12:00 | 08:00 | 11:45 |
+
+Dr. Diego Vásquez (inactive) and Lic. Fabián Ríos (inactive unit) have no schedule because they cannot
+receive bookings (BR-09).
+
+Expected: Dr. Bruno Paredes offers no slots on Tuesday and Thursday, and Dra. Carla Mendoza offers none in the morning.
 ## 4. Demo users
 
 | Name | Email | Role | Student roster | Profile |
