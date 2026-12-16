@@ -43,6 +43,8 @@ docker compose -f docker-compose.prod.yml up -d --build
 docker compose -f docker-compose.prod.yml ps
 ```
 
+The passwords in `.env` must match the GitHub Secrets of the environment; see [SECRETS.md](../SECRETS.md) for the names, who rotates them and the extra step some of them need. Never paste the values in chat, issues or commits.
+
 Keep `POSTGRES_DB=uce_day_hospital` in `.env`: the backend connects to that database and runs the Flyway migrations on startup. The backend receives `DB_URL`, `DB_USERNAME` and `DB_PASSWORD` from the compose file and waits for PostgreSQL to be healthy.
 
 Token validation (DP-300): the backend receives `KEYCLOAK_ISSUER_URI` (`https://auth.<BASE_DOMAIN>/realms/uce-day-hospital`, it must match the token `iss` claim), `KEYCLOAK_JWK_SET_URI` (internal Keycloak URL) and `KEYCLOAK_AUDIENCE` (`hospital-api`). They are derived from `BASE_DOMAIN`, so no extra value is needed in `.env`.
