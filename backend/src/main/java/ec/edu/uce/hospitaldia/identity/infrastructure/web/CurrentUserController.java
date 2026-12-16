@@ -1,11 +1,14 @@
 package ec.edu.uce.hospitaldia.identity.infrastructure.web;
 
+import ec.edu.uce.hospitaldia.identity.application.StudentEligibilityQuery;
 import ec.edu.uce.hospitaldia.identity.application.SynchronizeUserProfile;
 import ec.edu.uce.hospitaldia.identity.application.SynchronizeUserProfileCommand;
+import ec.edu.uce.hospitaldia.identity.domain.VerifiedEmail;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -23,6 +26,10 @@ import org.springframework.web.bind.annotation.RestController;
  * so web, desktop and mobile clients get the same response. Every client calls this endpoint after
  * signing in, so it also creates or refreshes the local profile in {@code identity.users} (DP-305).
  * The synchronization is idempotent: repeated calls keep a single profile.
+ *
+ * <p>It also tells the client whether the caller is a verified active student (DP-100). The answer is
+ * computed for the token's own verified email, never from a client-supplied value, so a caller cannot
+ * ask about someone else or claim the exemption.
  */
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -35,31 +42,46 @@ public class CurrentUserController {
     private static final Set<String> BUSINESS_ROLES = Set.of("PATIENT", "PROFESSIONAL", "ADMIN");
 
     private final SynchronizeUserProfile synchronizeUserProfile;
+    private final StudentEligibilityQuery studentEligibility;
 
-    public CurrentUserController(SynchronizeUserProfile synchronizeUserProfile) {
+    public CurrentUserController(
+            SynchronizeUserProfile synchronizeUserProfile, StudentEligibilityQuery studentEligibility) {
         this.synchronizeUserProfile = synchronizeUserProfile;
+        this.studentEligibility = studentEligibility;
     }
 
     @GetMapping("/me")
     public CurrentUserResponse me(@AuthenticationPrincipal Jwt jwt) {
-        synchronizeProfile(jwt);
+        Optional<VerifiedEmail> verifiedEmail = verifiedEmail(jwt);
+        if (verifiedEmail.isPresent()) {
+            synchronizeProfile(jwt);
+        }
+        boolean verifiedActiveStudent =
+                verifiedEmail.map(studentEligibility::isVerifiedActiveStudent).orElse(false);
         return new CurrentUserResponse(
-                jwt.getSubject(), fullName(jwt), jwt.getClaimAsString("email"), realmRoles(jwt));
+                jwt.getSubject(),
+                fullName(jwt),
+                jwt.getClaimAsString("email"),
+                realmRoles(jwt),
+                verifiedActiveStudent);
+    }
+
+    private static Optional<VerifiedEmail> verifiedEmail(Jwt jwt) {
+        return VerifiedEmail.from(
+                jwt.getClaimAsString("email"), Boolean.TRUE.equals(jwt.getClaimAsBoolean("email_verified")));
     }
 
     /**
-     * Stores the profile only when the token carries a verified email (DP-27). Two first sign-ins of
+     * Stores the profile of a token that carries a verified email (DP-27). Two first sign-ins of
      * the same user at the same time can both try to insert it; the unique subject rejects the second
      * one, which then retries once and reuses the profile that the first one created.
      */
     private void synchronizeProfile(Jwt jwt) {
-        String email = jwt.getClaimAsString("email");
-        boolean emailVerified = Boolean.TRUE.equals(jwt.getClaimAsBoolean("email_verified"));
-        if (email == null || email.isBlank() || !emailVerified) {
-            return;
-        }
         SynchronizeUserProfileCommand command = new SynchronizeUserProfileCommand(
-                jwt.getSubject(), claimOrEmpty(jwt, "given_name"), claimOrEmpty(jwt, "family_name"), email);
+                jwt.getSubject(),
+                claimOrEmpty(jwt, "given_name"),
+                claimOrEmpty(jwt, "family_name"),
+                jwt.getClaimAsString("email"));
         try {
             synchronizeUserProfile.synchronize(command);
         } catch (DataIntegrityViolationException concurrentFirstSignIn) {
