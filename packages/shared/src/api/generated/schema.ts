@@ -83,6 +83,7 @@ export interface components {
             fullName?: string;
             email?: string;
             roles?: string[];
+            verifiedActiveStudent?: boolean;
         };
     };
     responses: never;
