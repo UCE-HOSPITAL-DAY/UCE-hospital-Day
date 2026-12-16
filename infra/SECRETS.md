@@ -19,6 +19,8 @@ Every password, key and token of the project lives in GitHub Secrets (**Settings
 
 QA and production never share a credential (Confluence: Docker & Environments). The `QA_` and `PROD_` prefixes keep the names unique even if a secret ends up at repository level by mistake.
 
+For now, the `QA_*` and `PROD_*` secrets are stored as repository secrets with the `QA_` or `PROD_` prefix, because creating environments requires the Admin role on the repository; they can be moved to the `qa` and `production` environments later.
+
 ## Secrets in use
 
 These credentials already exist in the deployed stack (`infra/aws/docker-compose.prod.yml`) or are needed by the next deployment tasks. Create them now.
@@ -27,12 +29,12 @@ These credentials already exist in the deployed stack (`infra/aws/docker-compose
 | --- | --- | --- | --- | --- |
 | `DOCKERHUB_USERNAME` | DockerHub account that publishes the images | repository | Image publishing workflow (DP-254) | DevOps |
 | `DOCKERHUB_TOKEN` | DockerHub access token (not the account password) with read and write scope | repository | Image publishing workflow (DP-254) | DevOps |
-| `QA_EC2_SSH_KEY` | Private key (`.pem`) of the QA EC2 key pair (Kevin's AWS account), used to connect by SSH and run `docker compose` | qa | Deployment workflow (DP-255) | DevOps |
-| `PROD_EC2_SSH_KEY` | Private key (`.pem`) of the production EC2 key pair (Marcos's AWS account), used to connect by SSH and run `docker compose` | production | Deployment workflow (DP-255) | DevOps |
-| `QA_POSTGRES_PASSWORD` | Password of the PostgreSQL user (`POSTGRES_PASSWORD`); the backend (`DB_PASSWORD`) and Keycloak (`KC_DB_PASSWORD`) use it too | qa | Deployment workflow (DP-255) > `.env` on the QA instance | DevOps |
-| `PROD_POSTGRES_PASSWORD` | Same as above, production | production | Deployment workflow (DP-255) > `infra/aws/.env` | DevOps |
-| `QA_KEYCLOAK_ADMIN_PASSWORD` | Password of the Keycloak `master` realm administrator (`KEYCLOAK_ADMIN_PASSWORD`) | qa | Deployment workflow (DP-255) > Keycloak | DevOps |
-| `PROD_KEYCLOAK_ADMIN_PASSWORD` | Same as above, production | production | Deployment workflow (DP-255) > Keycloak | DevOps |
+| `QA_EC2_SSH_KEY` | Private key (`.pem`) of the QA EC2 key pair (Kevin's AWS account), used to connect by SSH and run `docker compose` | repository | Deployment workflow (DP-255) | DevOps |
+| `PROD_EC2_SSH_KEY` | Private key (`.pem`) of the production EC2 key pair (Marcos's AWS account), used to connect by SSH and run `docker compose` | repository | Deployment workflow (DP-255) | DevOps |
+| `QA_POSTGRES_PASSWORD` | Password of the PostgreSQL user (`POSTGRES_PASSWORD`); the backend (`DB_PASSWORD`) and Keycloak (`KC_DB_PASSWORD`) use it too | repository | Deployment workflow (DP-255) > `.env` on the QA instance | DevOps |
+| `PROD_POSTGRES_PASSWORD` | Same as above, production | repository | Deployment workflow (DP-255) > `infra/aws/.env` | DevOps |
+| `QA_KEYCLOAK_ADMIN_PASSWORD` | Password of the Keycloak `master` realm administrator (`KEYCLOAK_ADMIN_PASSWORD`) | repository | Deployment workflow (DP-255) > Keycloak | DevOps |
+| `PROD_KEYCLOAK_ADMIN_PASSWORD` | Same as above, production | repository | Deployment workflow (DP-255) > Keycloak | DevOps |
 
 ## Planned secrets
 
@@ -40,13 +42,13 @@ These services run only in the local stack (`infra/docker`) or are not integrate
 
 | GitHub secret | What it is for | Scope | Used by | Rotated by |
 | --- | --- | --- | --- | --- |
-| `QA_MONGO_PASSWORD` / `PROD_MONGO_PASSWORD` | MongoDB root user of the audit database (`MONGO_PASSWORD`) | qa / production | Deployment workflow > MongoDB | DevOps |
-| `QA_REDIS_PASSWORD` / `PROD_REDIS_PASSWORD` | Redis `requirepass` (`REDIS_PASSWORD`) | qa / production | Deployment workflow > Redis and backend | DevOps |
-| `QA_QDRANT_API_KEY` / `PROD_QDRANT_API_KEY` | Qdrant API key (`QDRANT_API_KEY`) | qa / production | Deployment workflow > Qdrant and backend | DevOps |
-| `QA_STRIPE_SECRET_KEY` / `PROD_STRIPE_SECRET_KEY` | Stripe Sandbox secret API key (`sk_test_...`) used by the backend to create payments | qa / production | Deployment workflow > backend | DevOps |
-| `QA_STRIPE_WEBHOOK_SECRET` / `PROD_STRIPE_WEBHOOK_SECRET` | Signing secret of the Stripe webhook endpoint (`whsec_...`), checked by the backend webhook verifier | qa / production | Deployment workflow > backend | DevOps |
-| `QA_RESEND_API_KEY` / `PROD_RESEND_API_KEY` | Resend API key used by n8n to send emails | qa / production | Deployment workflow > n8n credentials | DevOps |
-| `QA_N8N_ENCRYPTION_KEY` / `PROD_N8N_ENCRYPTION_KEY` | Key n8n uses to encrypt the credentials it stores; losing it makes them unreadable | qa / production | Deployment workflow > n8n | DevOps |
+| `QA_MONGO_PASSWORD` / `PROD_MONGO_PASSWORD` | MongoDB root user of the audit database (`MONGO_PASSWORD`) | repository | Deployment workflow > MongoDB | DevOps |
+| `QA_REDIS_PASSWORD` / `PROD_REDIS_PASSWORD` | Redis `requirepass` (`REDIS_PASSWORD`) | repository | Deployment workflow > Redis and backend | DevOps |
+| `QA_QDRANT_API_KEY` / `PROD_QDRANT_API_KEY` | Qdrant API key (`QDRANT_API_KEY`) | repository | Deployment workflow > Qdrant and backend | DevOps |
+| `QA_STRIPE_SECRET_KEY` / `PROD_STRIPE_SECRET_KEY` | Stripe Sandbox secret API key (`sk_test_...`) used by the backend to create payments | repository | Deployment workflow > backend | DevOps |
+| `QA_STRIPE_WEBHOOK_SECRET` / `PROD_STRIPE_WEBHOOK_SECRET` | Signing secret of the Stripe webhook endpoint (`whsec_...`), checked by the backend webhook verifier | repository | Deployment workflow > backend | DevOps |
+| `QA_RESEND_API_KEY` / `PROD_RESEND_API_KEY` | Resend API key used by n8n to send emails | repository | Deployment workflow > n8n credentials | DevOps |
+| `QA_N8N_ENCRYPTION_KEY` / `PROD_N8N_ENCRYPTION_KEY` | Key n8n uses to encrypt the credentials it stores; losing it makes them unreadable | repository | Deployment workflow > n8n | DevOps |
 
 Stripe runs in Sandbox mode in every environment, but QA and production still use separate keys and webhook endpoints.
 
