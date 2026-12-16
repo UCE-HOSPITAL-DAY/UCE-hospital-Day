@@ -258,6 +258,9 @@
             "items": {
               "type": "string"
             }
+          },
+          "verifiedActiveStudent": {
+            "type": "boolean"
           }
         }
       }
