@@ -11,6 +11,8 @@ jobs:
   frontend-checks:
     name: frontend-checks
     runs-on: ubuntu-latest
+    env:
+      TURBO_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v4
 
@@ -23,14 +25,21 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Restore Turborepo cache
+        uses: actions/cache@v4
+        with:
+          path: .turbo
+          key: turbo-${{ runner.os }}-${{ github.sha }}
+          restore-keys: turbo-${{ runner.os }}-
+
       - name: Lint
-        run: npm run lint --workspace apps/host
+        run: npm run lint
 
-      - name: Type-check and build
-        run: npm run build --workspace apps/host
+      - name: Type-check
+        run: npm run typecheck
 
-      - name: Unit tests
-        run: npm run test --workspace apps/host --if-present
+      - name: Build
+        run: npm run build
 
-      - name: Portal smoke test
-        run: npm run test --workspace apps/web
+      - name: Tests
+        run: npm run test
