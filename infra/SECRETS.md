@@ -4,10 +4,10 @@ Every password, key and token of the project lives in GitHub Secrets (**Settings
 
 ## Current state
 
-- No workflow needs a secret today. The PR checks (`ci.yml`, `backend-ci.yml`, `frontend-ci.yml`) only build and test, and the Compose health check (`compose-health.yml`, DP-308) starts the local stack with the placeholder values of `infra/docker/.env.example`.
+- No workflow needs a secret today. The PR checks (`ci.yml`, `backend-ci.yml`, `frontend-ci.yml`) only build and test. The Compose health check (`compose-health.yml`) is added in DP-308 and will start the local stack with the placeholder values of `infra/docker/.env.example`.
 - The future deployment workflows read the secrets with `${{ secrets.NAME }}`: image publishing to DockerHub (DP-254) and continuous deployment to the EC2 instance (DP-255).
 - Until then, the EC2 instance keeps its values in `infra/aws/.env`, created by hand from `infra/aws/.env.example` (see [aws/README.md](aws/README.md)). The values in that file must match the secrets below.
-- Workflows, Compose files and Spring properties read every credential from environment variables. The `.env.example` files only hold names with `change_me` or empty values, and `.gitignore` ignores every real `.env`.
+- Workflows, Compose files and Spring properties read every credential from environment variables. In the `.env.example` files, the credential variables (passwords, keys, tokens) only hold `change_me` or empty values; the rest are non-secret configuration values (ports, usernames, database names, `BASE_DOMAIN`). `.gitignore` ignores every real `.env`.
 
 ## Scopes
 
@@ -19,7 +19,10 @@ Every password, key and token of the project lives in GitHub Secrets (**Settings
 
 QA and production never share a credential (Confluence: Docker & Environments). The `QA_` and `PROD_` prefixes keep the names unique even if a secret ends up at repository level by mistake.
 
-For now, the `QA_*` and `PROD_*` secrets are stored as repository secrets with the `QA_` or `PROD_` prefix, because creating environments requires the Admin role on the repository; they can be moved to the `qa` and `production` environments later.
+Storing the `QA_*` and `PROD_*` secrets as repository secrets is a temporary workaround: the team does not have the Admin role needed to create environments. At repository level, any workflow in the repository can read the `PROD_*` secrets without approval, so this does not give the protection of the `production` scope. Until the environments exist:
+
+- Only the deployment workflow (DP-255) may use the `PROD_*` secrets.
+- Move them to the `production` environment, with required reviewers, as soon as an organization admin creates it (and the `QA_*` secrets to `qa`).
 
 ## Secrets in use
 
@@ -94,7 +97,7 @@ Only the DevOps role (repository administrators) creates and rotates secrets; Gi
 
 Two values are only read on the first start, so changing the secret alone is not enough:
 
-- `POSTGRES_PASSWORD`: also run `ALTER USER <POSTGRES_USER> WITH PASSWORD '...';` in PostgreSQL, then restart the backend and Keycloak.
+- `POSTGRES_PASSWORD`: also open `psql` inside the postgres container and run `\password <POSTGRES_USER>`, which prompts for the new password without showing it or saving it in the history; then restart the backend and Keycloak.
 - `KEYCLOAK_ADMIN_PASSWORD`: also change the password of the admin user in the Keycloak admin console (`master` realm).
 
 If a real value is ever committed, rotate it right away: deleting the line does not remove it from the git history.
