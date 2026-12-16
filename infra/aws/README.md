@@ -11,6 +11,51 @@ Backend, Keycloak and PostgreSQL run on one EC2 instance with Docker Compose, be
 
 `BASE_DOMAIN` is a temporary [sslip.io](https://sslip.io) hostname for the Elastic IP, written with dashes: Elastic IP `3.85.12.34` becomes `3-85-12-34.sslip.io`. The Elastic IP does not change when the instance is stopped, so `BASE_DOMAIN` stays valid. When the instructor assigns the domain, change `BASE_DOMAIN` (DP-292).
 
+## Environments (QA and PROD)
+
+The project runs two separate EC2 instances in AWS Academy Learner Lab, region `us-east-1` (DP-312).
+
+| | QA | PROD |
+| --- | --- | --- |
+| Owner | Kevin (his AWS Academy account) | Marcos (his AWS Academy account) |
+| Instance name | To be confirmed by QA owner | `uce-day-hospital-prod` |
+| Branch deployed | `test` | `main` (after DP-307) |
+| Instance type | To be confirmed by QA owner | `t3.medium` |
+| OS and SSH user | Ubuntu, `ubuntu` (to be confirmed by QA owner) | Ubuntu, `ubuntu` |
+| Public address | Elastic IP (to be confirmed by QA owner) | Fixed Elastic IP |
+| Docker | To be confirmed by QA owner | 29.10.2 |
+| Docker Compose | To be confirmed by QA owner | v5.8.1 |
+
+IP addresses and keys are not stored in this repository. SSH keys and passwords are GitHub Secrets (see [SECRETS.md](../SECRETS.md)); ask the DevOps team for the IP of each instance.
+
+### Install Docker
+
+Both instances follow the same steps. Connect to the instance and run:
+
+```bash
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker ubuntu
+```
+
+Disconnect and connect again so the `docker` group applies, then check the versions:
+
+```bash
+docker --version
+docker compose version
+```
+
+### Connect from the browser (EC2 Instance Connect)
+
+In the EC2 console, select the instance > **Connect** > **EC2 Instance Connect** > **Connect**. No key file is needed on your computer.
+
+EC2 Instance Connect reaches the instance from an AWS address range, so the security group needs one more SSH rule besides the ones in [Security group](#security-group):
+
+| Port | Source | Why |
+| --- | --- | --- |
+| 22 | `18.206.107.24/29` | EC2 Instance Connect from the browser (AWS range for `us-east-1`) |
+
+Apply the same rule on QA (to be confirmed by QA owner).
+
 ## Security group
 
 | Port | Source | Why |
