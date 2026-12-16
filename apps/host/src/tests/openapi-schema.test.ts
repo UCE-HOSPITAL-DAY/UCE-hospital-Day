@@ -1,14 +1,9 @@
-
 import { describe, expectTypeOf, it } from 'vitest'
-import type { CareUnit, Professional, UserProfile, components, paths } from '@uce/shared'
+import type { ApiError, CareUnit, Professional, UserProfile, components, paths } from '@uce/shared'
 
 type Schemas = components['schemas']
 
-/**
- * Drift check between the hand-written models in @uce/shared and the types generated
- * from the OpenAPI contract (DP-64). The assertions are checked by the type checker
- * (tsc -b / vite build), so a contract change that the models miss breaks the build.
- */
+/** The type checker fails the build when a shared model drifts from the OpenAPI contract. */
 describe('OpenAPI generated types', () => {
   it('describe the catalog and identity endpoints', () => {
     expectTypeOf<paths>().toHaveProperty('/api/v1/units')
@@ -27,4 +22,8 @@ describe('OpenAPI generated types', () => {
   it('have the same fields as the UserProfile model', () => {
     expectTypeOf<keyof Required<Schemas['CurrentUserResponse']>>().toEqualTypeOf<keyof UserProfile>()
   })
+
+  it('have the same fields as the ApiError model', () => {
+    expectTypeOf<keyof Required<Schemas['ApiErrorResponse']>>().toEqualTypeOf<keyof ApiError>()
   })
+})
