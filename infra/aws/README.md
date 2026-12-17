@@ -34,7 +34,7 @@ Both instances follow the same steps. Connect to the instance and run:
 
 ```bash
 curl -fsSL https://get.docker.com | sudo sh
-sudo usermod -aG docker ubuntu
+sudo usermod -aG docker "$USER"
 ```
 
 Disconnect and connect again so the `docker` group applies, then check the versions:
@@ -52,7 +52,9 @@ EC2 Instance Connect reaches the instance from an AWS address range, so the secu
 
 | Port | Source | Why |
 | --- | --- | --- |
-| 22 | `18.206.107.24/29` | EC2 Instance Connect from the browser (AWS range for `us-east-1`) |
+| 22 | AWS managed prefix list `com.amazonaws.us-east-1.ec2-instance-connect` (in the security group rule: **Source** > **Prefix lists**) | EC2 Instance Connect from the browser |
+
+Today that prefix list contains the IPv4 range `18.206.107.24/29`. Use the prefix list instead of the fixed range: AWS updates it when the ranges change.
 
 Apply the same rule on QA (to be confirmed by QA owner).
 
@@ -77,7 +79,8 @@ The instance is only started for tests and presentations, to stay within the bud
 # 2. First time only:
 git clone https://github.com/UCE-HOSPITAL-DAY/UCE-hospital-Day.git
 cd UCE-hospital-Day
-git switch test              # the deployment files live on test
+git switch test              # QA: deploys the test branch
+# git switch main            # PROD: deploys the main branch (use this instead on PROD)
 cd infra/aws
 cp .env.example .env
 nano .env            # set BASE_DOMAIN and long random passwords
