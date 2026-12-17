@@ -154,4 +154,4 @@ The host needs `apps/host/.env` (copy `apps/host/.env.example`) with `VITE_OIDC_
 System requirements, business rules, architecture diagrams, and acceptance criteria are maintained in Confluence. Epics, stories, tasks, and subtasks are tracked in Jira under project key `DP`.
 
 - [Confluence project documentation](https://uce-day-hospital2026-t86ks6d9.atlassian.net/wiki/spaces/UDH1/overview)
-- [Jira project backlog](https://uce-day-hospital2026-t86ks6d9.atlassian.net/jira/software/projects/DP/boards/1/backlog)
+- [Jira project backlog](https://uce-day-hospital2026-t86ks6d9.atlassian.net/jira/software/projects/DP/boards/1/backlog)

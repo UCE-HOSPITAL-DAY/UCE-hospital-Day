@@ -35,8 +35,8 @@ Todo pull request hacia `main` o `test` ejecuta el check `repo-checks`
 `CONTRIBUTING.md` y `.gitignore`, y que no haya archivos `.env` versionados.
 `main` exige que este check pase antes de fusionar.
 
-Los cambios del frontend ejecutan además `frontend-checks`
-(`.github/workflows/frontend-ci.yml`), que corre `npm run lint`,
-`npm run typecheck`, `npm run build` y `npm run test` a través de Turborepo, con
-su caché en `.turbo/`. Los mismos comandos se ejecutan en local desde la raíz
-(ver el README).
+Frontend changes also run `frontend-checks`
+(`.github/workflows/frontend-ci.yml`), which runs `npm run lint`,
+`npm run typecheck`, `npm run build` and `npm run test` through Turborepo, with
+its cache in `.turbo/`. The same commands run locally from the repository root
+(see the README).
