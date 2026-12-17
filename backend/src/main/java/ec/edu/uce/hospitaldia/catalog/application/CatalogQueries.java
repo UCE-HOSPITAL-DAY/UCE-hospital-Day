@@ -1,6 +1,7 @@
 package ec.edu.uce.hospitaldia.catalog.application;
 
 import ec.edu.uce.hospitaldia.catalog.domain.CareUnit;
+import ec.edu.uce.hospitaldia.catalog.domain.Professional;
 import ec.edu.uce.hospitaldia.shared.error.ResourceNotFoundException;
 import java.util.List;
 import java.util.Objects;
@@ -42,5 +43,25 @@ public class CatalogQueries {
         return catalogRepository.findActiveProfessionalsByCareUnit(unit.id()).stream()
                 .map(ProfessionalSummary::from)
                 .toList();
+    }
+
+    /**
+     * Returns the weekly schedule of a professional who can take appointments. An inactive
+     * professional, or one in an inactive care unit, has no schedule (BR-09).
+     *
+     * @throws ResourceNotFoundException when the professional does not exist
+     */
+    @Transactional(readOnly = true)
+    public List<WeeklyScheduleEntry> weeklyScheduleOf(UUID professionalId) {
+        Objects.requireNonNull(professionalId, "professionalId must not be null");
+        Professional professional = catalogRepository.findProfessionalById(professionalId)
+                .orElseThrow(() -> new ResourceNotFoundException("Professional " + professionalId + " not found"));
+        boolean unitActive = catalogRepository.findCareUnitById(professional.careUnitId())
+                .map(CareUnit::active)
+                .orElse(false);
+        if (!professional.active() || !unitActive) {
+            return List.of();
+        }
+        return catalogRepository.findWeeklySchedule(professionalId);
     }
 }

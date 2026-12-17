@@ -1,10 +1,12 @@
 package ec.edu.uce.hospitaldia.catalog.infrastructure;
 
 import ec.edu.uce.hospitaldia.catalog.application.CatalogRepository;
-import ec.edu.uce.hospitaldia.catalog.domain.CareUnit;
+import ec.edu.uce.hospitaldia.catalog.application.WeeklyScheduleEntry;import ec.edu.uce.hospitaldia.catalog.domain.CareUnit;
 import ec.edu.uce.hospitaldia.catalog.domain.Professional;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.DayOfWeek;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -27,6 +29,12 @@ class JdbcCatalogRepository implements CatalogRepository {
     private static final String FIND_ACTIVE_PROFESSIONALS_BY_CARE_UNIT = "SELECT " + PROFESSIONAL_COLUMNS
             + " FROM catalog.professionals WHERE care_unit_id = :careUnitId AND active ORDER BY display_name";
 
+    private static final String FIND_PROFESSIONAL_BY_ID =
+            "SELECT " + PROFESSIONAL_COLUMNS + " FROM catalog.professionals WHERE id = :id";
+
+    private static final String FIND_WEEKLY_SCHEDULE = "SELECT day_of_week, start_time, end_time"
+            + " FROM catalog.working_schedules WHERE professional_id = :professionalId AND active"
+            + " ORDER BY day_of_week, start_time";
     private final JdbcClient jdbcClient;
 
     JdbcCatalogRepository(JdbcClient jdbcClient) {
@@ -52,8 +60,27 @@ class JdbcCatalogRepository implements CatalogRepository {
                 .param("careUnitId", careUnitId)
                 .query(JdbcCatalogRepository::mapProfessional)
                 .list();
+                
     }
 
+    @Override
+    public Optional<Professional> findProfessionalById(UUID professionalId) {
+        return jdbcClient.sql(FIND_PROFESSIONAL_BY_ID)
+                .param("id", professionalId)
+                .query(JdbcCatalogRepository::mapProfessional)
+                .optional();
+    }
+
+    @Override
+    public List<WeeklyScheduleEntry> findWeeklySchedule(UUID professionalId) {
+        return jdbcClient.sql(FIND_WEEKLY_SCHEDULE)
+                .param("professionalId", professionalId)
+                .query((rs, rowNum) -> new WeeklyScheduleEntry(
+                        DayOfWeek.of(rs.getInt("day_of_week")),
+                        rs.getObject("start_time", LocalTime.class),
+                        rs.getObject("end_time", LocalTime.class)))
+                .list();
+    }
     private static CareUnit mapCareUnit(ResultSet rs, int rowNum) throws SQLException {
         return new CareUnit(
                 rs.getObject("id", UUID.class),

@@ -2,11 +2,15 @@ package ec.edu.uce.hospitaldia.catalog.infrastructure;
 
 import static ec.edu.uce.hospitaldia.catalog.infrastructure.CatalogFixtures.insertCareUnit;
 import static ec.edu.uce.hospitaldia.catalog.infrastructure.CatalogFixtures.insertProfessional;
+import static ec.edu.uce.hospitaldia.catalog.infrastructure.CatalogFixtures.insertSchedule;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ec.edu.uce.hospitaldia.backend.BackendApplication;
+import ec.edu.uce.hospitaldia.catalog.application.WeeklyScheduleEntry;
 import ec.edu.uce.hospitaldia.catalog.domain.CareUnit;
 import ec.edu.uce.hospitaldia.catalog.domain.Professional;
+import java.time.DayOfWeek;
+import java.time.LocalTime;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -75,4 +79,36 @@ class JdbcCatalogRepositoryTests {
                 .extracting(Professional::id)
                 .containsExactly(torres, vera);
     }
-}
+
+    @Test
+    void professionalCanBeFoundByIdEvenWhenInactive() {
+        UUID general = insertCareUnit(jdbc, "Zz Medicina General", true);
+        UUID inactive = insertProfessional(jdbc, general, "Inactivo", false);
+
+        assertThat(repository.findProfessionalById(inactive)).get().extracting(Professional::active).isEqualTo(false);
+        assertThat(repository.findProfessionalById(UUID.randomUUID())).isEmpty();
+    }
+
+    @Test
+    void weeklyScheduleIsOrderedByDayAndStartTime() {
+        UUID general = insertCareUnit(jdbc, "Zz Medicina General", true);
+        UUID ana = insertProfessional(jdbc, general, "Ana Torres", true);
+        insertSchedule(jdbc, ana, 3, LocalTime.of(7, 30), LocalTime.of(12, 0));
+        insertSchedule(jdbc, ana, 1, LocalTime.of(12, 0), LocalTime.of(16, 0));
+        insertSchedule(jdbc, ana, 1, LocalTime.of(7, 30), LocalTime.of(10, 0));
+
+        assertThat(repository.findWeeklySchedule(ana)).containsExactly(
+                new WeeklyScheduleEntry(DayOfWeek.MONDAY, LocalTime.of(7, 30), LocalTime.of(10, 0)),
+                new WeeklyScheduleEntry(DayOfWeek.MONDAY, LocalTime.of(12, 0), LocalTime.of(16, 0)),
+                new WeeklyScheduleEntry(DayOfWeek.WEDNESDAY, LocalTime.of(7, 30), LocalTime.of(12, 0)));
+    }
+    @Test
+    void inactiveScheduleBlocksAreIgnored() {
+        UUID general = insertCareUnit(jdbc, "Zz Medicina General", true);
+        UUID ana = insertProfessional(jdbc, general, "Ana Torres", true);
+        insertSchedule(jdbc, ana, 1, LocalTime.of(7, 30), LocalTime.of(12, 0));
+        insertSchedule(jdbc, ana, 2, LocalTime.of(7, 30), LocalTime.of(12, 0), false);
+
+        assertThat(repository.findWeeklySchedule(ana)).containsExactly(
+                new WeeklyScheduleEntry(DayOfWeek.MONDAY, LocalTime.of(7, 30), LocalTime.of(12, 0)));
+    }}
