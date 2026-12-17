@@ -58,6 +58,48 @@ Today that prefix list contains the IPv4 range `18.206.107.24/29`. Use the prefi
 
 Apply the same rule on QA (to be confirmed by QA owner).
 
+## Load balancer (PROD)
+
+An Application Load Balancer sits in front of the PROD instance (DP-314):
+
+```text
+Internet -> uce-prod-alb (Application Load Balancer) -> uce-prod-tg (target group) -> uce-day-hospital-prod (EC2)
+```
+
+| Resource | Name | Settings |
+| --- | --- | --- |
+| Load balancer | `uce-prod-alb` | Application Load Balancer, internet-facing, IPv4, zones `us-east-1a` and `us-east-1b` |
+| Security group | `uce-prod-alb-sg` | Inbound HTTP 80 from `0.0.0.0/0` |
+| Listener | HTTP 80 | Forwards to `uce-prod-tg` |
+| Target group | `uce-prod-tg` | Target type instance, HTTP port 80, target `uce-day-hospital-prod` |
+| Health check | HTTP, path `/` | The target must be **Healthy** |
+
+The instance security group already allows port 80 (see [Security group](#security-group)). The load balancer DNS name is not stored in this repository; find it in the EC2 console under **Load Balancers**.
+
+### Current state
+
+The application is not deployed on PROD yet (it arrives with DP-307). Until then, a temporary container answers on port 80 so the health check passes:
+
+```bash
+docker run -d --name alb-placeholder --restart unless-stopped -p 80:80 nginx:alpine
+```
+
+When the application is deployed, remove it before starting the stack, or Caddy cannot bind port 80:
+
+```bash
+docker rm -f alb-placeholder
+```
+
+### Pending
+
+- HTTPS on the load balancer (ACM certificate or Cloudflare) once the instructor assigns the domain (DP-292).
+- Adjust Caddy to work behind the load balancer when the application is deployed (DP-307): serve HTTP on port 80 and trust the `X-Forwarded-*` headers.
+- Restrict port 80 on the instance to the load balancer security group (`uce-prod-alb-sg`) only.
+
+### Cost
+
+The load balancer costs about 16 USD per month while it exists, paid from the Learner Lab credits. Stopping the instance does not stop this charge: delete the load balancer (and its target group) when it is no longer used.
+
 ## Security group
 
 | Port | Source | Why |
