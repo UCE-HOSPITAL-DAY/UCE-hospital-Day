@@ -32,14 +32,18 @@ final class CatalogFixtures {
                 .update();
         return id;
     }
-
     static void insertSchedule(JdbcClient jdbc, UUID professionalId, int dayOfWeek, LocalTime start, LocalTime end) {
+        insertSchedule(jdbc, professionalId, dayOfWeek, start, end, true);
+    }
+
+    static void insertSchedule(
+            JdbcClient jdbc, UUID professionalId, int dayOfWeek, LocalTime start, LocalTime end, boolean active) {
         jdbc.sql("""
-                INSERT INTO catalog.professional_schedules (id, professional_id, day_of_week, start_time, end_time)
-                VALUES (:id, :professionalId, :dayOfWeek, :start, :end)
+                INSERT INTO catalog.working_schedules (id, professional_id, day_of_week, start_time, end_time, active)
+                VALUES (:id, :professionalId, :dayOfWeek, :start, :end, :active)
                 """)
                 .param("id", UUID.randomUUID()).param("professionalId", professionalId)
-                .param("dayOfWeek", dayOfWeek).param("start", start).param("end", end)
+                .param("dayOfWeek", dayOfWeek).param("start", start).param("end", end).param("active", active)
                 .update();
-    }
+    }    
 }

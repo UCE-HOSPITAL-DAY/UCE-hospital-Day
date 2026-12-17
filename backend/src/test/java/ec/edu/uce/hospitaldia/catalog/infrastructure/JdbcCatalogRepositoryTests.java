@@ -102,4 +102,13 @@ class JdbcCatalogRepositoryTests {
                 new WeeklyScheduleEntry(DayOfWeek.MONDAY, LocalTime.of(12, 0), LocalTime.of(16, 0)),
                 new WeeklyScheduleEntry(DayOfWeek.WEDNESDAY, LocalTime.of(7, 30), LocalTime.of(12, 0)));
     }
-}
+    @Test
+    void inactiveScheduleBlocksAreIgnored() {
+        UUID general = insertCareUnit(jdbc, "Zz Medicina General", true);
+        UUID ana = insertProfessional(jdbc, general, "Ana Torres", true);
+        insertSchedule(jdbc, ana, 1, LocalTime.of(7, 30), LocalTime.of(12, 0));
+        insertSchedule(jdbc, ana, 2, LocalTime.of(7, 30), LocalTime.of(12, 0), false);
+
+        assertThat(repository.findWeeklySchedule(ana)).containsExactly(
+                new WeeklyScheduleEntry(DayOfWeek.MONDAY, LocalTime.of(7, 30), LocalTime.of(12, 0)));
+    }}

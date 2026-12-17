@@ -33,7 +33,7 @@ class JdbcCatalogRepository implements CatalogRepository {
             "SELECT " + PROFESSIONAL_COLUMNS + " FROM catalog.professionals WHERE id = :id";
 
     private static final String FIND_WEEKLY_SCHEDULE = "SELECT day_of_week, start_time, end_time"
-            + " FROM catalog.professional_schedules WHERE professional_id = :professionalId"
+            + " FROM catalog.working_schedules WHERE professional_id = :professionalId AND active"
             + " ORDER BY day_of_week, start_time";
     private final JdbcClient jdbcClient;
 
