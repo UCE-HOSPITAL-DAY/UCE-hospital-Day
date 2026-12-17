@@ -4,7 +4,8 @@ import static org.mockito.BDDMockito.then;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import ec.edu.uce.hospitaldia.backend.BackendApplication;
 import ec.edu.uce.hospitaldia.shared.security.Role;
 import org.junit.jupiter.api.Test;
@@ -39,4 +40,18 @@ class DemoResetControllerTests {
 
         then(demoReset).should().reset("admin-subject");
     }
-}
+    @Test
+    void withoutTokenReturns401AndNothingRuns() throws Exception {
+        mockMvc.perform(post(PATH)).andExpect(status().isUnauthorized());
+
+        then(demoReset).shouldHaveNoInteractions();
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Role.class, names = {"PATIENT", "PROFESSIONAL"})
+    void nonAdminRolesAreForbiddenAndNothingRuns(Role role) throws Exception {
+        mockMvc.perform(post(PATH).with(jwt().authorities(new SimpleGrantedAuthority(role.authority()))))
+                .andExpect(status().isForbidden());
+
+        then(demoReset).shouldHaveNoInteractions();
+    }}
