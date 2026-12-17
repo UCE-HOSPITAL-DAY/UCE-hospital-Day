@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import ec.edu.uce.hospitaldia.catalog.domain.CareUnit;
 import ec.edu.uce.hospitaldia.catalog.domain.Professional;
 import ec.edu.uce.hospitaldia.shared.error.ResourceNotFoundException;
+import java.time.DayOfWeek;
+import java.time.LocalTime;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -64,7 +66,42 @@ class CatalogQueriesTests {
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 
-    private static CareUnit unit(String name) {
+    private static final WeeklyScheduleEntry MONDAY_MORNING =
+            new WeeklyScheduleEntry(DayOfWeek.MONDAY, LocalTime.of(7, 30), LocalTime.of(12, 0));
+
+    @Test
+    void weeklyScheduleOfAnActiveProfessionalIsReturned() {
+        CareUnit general = repository.add(unit("Medicina General"));
+        Professional ana = repository.add(professional(general, "Dra. Ana Torres"));
+        repository.addSchedule(ana.id(), MONDAY_MORNING);
+
+        assertThat(queries.weeklyScheduleOf(ana.id())).containsExactly(MONDAY_MORNING);
+    }
+
+    @Test
+    void inactiveProfessionalHasNoSchedule() {
+        CareUnit general = repository.add(unit("Medicina General"));
+        Professional luis = repository.add(professional(general, "Dr. Luis Vera").deactivate());
+        repository.addSchedule(luis.id(), MONDAY_MORNING);
+
+        assertThat(queries.weeklyScheduleOf(luis.id())).isEmpty();
+    }
+
+    @Test
+    void professionalOfAnInactiveCareUnitHasNoSchedule() {
+        CareUnit closed = repository.add(unit("Nutrición").deactivate());
+        Professional fabian = repository.add(professional(closed, "Lic. Fabián Ríos"));
+        repository.addSchedule(fabian.id(), MONDAY_MORNING);
+
+        assertThat(queries.weeklyScheduleOf(fabian.id())).isEmpty();
+    }
+
+    @Test
+    void unknownProfessionalIsNotFound() {
+        assertThatThrownBy(() -> queries.weeklyScheduleOf(UUID.randomUUID()))
+                .isInstanceOf(ResourceNotFoundException.class);
+    }
+        private static CareUnit unit(String name) {
         return new CareUnit(UUID.randomUUID(), name, "Consulta", "CONSULTATION", true);
     }
 

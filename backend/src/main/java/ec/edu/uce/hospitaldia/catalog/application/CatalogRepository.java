@@ -17,4 +17,10 @@ public interface CatalogRepository {
 
     /** Returns the active professionals of the given care unit, ordered by display name. */
     List<Professional> findActiveProfessionalsByCareUnit(UUID careUnitId);
+
+    /** Returns the professional with the given id, whether it is active or not. */
+    Optional<Professional> findProfessionalById(UUID professionalId);
+
+    /** Returns the weekly schedule of the given professional, ordered by day and start time. */
+    List<WeeklyScheduleEntry> findWeeklySchedule(UUID professionalId);
 }

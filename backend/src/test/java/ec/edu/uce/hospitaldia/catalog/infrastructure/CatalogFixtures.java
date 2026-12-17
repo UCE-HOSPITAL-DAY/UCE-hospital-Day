@@ -1,5 +1,6 @@
 package ec.edu.uce.hospitaldia.catalog.infrastructure;
 
+import java.time.LocalTime;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
@@ -30,5 +31,15 @@ final class CatalogFixtures {
                 .param("displayName", displayName).param("active", active)
                 .update();
         return id;
+    }
+
+    static void insertSchedule(JdbcClient jdbc, UUID professionalId, int dayOfWeek, LocalTime start, LocalTime end) {
+        jdbc.sql("""
+                INSERT INTO catalog.professional_schedules (id, professional_id, day_of_week, start_time, end_time)
+                VALUES (:id, :professionalId, :dayOfWeek, :start, :end)
+                """)
+                .param("id", UUID.randomUUID()).param("professionalId", professionalId)
+                .param("dayOfWeek", dayOfWeek).param("start", start).param("end", end)
+                .update();
     }
 }
