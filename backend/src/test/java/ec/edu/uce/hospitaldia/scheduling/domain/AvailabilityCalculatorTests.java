@@ -3,6 +3,7 @@ package ec.edu.uce.hospitaldia.scheduling.domain;
 import static java.time.DayOfWeek.MONDAY;
 import static java.time.DayOfWeek.SATURDAY;
 import static java.time.DayOfWeek.TUESDAY;
+import static java.time.DayOfWeek.SUNDAY;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.DayOfWeek;
@@ -72,6 +73,43 @@ class AvailabilityCalculatorTests {
         assertThat(slots).isEmpty();
     }
 
+    @Test
+    void alignsTheFirstSlotToTheFifteenMinuteGrid() {
+        List<TimeSlot> slots = calculator.calculateAvailableSlots(
+                local(MONDAY_14, 9, 7),
+                List.of(hours(MONDAY, 7, 30, 16, 0), hours(TUESDAY, 7, 30, 16, 0)),
+                Set.of(), List.of());
+
+        assertThat(slots.getFirst().start()).isEqualTo(local(MONDAY_14, 10, 15));
+        assertThat(slots.getLast().start()).isEqualTo(local(MONDAY_14.plusDays(1), 9, 0));
+    }
+
+    @Test
+    void neverOffersASlotStartingAtFour() {
+        List<TimeSlot> slots = calculator.calculateAvailableSlots(
+                local(MONDAY_14, 6, 0), List.of(hours(MONDAY, 15, 0, 17, 0)), Set.of(), List.of());
+
+        assertThat(slots).extracting(TimeSlot::start).containsExactly(
+                local(MONDAY_14, 15, 0), local(MONDAY_14, 15, 15),
+                local(MONDAY_14, 15, 30), local(MONDAY_14, 15, 45));
+    }
+
+    @Test
+    void usesTheGuayaquilDateWhenUtcIsAlreadyTheNextDay() {
+        LocalDate sunday = MONDAY_14.minusDays(1);
+        Instant sundayNightInGuayaquil = local(sunday, 22, 0);
+
+        List<TimeSlot> open = calculator.calculateAvailableSlots(
+                sundayNightInGuayaquil, List.of(hours(SUNDAY, 7, 30, 16, 0), hours(MONDAY, 7, 30, 16, 0)),
+                Set.of(), List.of());
+        List<TimeSlot> closed = calculator.calculateAvailableSlots(
+                sundayNightInGuayaquil, List.of(hours(MONDAY, 7, 30, 16, 0)), Set.of(MONDAY_14), List.of());
+
+        assertThat(sundayNightInGuayaquil).isEqualTo(Instant.parse("2026-12-14T03:00:00Z"));
+        assertThat(open.getFirst().start()).isEqualTo(Instant.parse("2026-12-14T12:30:00Z"));
+        assertThat(closed).isEmpty();
+    }
+    
     private static Instant local(LocalDate day, int hour, int minute) {
         return LocalDateTime.of(day, LocalTime.of(hour, minute))
                 .atZone(AvailabilityCalculator.INSTITUTION_ZONE)
