@@ -1,8 +1,8 @@
 -- DP-193: synthetic demo catalog from docs/demo-scenarios.md (DP-67), sections 2 and 3.
 -- DP-313: fictional professional names without the "Demo" suffix; no real people.
 -- All data is fictional. Loaded only with the "dev" or "demo" profile, never by the versioned migrations.
--- Fixed identifiers make the load idempotent. Units keep ON CONFLICT DO NOTHING; professionals update
--- their display name, so environments loaded before DP-313 (AWS) also show the new names.
+-- Fixed identifiers make the load idempotent. ON CONFLICT DO UPDATE restores every demo row to these
+-- values, so the protected reset (DP-194) also reactivates units or professionals changed during a demo.
 -- Student roster and tariffs are not loaded yet: their tables do not exist (see section 1 of the document).
 
 INSERT INTO catalog.care_units (id, name, description, type, active) VALUES
@@ -10,7 +10,8 @@ INSERT INTO catalog.care_units (id, name, description, type, active) VALUES
     ('00000000-0000-4000-8000-000000000102', 'Odontología', 'Consulta odontológica', 'DENTAL', TRUE),
     ('00000000-0000-4000-8000-000000000103', 'Psicología', 'Consulta psicológica', 'PSYCHOLOGY', TRUE),
     ('00000000-0000-4000-8000-000000000104', 'Nutrición', 'Consulta nutricional', 'NUTRITION', FALSE)
-ON CONFLICT DO NOTHING;
+ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description,
+    type = EXCLUDED.type, active = EXCLUDED.active;
 
 -- user_id values are fixed placeholders until professional accounts are linked to Keycloak (open point in DP-67).
 INSERT INTO catalog.professionals (id, user_id, care_unit_id, display_name, active) VALUES
@@ -26,4 +27,5 @@ INSERT INTO catalog.professionals (id, user_id, care_unit_id, display_name, acti
      '00000000-0000-4000-8000-000000000103', 'Ps. Elena Torres', TRUE),
     ('00000000-0000-4000-8000-000000000206', '00000000-0000-4000-8000-000000000306',
      '00000000-0000-4000-8000-000000000104', 'Lic. Fabián Ríos', TRUE)
-ON CONFLICT (id) DO UPDATE SET display_name = EXCLUDED.display_name;
+ON CONFLICT (id) DO UPDATE SET user_id = EXCLUDED.user_id, care_unit_id = EXCLUDED.care_unit_id,
+    display_name = EXCLUDED.display_name, active = EXCLUDED.active;
