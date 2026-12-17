@@ -1,4 +1,4 @@
-import type { CareUnit, Professional, UserProfile } from '../models'
+import type { CareUnit, Professional, ProfessionalAvailability, UserProfile } from '../models'
 import { createHttpClient } from './http-client'
 import type { ApiClientOptions } from './http-client'
 
@@ -30,6 +30,13 @@ export function createApiClient(options: ApiClientOptions) {
     async getProfessionals(careUnitId: string): Promise<Professional[]> {
       const response = await http.get<Professional[]>(
         `/api/v1/units/${encodeURIComponent(careUnitId)}/professionals`,
+      )
+      return response.data
+    },
+    /** GET /api/v1/professionals/{professionalId}/availability (PATIENT role): free 15-minute slots. */
+    async getProfessionalAvailability(professionalId: string): Promise<ProfessionalAvailability> {
+      const response = await http.get<ProfessionalAvailability>(
+        `/api/v1/professionals/${encodeURIComponent(professionalId)}/availability`,
       )
       return response.data
     },

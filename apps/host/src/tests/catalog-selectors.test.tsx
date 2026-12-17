@@ -7,6 +7,7 @@ import PatientPage from '../pages/PatientPage'
 const apiClient = vi.hoisted(() => ({
   getCareUnits: vi.fn(),
   getProfessionals: vi.fn(),
+  getProfessionalAvailability: vi.fn(),
 }))
 
 vi.mock('../api/client', () => ({ apiClient }))
@@ -42,6 +43,11 @@ function deferred<T>() {
 
 async function renderPage(units: CareUnit[] = [cardiology, dermatology]) {
   apiClient.getCareUnits.mockResolvedValue(units)
+  apiClient.getProfessionalAvailability.mockResolvedValue({
+    professionalId: 'pro-1',
+    timeZone: 'America/Guayaquil',
+    slots: [],
+  })
   render(<PatientPage />)
   if (units.length > 0) await screen.findByLabelText('Unidad de atención')
 }
