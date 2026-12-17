@@ -16,8 +16,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import ec.edu.uce.hospitaldia.backend.BackendApplication;
+import ec.edu.uce.hospitaldia.identity.application.StudentEligibilityQuery;
 import ec.edu.uce.hospitaldia.identity.application.SynchronizeUserProfile;
 import ec.edu.uce.hospitaldia.identity.application.SynchronizeUserProfileCommand;
+import ec.edu.uce.hospitaldia.identity.domain.VerifiedEmail;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -29,6 +31,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 /**
  * Checks {@code GET /api/v1/auth/me} without Keycloak: validated tokens are simulated with
@@ -48,6 +51,9 @@ class CurrentUserControllerTests {
 
     @MockitoBean
     private SynchronizeUserProfile synchronizeUserProfile;
+
+    @MockitoBean
+    private StudentEligibilityQuery studentEligibility;
 
     @Test
     void verifiedEmailSynchronizesTheProfileFromTheClaims() throws Exception {
@@ -112,9 +118,53 @@ class CurrentUserControllerTests {
                           "id": "%s",
                           "fullName": "Ana Torres",
                           "email": "ana.torres@example.com",
-                          "roles": ["PATIENT"]
+                          "roles": ["PATIENT"],
+                          "verifiedActiveStudent": false
                         }
                         """.formatted(SUBJECT), true));
+    }
+
+    @Test
+    void verifiedEmailOnTheRosterMarksTheUserAsActiveStudent() throws Exception {
+        given(studentEligibility.isVerifiedActiveStudent(verified("sofia.student@uce-demo.test"))).willReturn(true);
+
+        mockMvc.perform(get(ME_PATH).with(verifiedToken("  Sofia.Student@UCE-Demo.test ")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.verifiedActiveStudent").value(true));
+    }
+
+    @Test
+    void verifiedEmailOutsideTheRosterIsNotAnActiveStudent() throws Exception {
+        mockMvc.perform(get(ME_PATH).with(verifiedToken("mateo.employee@uce-demo.test")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.verifiedActiveStudent").value(false));
+    }
+
+    @Test
+    void unverifiedEmailIsNeverCheckedAgainstTheRoster() throws Exception {
+        given(studentEligibility.isVerifiedActiveStudent(any())).willReturn(true);
+
+        mockMvc.perform(get(ME_PATH).with(jwt().jwt(token -> token
+                        .subject(SUBJECT)
+                        .claim("email", "sofia.student@uce-demo.test")
+                        .claim("email_verified", false))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.verifiedActiveStudent").value(false));
+
+        verify(studentEligibility, never()).isVerifiedActiveStudent(any());
+    }
+
+    @Test
+    void roleAndClientClaimsDoNotGrantTheStudentExemption() throws Exception {
+        mockMvc.perform(get(ME_PATH).with(jwt().jwt(token -> token
+                        .subject(SUBJECT)
+                        .claim("verifiedActiveStudent", true)
+                        .claim("student", true)
+                        .claim("realm_access", Map.of("roles", List.of("PATIENT", "ADMIN"))))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.verifiedActiveStudent").value(false));
+
+        verify(studentEligibility, never()).isVerifiedActiveStudent(any());
     }
 
     @Test
@@ -153,6 +203,14 @@ class CurrentUserControllerTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.roles").isArray())
                 .andExpect(jsonPath("$.roles", empty()));
+    }
+
+    private static VerifiedEmail verified(String email) {
+        return VerifiedEmail.from(email, true).orElseThrow();
+    }
+
+    private static RequestPostProcessor verifiedToken(String email) {
+        return jwt().jwt(token -> token.subject(SUBJECT).claim("email", email).claim("email_verified", true));
     }
 
     @Test

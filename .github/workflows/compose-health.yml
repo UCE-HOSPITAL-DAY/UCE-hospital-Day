@@ -1,0 +1,40 @@
+name: Compose Health
+
+on:
+  pull_request:
+    branches: [main, test]
+
+permissions:
+  contents: read
+
+jobs:
+  compose-health:
+    name: compose-health
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      # The change_me placeholders are enough for CI; the file only exists inside the runner.
+      - name: Create the CI environment file
+        run: cp infra/docker/.env.example infra/docker/.env
+
+      # --wait fails the job when a service exits or does not become healthy in time.
+      - name: Start the Docker Compose stack
+        run: docker compose -f infra/docker/docker-compose.yml up -d --build --wait --wait-timeout 600
+
+      - name: Check that the backend /health is UP
+        run: |
+          body=$(curl -fsS http://localhost:8080/health)
+          echo "$body"
+          echo "$body" | grep -q '"status":"UP"'
+
+      - name: Show the service status and logs
+        if: failure()
+        run: |
+          docker compose -f infra/docker/docker-compose.yml ps -a
+          docker compose -f infra/docker/docker-compose.yml logs --no-color
+
+      - name: Stop the stack and remove its volumes
+        if: always()
+        run: docker compose -f infra/docker/docker-compose.yml down -v
