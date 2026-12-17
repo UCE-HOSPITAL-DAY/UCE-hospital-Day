@@ -6,4 +6,5 @@ export interface UserProfile {
   email: string
   fullName: string
   roles: UserRole[]
+  verifiedActiveStudent?: boolean
 }
