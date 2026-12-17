@@ -4,8 +4,9 @@ import ec.edu.uce.hospitaldia.catalog.domain.CareUnit;
 import ec.edu.uce.hospitaldia.catalog.domain.Professional;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Optional;
+import java.util.Map;import java.util.Optional;
 import java.util.UUID;
 
 /** In-memory fake of {@link CatalogRepository} for the application tests. */
@@ -13,7 +14,7 @@ class InMemoryCatalogRepository implements CatalogRepository {
 
     private final List<CareUnit> careUnits = new ArrayList<>();
     private final List<Professional> professionals = new ArrayList<>();
-
+    private final Map<UUID, List<WeeklyScheduleEntry>> schedules = new HashMap<>();
     CareUnit add(CareUnit careUnit) {
         careUnits.add(careUnit);
         return careUnit;
@@ -40,5 +41,19 @@ class InMemoryCatalogRepository implements CatalogRepository {
                 .filter(professional -> professional.careUnitId().equals(careUnitId) && professional.active())
                 .sorted(Comparator.comparing(Professional::displayName))
                 .toList();
+    }
+
+    void addSchedule(UUID professionalId, WeeklyScheduleEntry entry) {
+        schedules.computeIfAbsent(professionalId, id -> new ArrayList<>()).add(entry);
+    }
+
+    @Override
+    public Optional<Professional> findProfessionalById(UUID professionalId) {
+        return professionals.stream().filter(professional -> professional.id().equals(professionalId)).findFirst();
+    }
+
+    @Override
+    public List<WeeklyScheduleEntry> findWeeklySchedule(UUID professionalId) {
+        return List.copyOf(schedules.getOrDefault(professionalId, List.of()));
     }
 }

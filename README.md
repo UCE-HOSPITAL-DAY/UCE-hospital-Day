@@ -115,12 +115,18 @@ npm run dev -w host
 
 Open http://localhost:5173. The Keycloak `hospital-web` client expects this port, so keep the default.
 
-To check that the application compiles:
+To check the frontend before opening a pull request, run these from the repository root:
 
 ```bash
-npm run build -w host
-npm run lint -w host
+npm run lint
+npm run typecheck
+npm run build
+npm run test
 ```
+
+They run through [Turborepo](https://turborepo.com) (`turbo.json`), which runs each task only for the packages that changed and replays the cached result of the rest: a second run with no changes finishes in milliseconds. `packages/shared` is built before the apps that use it (it has no build step of its own, since it exports TypeScript source). `npm run build` covers `apps/host` and `apps/web`; `apps/desktop` and `apps/mobile` need Tauri and Android tooling, so they are built with their own scripts. `npm run test` builds `apps/web` first because its smoke test reads `dist/`. To run one package, use `npx turbo run test --filter=host`. The cache lives in `.turbo/` and is not committed.
+
+The backend keeps its own Maven build (`cd backend && ./mvnw clean test`). Turborepo does not wrap it: Maven already orders and caches its own modules, and wrapping it would add a Node dependency to the Java build with no gain.
 
 ### Stop the local environment
 
