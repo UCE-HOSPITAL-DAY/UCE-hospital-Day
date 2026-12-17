@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">UCE Day Hospital</string>
+    <string name="title_activity_main">UCE Day Hospital</string>
+    <string name="package_name">com.uce.dayhospital</string>
+    <string name="custom_url_scheme">com.uce.dayhospital</string>
+</resources>

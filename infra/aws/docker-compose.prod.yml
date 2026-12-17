@@ -25,6 +25,7 @@ services:
     depends_on:
       - backend
       - keycloak
+      - web
     restart: unless-stopped
 
   backend:
@@ -33,11 +34,21 @@ services:
     image: uce-backend:prod
     container_name: uce_prod_backend
     environment:
-      SPRING_PROFILES_ACTIVE: prod
+      # Add the demo profile (prod,demo) in .env to load the synthetic demo catalog (DP-193).
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
       SERVER_PORT: 8080
       DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:?Set POSTGRES_DB in .env}
       DB_USERNAME: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
       DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      # JWT validation (DP-188): the issuer is the public URL found in the token's "iss" claim;
+      # the signing keys are fetched from Keycloak over the internal Docker network.
+      KEYCLOAK_ISSUER_URI: https://auth.${BASE_DOMAIN:?Set BASE_DOMAIN in .env}/realms/uce-day-hospital
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/uce-day-hospital/protocol/openid-connect/certs
+      KEYCLOAK_AUDIENCE: hospital-api
+      # CORS (DP-257 + DP-300): the web host on app.<BASE_DOMAIN> plus desktop and mobile origins.
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-https://app.${BASE_DOMAIN},http://localhost:5173,tauri://localhost,http://tauri.localhost,capacitor://localhost,http://localhost,https://localhost}
+      # Swagger UI and the OpenAPI spec stay off unless SWAGGER_ENABLED=true in .env (DP-180).
+      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-false}
     expose:
       - "8080"
     depends_on:
@@ -49,6 +60,19 @@ services:
       timeout: 5s
       retries: 3
       start_period: 60s
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ../..
+      dockerfile: apps/host/Dockerfile
+      args:
+        VITE_OIDC_AUTHORITY: https://auth.${BASE_DOMAIN:?Set BASE_DOMAIN in .env}/realms/uce-day-hospital
+        VITE_API_BASE_URL: https://api.${BASE_DOMAIN}
+    image: uce-host:prod
+    container_name: uce_prod_web
+    expose:
+      - "8080"
     restart: unless-stopped
 
   keycloak:
@@ -96,5 +120,3 @@ volumes:
   postgres_data:
   caddy_data:
   caddy_config:
-
-

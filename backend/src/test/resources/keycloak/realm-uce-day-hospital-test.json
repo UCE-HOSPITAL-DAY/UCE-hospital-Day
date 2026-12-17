@@ -1,0 +1,95 @@
+{
+  "realm": "uce-day-hospital-test",
+  "displayName": "UCE Day Hospital (automated tests only)",
+  "enabled": true,
+  "sslRequired": "none",
+  "accessTokenLifespan": 900,
+  "roles": {
+    "realm": [
+      { "name": "PATIENT", "description": "Test patient role" },
+      { "name": "PROFESSIONAL", "description": "Test professional role" },
+      { "name": "ADMIN", "description": "Test administrator role" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "hospital-api",
+      "name": "Hospital API (test)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "bearerOnly": true
+    },
+    {
+      "clientId": "hospital-test-client",
+      "name": "Test client with the hospital-api audience",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "audience-hospital-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "hospital-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "foreign-test-client",
+      "name": "Test client without the hospital-api audience",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true
+    }
+  ],
+  "users": [
+    {
+      "username": "patient",
+      "enabled": true,
+      "email": "patient@example.test",
+      "emailVerified": true,
+      "firstName": "Test",
+      "lastName": "Patient",
+      "credentials": [{ "type": "password", "value": "test-password", "temporary": false }],
+      "realmRoles": ["default-roles-uce-day-hospital-test", "PATIENT"]
+    },
+    {
+      "username": "professional",
+      "enabled": true,
+      "email": "professional@example.test",
+      "emailVerified": true,
+      "firstName": "Test",
+      "lastName": "Professional",
+      "credentials": [{ "type": "password", "value": "test-password", "temporary": false }],
+      "realmRoles": ["default-roles-uce-day-hospital-test", "PROFESSIONAL"]
+    },
+    {
+      "username": "admin",
+      "enabled": true,
+      "email": "admin@example.test",
+      "emailVerified": true,
+      "firstName": "Test",
+      "lastName": "Admin",
+      "credentials": [{ "type": "password", "value": "test-password", "temporary": false }],
+      "realmRoles": ["default-roles-uce-day-hospital-test", "ADMIN"]
+    },
+    {
+      "username": "no-role-user",
+      "enabled": true,
+      "email": "no-role-user@example.test",
+      "emailVerified": true,
+      "firstName": "Test",
+      "lastName": "NoRole",
+      "credentials": [{ "type": "password", "value": "test-password", "temporary": false }],
+      "realmRoles": ["default-roles-uce-day-hospital-test"]
+    }
+  ]
+}

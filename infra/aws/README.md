@@ -11,6 +11,53 @@ Backend, Keycloak and PostgreSQL run on one EC2 instance with Docker Compose, be
 
 `BASE_DOMAIN` is a temporary [sslip.io](https://sslip.io) hostname for the Elastic IP, written with dashes: Elastic IP `3.85.12.34` becomes `3-85-12-34.sslip.io`. The Elastic IP does not change when the instance is stopped, so `BASE_DOMAIN` stays valid. When the instructor assigns the domain, change `BASE_DOMAIN` (DP-292).
 
+## Environments (QA and PROD)
+
+The project runs two separate EC2 instances in AWS Academy Learner Lab, region `us-east-1` (DP-312).
+
+| | QA | PROD |
+| --- | --- | --- |
+| Owner | Kevin (his AWS Academy account) | Marcos (his AWS Academy account) |
+| Instance name | To be confirmed by QA owner | `uce-day-hospital-prod` |
+| Branch deployed | `test` | `main` (after DP-307) |
+| Instance type | To be confirmed by QA owner | `t3.medium` |
+| OS and SSH user | Ubuntu, `ubuntu` (to be confirmed by QA owner) | Ubuntu, `ubuntu` |
+| Public address | Elastic IP (to be confirmed by QA owner) | Fixed Elastic IP |
+| Docker | To be confirmed by QA owner | 29.10.2 |
+| Docker Compose | To be confirmed by QA owner | v5.8.1 |
+
+IP addresses and keys are not stored in this repository. SSH keys and passwords are GitHub Secrets (see [SECRETS.md](../SECRETS.md)); ask the DevOps team for the IP of each instance.
+
+### Install Docker
+
+Both instances follow the same steps. Connect to the instance and run:
+
+```bash
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker "$USER"
+```
+
+Disconnect and connect again so the `docker` group applies, then check the versions:
+
+```bash
+docker --version
+docker compose version
+```
+
+### Connect from the browser (EC2 Instance Connect)
+
+In the EC2 console, select the instance > **Connect** > **EC2 Instance Connect** > **Connect**. No key file is needed on your computer.
+
+EC2 Instance Connect reaches the instance from an AWS address range, so the security group needs one more SSH rule besides the ones in [Security group](#security-group):
+
+| Port | Source | Why |
+| --- | --- | --- |
+| 22 | AWS managed prefix list `com.amazonaws.us-east-1.ec2-instance-connect` (in the security group rule: **Source** > **Prefix lists**) | EC2 Instance Connect from the browser |
+
+Today that prefix list contains the IPv4 range `18.206.107.24/29`. Use the prefix list instead of the fixed range: AWS updates it when the ranges change.
+
+Apply the same rule on QA (to be confirmed by QA owner).
+
 ## Security group
 
 | Port | Source | Why |
@@ -32,7 +79,8 @@ The instance is only started for tests and presentations, to stay within the bud
 # 2. First time only:
 git clone https://github.com/UCE-HOSPITAL-DAY/UCE-hospital-Day.git
 cd UCE-hospital-Day
-git switch test              # the deployment files live on test
+git switch test              # QA: deploys the test branch
+# git switch main            # PROD: deploys the main branch (use this instead on PROD)
 cd infra/aws
 cp .env.example .env
 nano .env            # set BASE_DOMAIN and long random passwords
@@ -43,9 +91,13 @@ docker compose -f docker-compose.prod.yml up -d --build
 docker compose -f docker-compose.prod.yml ps
 ```
 
+The passwords in `.env` must match the GitHub Secrets of the environment; see [SECRETS.md](../SECRETS.md) for the names, who rotates them and the extra step some of them need. Never paste the values in chat, issues or commits.
+
 Keep `POSTGRES_DB=uce_day_hospital` in `.env`: the backend connects to that database and runs the Flyway migrations on startup. The backend receives `DB_URL`, `DB_USERNAME` and `DB_PASSWORD` from the compose file and waits for PostgreSQL to be healthy.
 
-To allow a new web origin, set `CORS_ALLOWED_ORIGINS` (comma separated) for the backend service. The default list covers `http://localhost:5173`, Tauri and Capacitor.
+Token validation (DP-300): the backend receives `KEYCLOAK_ISSUER_URI` (`https://auth.<BASE_DOMAIN>/realms/uce-day-hospital`, it must match the token `iss` claim), `KEYCLOAK_JWK_SET_URI` (internal Keycloak URL) and `KEYCLOAK_AUDIENCE` (`hospital-api`). They are derived from `BASE_DOMAIN`, so no extra value is needed in `.env`.
+
+To allow a new web origin, set `CORS_ALLOWED_ORIGINS` (comma separated) in `.env`. The default list covers `http://localhost:5173`, Tauri and Capacitor.
 
 ## Verify
 
@@ -71,7 +123,6 @@ Do not use the admin account to sign in to the application: it belongs to the `m
 ## Not deployed yet
 
 - **Web host (`apps/host`)**: AWS Academy Learner Lab does not allow creating CloudFront distributions (`CreateOriginAccessControl` is denied), so the S3 + CloudFront plan of DP-21 cannot be applied there. The proposed alternative is to serve it from this instance behind Caddy at `app.<BASE_DOMAIN>`; it needs the instructor's approval. When it is published, add its URL to `CORS_ALLOWED_ORIGINS` and to the redirect URIs of the `hospital-web` client.
-- **Authentication in the API**: the backend does not validate tokens yet, so the host shows "Backend: UP" but not the current user (`GET /api/v1/auth/me`, DP-188 and DP-288).
 
 ## Stop
 

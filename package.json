@@ -4,5 +4,15 @@
   "workspaces": [
     "apps/*",
     "packages/*"
-  ]
+  ],
+  "devDependencies": {
+    "turbo": "^2.11.14"
+  },
+  "packageManager": "npm@11.20.0",
+  "scripts": {
+    "build": "turbo run build --filter=host --filter=web",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "typecheck": "turbo run typecheck"
+  }
 }

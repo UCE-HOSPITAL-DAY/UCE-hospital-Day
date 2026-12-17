@@ -60,6 +60,7 @@
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
       "redirectUris": ["http://127.0.0.1/*"],
+      "webOrigins": ["http://tauri.localhost", "tauri://localhost", "http://localhost:5173"],
       "attributes": {
         "pkce.code.challenge.method": "S256"
       },
@@ -85,8 +86,10 @@
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
       "redirectUris": ["com.uce.dayhospital:/oauth2redirect"],
+      "webOrigins": ["https://localhost"],
       "attributes": {
-        "pkce.code.challenge.method": "S256"
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "com.uce.dayhospital:/logout"
       },
       "protocolMappers": [
         {

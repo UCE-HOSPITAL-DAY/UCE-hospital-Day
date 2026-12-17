@@ -1,0 +1,67 @@
+package ec.edu.uce.hospitaldia.catalog.application;
+
+import ec.edu.uce.hospitaldia.catalog.domain.CareUnit;
+import ec.edu.uce.hospitaldia.catalog.domain.Professional;
+import ec.edu.uce.hospitaldia.shared.error.ResourceNotFoundException;
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Read-only queries over the healthcare catalog.
+ *
+ * <p>Only active units and professionals are returned, so inactive ones cannot be selected for new
+ * reservations. They stay in the database for historical records.
+ */
+@Service
+public class CatalogQueries {
+
+    private final CatalogRepository catalogRepository;
+
+    public CatalogQueries(CatalogRepository catalogRepository) {
+        this.catalogRepository = catalogRepository;
+    }
+
+    @Transactional(readOnly = true)
+    public List<CareUnitSummary> activeCareUnits() {
+        return catalogRepository.findActiveCareUnits().stream().map(CareUnitSummary::from).toList();
+    }
+
+    /**
+     * Returns the active professionals of an active care unit.
+     *
+     * @throws ResourceNotFoundException when the unit does not exist or is inactive
+     */
+    @Transactional(readOnly = true)
+    public List<ProfessionalSummary> activeProfessionalsOf(UUID careUnitId) {
+        Objects.requireNonNull(careUnitId, "careUnitId must not be null");
+        CareUnit unit = catalogRepository.findCareUnitById(careUnitId)
+                .filter(CareUnit::active)
+                .orElseThrow(() -> new ResourceNotFoundException("Care unit " + careUnitId + " not found"));
+        return catalogRepository.findActiveProfessionalsByCareUnit(unit.id()).stream()
+                .map(ProfessionalSummary::from)
+                .toList();
+    }
+
+    /**
+     * Returns the weekly schedule of a professional who can take appointments. An inactive
+     * professional, or one in an inactive care unit, has no schedule (BR-09).
+     *
+     * @throws ResourceNotFoundException when the professional does not exist
+     */
+    @Transactional(readOnly = true)
+    public List<WeeklyScheduleEntry> weeklyScheduleOf(UUID professionalId) {
+        Objects.requireNonNull(professionalId, "professionalId must not be null");
+        Professional professional = catalogRepository.findProfessionalById(professionalId)
+                .orElseThrow(() -> new ResourceNotFoundException("Professional " + professionalId + " not found"));
+        boolean unitActive = catalogRepository.findCareUnitById(professional.careUnitId())
+                .map(CareUnit::active)
+                .orElse(false);
+        if (!professional.active() || !unitActive) {
+            return List.of();
+        }
+        return catalogRepository.findWeeklySchedule(professionalId);
+    }
+}

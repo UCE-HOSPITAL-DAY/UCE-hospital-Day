@@ -1,0 +1,6 @@
+# Tauri and Cargo build output
+/src-tauri/target/
+/src-tauri/gen/
+
+# Local environment values
+.env

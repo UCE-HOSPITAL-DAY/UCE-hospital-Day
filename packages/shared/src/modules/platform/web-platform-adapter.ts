@@ -1,10 +1,5 @@
-import type { PlatformAdapter, SecureTokenStorage } from './platform-adapter'
-
-const sessionTokenStorage: SecureTokenStorage = {
-  get: async (key) => window.sessionStorage.getItem(key),
-  set: async (key, value) => window.sessionStorage.setItem(key, value),
-  remove: async (key) => window.sessionStorage.removeItem(key),
-}
+import type { PlatformAdapter } from './platform-adapter'
+import { sessionTokenStorage } from './session-token-storage'
 
 export const webPlatformAdapter: PlatformAdapter = {
   platform: 'web',

@@ -45,6 +45,38 @@ services:
       start_period: 60s
     restart: unless-stopped
 
+  backend:
+    build:
+      context: ../../backend
+    image: uce-backend:local
+    container_name: uce_backend
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      SERVER_PORT: 8080
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+      DB_USERNAME: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      # Tokens issued to the browser carry iss = http://localhost:<KEYCLOAK_PORT>/realms/...;
+      # the signing keys are fetched from the keycloak container over the Docker network.
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI:-http://localhost:${KEYCLOAK_PORT:-8081}/realms/uce-day-hospital}
+      KEYCLOAK_JWK_SET_URI: ${KEYCLOAK_JWK_SET_URI:-http://keycloak:8080/realms/uce-day-hospital/protocol/openid-connect/certs}
+      KEYCLOAK_AUDIENCE: hospital-api
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,tauri://localhost,http://tauri.localhost,capacitor://localhost,http://localhost,https://localhost}
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:8080/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    restart: unless-stopped
+
   mongo:
     image: mongo:7.0.28
     container_name: uce_mongo
@@ -106,4 +138,3 @@ volumes:
   mongo_data:
   redis_data:
   qdrant_data:
-  

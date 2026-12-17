@@ -20,3 +20,22 @@ export class UnauthorizedError extends ApiRequestError {
     this.name = 'UnauthorizedError'
   }
 }
+
+/** No response: the server could not be reached (offline, DNS, CORS or connection refused). */
+export class NetworkError extends ApiRequestError {
+  constructor() {
+    super(0, 'Could not reach the server')
+    this.name = 'NetworkError'
+  }
+}
+
+/** No response within the client timeout. */
+export class RequestTimeoutError extends ApiRequestError {
+  readonly timeoutMs: number
+
+  constructor(timeoutMs: number) {
+    super(0, `The server did not respond within ${timeoutMs / 1000} seconds`)
+    this.name = 'RequestTimeoutError'
+    this.timeoutMs = timeoutMs
+  }
+}

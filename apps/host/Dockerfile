@@ -16,6 +16,13 @@ RUN npm ci --no-audit --no-fund
 
 COPY packages/shared packages/shared
 COPY apps/host apps/host
+
+# Vite reads these at build time, so they are build arguments, not runtime variables.
+ARG VITE_OIDC_AUTHORITY
+ARG VITE_API_BASE_URL
+ENV VITE_OIDC_AUTHORITY=$VITE_OIDC_AUTHORITY \
+    VITE_API_BASE_URL=$VITE_API_BASE_URL
+
 RUN npm run build -w host
 
 # ---- Runtime stage ----
