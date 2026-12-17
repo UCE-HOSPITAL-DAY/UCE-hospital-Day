@@ -1,0 +1,23 @@
+# Caddy obtains and renews HTTPS certificates automatically.
+# BASE_DOMAIN is a temporary sslip.io hostname for the Elastic IP
+# (for example 3-85-12-34.sslip.io) until the instructor assigns the domain (DP-292).
+
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}
+
+api.{$BASE_DOMAIN} {
+	import security_headers
+	encode gzip
+	reverse_proxy backend:8080
+}
+
+auth.{$BASE_DOMAIN} {
+	import security_headers
+	reverse_proxy keycloak:8080
+}

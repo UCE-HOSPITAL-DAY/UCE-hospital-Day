@@ -1,0 +1,8 @@
+{
+  "name": "uce-day-hospital",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ]
+}
