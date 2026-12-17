@@ -58,6 +58,51 @@ Today that prefix list contains the IPv4 range `18.206.107.24/29`. Use the prefi
 
 Apply the same rule on QA (to be confirmed by QA owner).
 
+## Load balancer (PROD)
+
+An Application Load Balancer sits in front of the PROD instance (DP-314):
+
+```text
+Internet -> uce-prod-alb (Application Load Balancer) -> uce-prod-tg (target group) -> uce-day-hospital-prod (EC2)
+```
+
+| Resource | Name | Settings |
+| --- | --- | --- |
+| Load balancer | `uce-prod-alb` | Application Load Balancer, internet-facing, IPv4, zones `us-east-1a` and `us-east-1b` |
+| Security group | `uce-prod-alb-sg` | Inbound HTTP 80 from `0.0.0.0/0` |
+| Listener | HTTP 80 | Forwards to `uce-prod-tg` |
+| Target group | `uce-prod-tg` | Target type instance, HTTP port 80, target `uce-day-hospital-prod` |
+| Health check | HTTP, path `/` | The target must be **Healthy** |
+
+The instance security group already allows port 80 (see [Security group](#security-group)). The load balancer DNS name is not stored in this repository; find it in the EC2 console under **Load Balancers**.
+
+### Current state
+
+The application is not deployed on PROD yet (it arrives with DP-307). Until then, a temporary container answers on port 80 so the health check passes:
+
+```bash
+docker run -d --name alb-placeholder --restart unless-stopped -p 80:80 nginx:alpine
+```
+
+When the application is deployed, remove it before starting the stack, or Caddy cannot bind port 80:
+
+```bash
+docker rm -f alb-placeholder
+```
+
+DNS does not go through the load balancer yet. `BASE_DOMAIN` is still a sslip.io hostname that resolves straight to the instance Elastic IP, so `api.`, `auth.` and `app.<BASE_DOMAIN>` reach the EC2 instance without passing through `uce-prod-alb`. For now, the load balancer is only reached by its own DNS name (EC2 console > **Load Balancers**). The application hostnames will go through it once the domain is assigned (DP-292).
+
+### Pending
+
+- HTTPS on the load balancer (ACM certificate or Cloudflare) once the instructor assigns the domain (DP-292).
+- Adjust Caddy to work behind the load balancer when the application is deployed (DP-307): serve HTTP on port 80 and trust the `X-Forwarded-*` headers.
+- Add a health check route in Caddy before removing `alb-placeholder` (DP-307). The Caddyfile only has the `api.`, `auth.` and `app.<BASE_DOMAIN>` blocks, and Caddy redirects HTTP to HTTPS. The load balancer health check sends the private IP as `Host` and the path `/`, so it would match no route and the target would become **Unhealthy**. DP-307 must add a `:80` block with a route that answers `200` (for example `/health` proxied to `backend:8080/health`) and change the `uce-prod-tg` health check path to that route.
+- Restrict port 80 on the instance to the load balancer security group (`uce-prod-alb-sg`) only.
+
+### Cost
+
+The load balancer costs about 16 USD per month while it exists, paid from the Learner Lab credits. Stopping the instance does not stop this charge: delete the load balancer (and its target group) when it is no longer used.
+
 ## Security group
 
 | Port | Source | Why |
