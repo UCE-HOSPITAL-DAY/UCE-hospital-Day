@@ -32,7 +32,7 @@ class OpenApiConfigTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.info.title").value("UCE Day Hospital API"))
                 .andExpect(jsonPath("$.paths['/api/v1/auth/me']").exists())
-                .andExpect(jsonPath("$.components.schemas.ApiErrorResponse").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/professionals/{professionalId}/availability']").exists())                .andExpect(jsonPath("$.components.schemas.ApiErrorResponse").exists())
                 .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"))
                 .andReturn().getResponse().getContentAsString();
         Files.writeString(Path.of("target", "openapi.json"), specification);
