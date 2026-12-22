@@ -6,6 +6,8 @@
 #
 # Routes by path, for any Host header (the ALB health check sends the private IP as Host):
 #   /api/* and /health -> backend:8080   (paths kept as they are, the API already uses /api/v1)
+#   /swagger-ui.html, /swagger-ui/*, /v3/api-docs and /v3/api-docs/*
+#                      -> backend:8080   (DP-180; only available with SWAGGER_ENABLED=true)
 #   /keycloak/*        -> keycloak:8080  (Keycloak runs with KC_HTTP_RELATIVE_PATH=/keycloak)
 #   everything else    -> web:8080       (React app; nginx returns index.html for SPA routes)
 {
@@ -38,7 +40,7 @@
 :80 {
 	import security_headers
 
-	@backend path /api/* /health
+	@backend path /api/* /health /swagger-ui.html /swagger-ui/* /v3/api-docs /v3/api-docs/*
 	handle @backend {
 		encode gzip
 		reverse_proxy backend:8080 {

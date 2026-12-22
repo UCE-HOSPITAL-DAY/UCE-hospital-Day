@@ -16,6 +16,7 @@ Cloudflare proxies the domain (orange cloud) in SSL mode **Flexible**: it serves
 | Path | Service | Notes |
 | --- | --- | --- |
 | `/api/*`, `/health` | Backend (`backend:8080`) | Paths are kept as they are (`/api/v1/...`). `/health` is public. Flyway migrates the database at startup |
+| `/swagger-ui.html`, `/swagger-ui/*`, `/v3/api-docs`, `/v3/api-docs/*` | Backend (`backend:8080`) | Swagger UI and the OpenAPI spec (DP-180), off by default |
 | `/keycloak/*` | Keycloak (`keycloak:8080`) | Served under `/keycloak` (`KC_HTTP_RELATIVE_PATH`). Realm `uce-day-hospital` imported on first start, **without users** |
 | Everything else | Web app (`web:8080`, `apps/host`) | nginx returns `index.html` for the React Router routes, including `/auth/callback` |
 | — | PostgreSQL | Not public, internal Docker network only |
@@ -24,11 +25,15 @@ Cloudflare proxies the domain (orange cloud) in SSL mode **Flexible**: it serves
 User -HTTPS-> Cloudflare -HTTP 80-> (uce-prod-alb on PROD) -> Caddy :80 -> backend | keycloak | web
 ```
 
+Swagger UI is served at `<PUBLIC_URL>/swagger-ui.html` only if `SWAGGER_ENABLED=true` in `.env` (default `false`).
+
 Keycloak is not served under `/auth`, because the web app uses `/auth/callback` to come back from the login.
 
 Caddy does not redirect HTTP to HTTPS and does not request certificates: Cloudflare already does both, and a redirect in Caddy loops forever (`ERR_TOO_MANY_REDIRECTS`). Neither Caddy nor the load balancer sees the user's HTTPS (the load balancer rewrites `X-Forwarded-Proto` to `http`), so Caddy sends `X-Forwarded-Proto: https` to the services, and Keycloak takes its public URL from `KC_HOSTNAME_URL` (`PUBLIC_URL/keycloak`) instead of the request. Caddy trusts the `X-Forwarded-For` chain only from private addresses (the load balancer); Cloudflare also sends the real client address in `CF-Connecting-IP`.
 
 Keep the Cloudflare SSL mode on **Flexible**. **Full** or **Full (strict)** would make Cloudflare connect to port 443, which Caddy no longer opens.
+
+**Known limit:** in SSL mode Flexible, the traffic between Cloudflare and the instance travels over plain HTTP, without encryption. This is acceptable for this academic deployment; the next step would be the **Full** mode with a certificate on the origin or on the load balancer.
 
 ## Environments (QA and PROD)
 
