@@ -21,7 +21,7 @@ import java.util.TreeSet;
 public final class AvailabilityCalculator {
 
     public static final ZoneId INSTITUTION_ZONE = ZoneId.of("America/Guayaquil");
-    public static final Duration SLOT_DURATION = Duration.ofMinutes(15);
+    public static final Duration SLOT_DURATION = TimeSlot.DURATION;
 
     private static final LocalTime OPENING = LocalTime.of(7, 30);
     private static final LocalTime CLOSING = LocalTime.of(16, 0);
