@@ -1,6 +1,7 @@
-# Sprint 2 walking skeleton on EC2 (DP-290).
-# Backend, Keycloak and PostgreSQL behind Caddy with automatic HTTPS.
-# Only Caddy publishes ports (80/443); everything else stays on the internal network.
+# Stack on EC2 (DP-290), served on one public domain per environment (DP-335).
+# Cloudflare terminates HTTPS and reaches Caddy over HTTP on port 80; Caddy routes by path
+# (/api and /health -> backend, /keycloak -> Keycloak, everything else -> web).
+# Only Caddy publishes a port (80); everything else stays on the internal network.
 #
 # Usage (from this folder):
 #   cp .env.example .env    # then set real values
@@ -12,12 +13,8 @@ services:
   caddy:
     image: caddy:2-alpine
     container_name: uce_prod_caddy
-    environment:
-      BASE_DOMAIN: ${BASE_DOMAIN:?Set BASE_DOMAIN in .env}
     ports:
       - "80:80"
-      - "443:443"
-      - "443:443/udp"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
@@ -42,11 +39,11 @@ services:
       DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       # JWT validation (DP-188): the issuer is the public URL found in the token's "iss" claim;
       # the signing keys are fetched from Keycloak over the internal Docker network.
-      KEYCLOAK_ISSUER_URI: https://auth.${BASE_DOMAIN:?Set BASE_DOMAIN in .env}/realms/uce-day-hospital
-      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/uce-day-hospital/protocol/openid-connect/certs
+      KEYCLOAK_ISSUER_URI: ${PUBLIC_URL:?Set PUBLIC_URL in .env}/keycloak/realms/uce-day-hospital
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/keycloak/realms/uce-day-hospital/protocol/openid-connect/certs
       KEYCLOAK_AUDIENCE: hospital-api
-      # CORS (DP-257 + DP-300): the web host on app.<BASE_DOMAIN> plus desktop and mobile origins.
-      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-https://app.${BASE_DOMAIN},http://localhost:5173,tauri://localhost,http://tauri.localhost,capacitor://localhost,http://localhost,https://localhost}
+      # CORS (DP-257 + DP-300): the web app on PUBLIC_URL plus desktop and mobile origins.
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-${PUBLIC_URL},http://localhost:5173,tauri://localhost,http://tauri.localhost,capacitor://localhost,http://localhost,https://localhost}
       # Swagger UI and the OpenAPI spec stay off unless SWAGGER_ENABLED=true in .env (DP-180).
       SWAGGER_ENABLED: ${SWAGGER_ENABLED:-false}
     expose:
@@ -67,8 +64,8 @@ services:
       context: ../..
       dockerfile: apps/host/Dockerfile
       args:
-        VITE_OIDC_AUTHORITY: https://auth.${BASE_DOMAIN:?Set BASE_DOMAIN in .env}/realms/uce-day-hospital
-        VITE_API_BASE_URL: https://api.${BASE_DOMAIN}
+        VITE_OIDC_AUTHORITY: ${PUBLIC_URL:?Set PUBLIC_URL in .env}/keycloak/realms/uce-day-hospital
+        VITE_API_BASE_URL: ${PUBLIC_URL}
     image: uce-host:prod
     container_name: uce_prod_web
     expose:
@@ -86,7 +83,12 @@ services:
       KC_DB_URL: jdbc:postgresql://postgres:5432/${KEYCLOAK_DB:-keycloak}
       KC_DB_USERNAME: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
       KC_DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
-      KC_HOSTNAME: auth.${BASE_DOMAIN:?Set BASE_DOMAIN in .env}
+      # Served under /keycloak behind Caddy (DP-335). Keycloak 24 uses the hostname v1 options:
+      # KC_HOSTNAME_URL fixes the public base URL (scheme, host and path) for every frontend URL,
+      # and KC_HOSTNAME_ADMIN_URL does the same for the admin console.
+      KC_HTTP_RELATIVE_PATH: /keycloak
+      KC_HOSTNAME_URL: ${PUBLIC_URL:?Set PUBLIC_URL in .env}/keycloak
+      KC_HOSTNAME_ADMIN_URL: ${PUBLIC_URL}/keycloak
       KC_HTTP_ENABLED: "true"
       KC_PROXY_HEADERS: xforwarded
       KC_HEALTH_ENABLED: "true"

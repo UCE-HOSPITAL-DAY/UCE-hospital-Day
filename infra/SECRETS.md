@@ -7,7 +7,7 @@ Every password, key and token of the project lives in GitHub Secrets (**Settings
 - No workflow needs a secret today. The PR checks (`ci.yml`, `backend-ci.yml`, `frontend-ci.yml`) only build and test. The Compose health check (`compose-health.yml`) is added in DP-308 and will start the local stack with the placeholder values of `infra/docker/.env.example`.
 - The future deployment workflows read the secrets with `${{ secrets.NAME }}`: image publishing to DockerHub (DP-254) and continuous deployment to the EC2 instance (DP-255).
 - Until then, the EC2 instance keeps its values in `infra/aws/.env`, created by hand from `infra/aws/.env.example` (see [aws/README.md](aws/README.md)). The values in that file must match the secrets below.
-- Workflows, Compose files and Spring properties read every credential from environment variables. In the `.env.example` files, the credential variables (passwords, keys, tokens) only hold `change_me` or empty values; the rest are non-secret configuration values (ports, usernames, database names, `BASE_DOMAIN`). `.gitignore` ignores every real `.env`.
+- Workflows, Compose files and Spring properties read every credential from environment variables. In the `.env.example` files, the credential variables (passwords, keys, tokens) only hold `change_me` or empty values; the rest are non-secret configuration values (ports, usernames, database names, `PUBLIC_URL`). `.gitignore` ignores every real `.env`.
 
 ## Scopes
 
@@ -58,7 +58,7 @@ Stripe runs in Sandbox mode in every environment, but QA and production still us
 ## Not secrets
 
 - Usernames and names: `POSTGRES_USER`, `POSTGRES_DB`, `KEYCLOAK_ADMIN`, `KEYCLOAK_DB`, `MONGO_USER`, `MONGO_DB`. Keep them in `.env` or as GitHub variables (`${{ vars.NAME }}`).
-- Hosts and URLs: `BASE_DOMAIN`, the EC2 Elastic IP and SSH user, `CORS_ALLOWED_ORIGINS`, `VITE_API_BASE_URL`, `VITE_OIDC_AUTHORITY`. Use GitHub variables in the `qa` and `production` environments.
+- Hosts and URLs: `PUBLIC_URL`, the EC2 Elastic IP and SSH user, `CORS_ALLOWED_ORIGINS`, `VITE_API_BASE_URL`, `VITE_OIDC_AUTHORITY`. Use GitHub variables in the `qa` and `production` environments.
 - Keycloak clients: `hospital-web`, `hospital-desktop` and `hospital-mobile` are public clients (PKCE) and `hospital-api` is bearer-only, so none has a client secret. If a confidential client is added later (for example an n8n service account), store its secret as `QA_KEYCLOAK_<CLIENT>_CLIENT_SECRET` / `PROD_KEYCLOAK_<CLIENT>_CLIENT_SECRET`.
 - AWS Academy Learner Lab credentials expire with each lab session, so they are not stored. Confluence proposes GitHub Actions OIDC with IAM roles and AWS Parameter Store or Secrets Manager for the target architecture; if that is adopted, update this page.
 - Test fixtures: the passwords in `backend/src/test/resources/keycloak/realm-uce-day-hospital-test.json` and the HMAC keys in the webhook tests are fake values for the test containers only. They never reach QA or production.
