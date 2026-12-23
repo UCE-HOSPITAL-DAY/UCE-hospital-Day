@@ -13,7 +13,6 @@ import ec.edu.uce.hospitaldia.scheduling.domain.BillingMode;
 import ec.edu.uce.hospitaldia.scheduling.domain.PriceSnapshot;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
-import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.Optional;
 import java.util.UUID;
@@ -22,7 +21,7 @@ import org.junit.jupiter.api.Test;
 class BillingResolverTests {
 
     private static final UUID CARE_UNIT = UUID.randomUUID();
-    private static final PriceSnapshot TARIFF = new PriceSnapshot(new BigDecimal("5.00"), "USD");
+    private static final PriceSnapshot TARIFF = new PriceSnapshot(500, "USD");
     private static final PatientEmail STUDENT = new PatientEmail("sofia.student@uce-demo.test", true);
     private static final PatientEmail STUDENT_EMPLOYEE =
             new PatientEmail("lucia.student.employee@uce-demo.test", true);

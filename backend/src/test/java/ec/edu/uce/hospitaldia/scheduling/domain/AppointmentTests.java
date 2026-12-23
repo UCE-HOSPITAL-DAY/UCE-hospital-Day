@@ -3,7 +3,6 @@ package ec.edu.uce.hospitaldia.scheduling.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -22,9 +21,9 @@ class AppointmentTests {
     private static final UUID PROFESSIONAL = UUID.fromString("00000000-0000-0000-0000-000000000003");
     private static final UUID CARE_UNIT = UUID.fromString("00000000-0000-0000-0000-000000000004");
     private static final TimeSlot SLOT = TimeSlot.startingAt(Instant.parse("2026-12-16T14:00:00Z"));
-    private static final BigDecimal AMOUNT = new BigDecimal("15.00");
+    private static final long AMOUNT_MINOR = 1500;
     private static final Instant HOLD = Instant.parse("2026-12-16T12:15:00Z");
-    private static final PriceSnapshot PRICE = new PriceSnapshot(AMOUNT, "USD");
+    private static final PriceSnapshot PRICE = new PriceSnapshot(AMOUNT_MINOR, "USD");
 
     // Valid initial states
 
@@ -47,27 +46,27 @@ class AppointmentTests {
     @Test
     void paidBookingIsPendingWithPriceAndHold() {
         Appointment appointment =
-                Appointment.bookPaid(ID, PATIENT, PROFESSIONAL, CARE_UNIT, SLOT, AMOUNT, "USD", HOLD);
+                Appointment.bookPaid(ID, PATIENT, PROFESSIONAL, CARE_UNIT, SLOT, AMOUNT_MINOR, "USD", HOLD);
 
         assertThat(appointment.billingMode()).isEqualTo(BillingMode.SANDBOX_PAYMENT_REQUIRED);
         assertThat(appointment.status()).isEqualTo(AppointmentStatus.PENDING);
         assertThat(appointment.scheduleRevision().value()).isZero();
-        assertThat(appointment.price()).contains(new PriceSnapshot(AMOUNT, "USD"));
+        assertThat(appointment.price()).contains(new PriceSnapshot(AMOUNT_MINOR, "USD"));
         assertThat(appointment.holdExpiresAt()).contains(HOLD);
     }
 
     @Test
     void paidBookingAcceptsAZeroAmount() {
         Appointment appointment =
-                Appointment.bookPaid(ID, PATIENT, PROFESSIONAL, CARE_UNIT, SLOT, BigDecimal.ZERO, "USD", HOLD);
+                Appointment.bookPaid(ID, PATIENT, PROFESSIONAL, CARE_UNIT, SLOT, 0, "USD", HOLD);
 
-        assertThat(appointment.price()).contains(new PriceSnapshot(BigDecimal.ZERO, "USD"));
+        assertThat(appointment.price()).contains(new PriceSnapshot(0, "USD"));
     }
 
     @Test
     void appointmentsWithTheSameIdAreEqual() {
         Appointment free = Appointment.bookFree(ID, PATIENT, PROFESSIONAL, CARE_UNIT, SLOT);
-        Appointment paid = Appointment.bookPaid(ID, PATIENT, PROFESSIONAL, CARE_UNIT, SLOT, AMOUNT, "USD", HOLD);
+        Appointment paid = Appointment.bookPaid(ID, PATIENT, PROFESSIONAL, CARE_UNIT, SLOT, AMOUNT_MINOR, "USD", HOLD);
 
         assertThat(free).isEqualTo(paid).hasSameHashCodeAs(paid);
     }
@@ -135,24 +134,17 @@ class AppointmentTests {
     }
 
     @Test
-    void rejectsPaidWithoutAnAmount() {
-        assertInvalid(
-                () -> Appointment.bookPaid(ID, PATIENT, PROFESSIONAL, CARE_UNIT, SLOT, null, "USD", HOLD),
-                "amount is required for a paid appointment");
-    }
-
-    @Test
     void rejectsPaidWithANegativeAmount() {
         assertInvalid(
                 () -> Appointment.bookPaid(
-                        ID, PATIENT, PROFESSIONAL, CARE_UNIT, SLOT, new BigDecimal("-0.01"), "USD", HOLD),
-                "amount must not be negative");
+                        ID, PATIENT, PROFESSIONAL, CARE_UNIT, SLOT, -1, "USD", HOLD),
+                "amountMinor must not be negative");
     }
 
     @Test
     void rejectsPaidWithoutACurrency() {
         assertInvalid(
-                () -> Appointment.bookPaid(ID, PATIENT, PROFESSIONAL, CARE_UNIT, SLOT, AMOUNT, null, HOLD),
+                () -> Appointment.bookPaid(ID, PATIENT, PROFESSIONAL, CARE_UNIT, SLOT, AMOUNT_MINOR, null, HOLD),
                 "currency is required for a paid appointment");
     }
 
@@ -160,14 +152,14 @@ class AppointmentTests {
     @ValueSource(strings = {"usd", "US", "USDX", "XYZ", ""})
     void rejectsPaidWithACurrencyThatIsNotAnIsoCode(String currency) {
         assertInvalid(
-                () -> Appointment.bookPaid(ID, PATIENT, PROFESSIONAL, CARE_UNIT, SLOT, AMOUNT, currency, HOLD),
+                () -> Appointment.bookPaid(ID, PATIENT, PROFESSIONAL, CARE_UNIT, SLOT, AMOUNT_MINOR, currency, HOLD),
                 "currency must be an ISO 4217 code such as USD");
     }
 
     @Test
     void rejectsPaidWithoutAHold() {
         assertInvalid(
-                () -> Appointment.bookPaid(ID, PATIENT, PROFESSIONAL, CARE_UNIT, SLOT, AMOUNT, "USD", null),
+                () -> Appointment.bookPaid(ID, PATIENT, PROFESSIONAL, CARE_UNIT, SLOT, AMOUNT_MINOR, "USD", null),
                 "A SANDBOX_PAYMENT_REQUIRED appointment needs holdExpiresAt");
     }
 
@@ -213,15 +205,15 @@ class AppointmentTests {
     static Stream<Arguments> paidBookingsWithAMissingField() {
         return Stream.of(
                 missing("id", () -> Appointment.bookPaid(
-                        null, PATIENT, PROFESSIONAL, CARE_UNIT, SLOT, AMOUNT, "USD", HOLD)),
+                        null, PATIENT, PROFESSIONAL, CARE_UNIT, SLOT, AMOUNT_MINOR, "USD", HOLD)),
                 missing("patientId", () -> Appointment.bookPaid(
-                        ID, null, PROFESSIONAL, CARE_UNIT, SLOT, AMOUNT, "USD", HOLD)),
+                        ID, null, PROFESSIONAL, CARE_UNIT, SLOT, AMOUNT_MINOR, "USD", HOLD)),
                 missing("professionalId", () -> Appointment.bookPaid(
-                        ID, PATIENT, null, CARE_UNIT, SLOT, AMOUNT, "USD", HOLD)),
+                        ID, PATIENT, null, CARE_UNIT, SLOT, AMOUNT_MINOR, "USD", HOLD)),
                 missing("careUnitId", () -> Appointment.bookPaid(
-                        ID, PATIENT, PROFESSIONAL, null, SLOT, AMOUNT, "USD", HOLD)),
+                        ID, PATIENT, PROFESSIONAL, null, SLOT, AMOUNT_MINOR, "USD", HOLD)),
                 missing("timeSlot", () -> Appointment.bookPaid(
-                        ID, PATIENT, PROFESSIONAL, CARE_UNIT, null, AMOUNT, "USD", HOLD)));
+                        ID, PATIENT, PROFESSIONAL, CARE_UNIT, null, AMOUNT_MINOR, "USD", HOLD)));
     }
 
     private static Arguments missing(String field, Executable booking) {
