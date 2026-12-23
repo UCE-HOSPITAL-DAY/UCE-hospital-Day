@@ -1,19 +1,19 @@
 import { alpha, createTheme } from '@mui/material/styles'
-import { colors, shape, typography, SPACING_UNIT } from '@uce/shared'
+import { appointmentStatusColors, colors, shape, typography, SPACING_UNIT } from '@uce/shared'
 
-const focusRing = `3px solid ${colors.actionBlue}`
+export const focusRing = { outer: colors.actionBlue, inner: colors.surface } as const
 
 export const theme = createTheme({
   palette: {
     primary: { main: colors.primaryBlue, light: colors.lightBlue, dark: colors.darkBlue, contrastText: colors.surface },
     secondary: { main: colors.institutionalGold, contrastText: colors.darkBlue },
     info: { main: colors.actionBlue },
-    success: { main: '#1E7B4F' },
-    error: { main: '#B42318' },
-    warning: { main: '#7A4B00', light: '#FFF4D6' },
+    success: { main: appointmentStatusColors.ATTENDED.background },
+    error: { main: appointmentStatusColors.CANCELLED.background },
+    warning: { main: appointmentStatusColors.PENDING.text, light: appointmentStatusColors.PENDING.background },
     background: { default: colors.background, paper: colors.surface },
     text: { primary: colors.textPrimary, secondary: colors.textSecondary },
-    divider: '#E1E5EC',
+    divider: colors.lightBlue,
     action: { selected: alpha(colors.actionBlue, 0.12) },
   },
   typography: {
@@ -31,8 +31,9 @@ export const theme = createTheme({
     MuiCssBaseline: {
       styleOverrides: {
         'a:focus-visible, button:focus-visible, [role="button"]:focus-visible': {
-          outline: focusRing,
+          outline: `3px solid ${focusRing.outer}`,
           outlineOffset: 2,
+          boxShadow: `0 0 0 2px ${focusRing.inner}`,
         },
       },
     },
