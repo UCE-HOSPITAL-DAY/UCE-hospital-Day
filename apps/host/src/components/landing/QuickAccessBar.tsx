@@ -1,4 +1,5 @@
 import { Box, Container, Paper, Typography } from '@mui/material'
+import { typography } from '@uce/shared'
 import { schedule } from '../../config/landing'
 import { ArrowForwardIcon, ClockIcon, ShieldIcon } from '../shell/icons'
 import BookingButton from './BookingButton'
@@ -18,7 +19,7 @@ function InfoCard({ id, icon: Icon, title, text }: InfoCardProps) {
         <Icon />
       </CircleBadge>
       <Box>
-        <Typography variant="h3" component="h2" color="primary" sx={{ fontSize: 18 }}>
+        <Typography variant="h3" component="h2" color="primary">
           {title}
         </Typography>
         <Typography variant="body2" color="text.secondary">
@@ -40,7 +41,7 @@ export default function QuickAccessBar() {
           endIcon={<ArrowForwardIcon fontSize="large" />}
         >
           <Box>
-            <Typography component="span" sx={{ display: 'block', fontSize: 18, fontWeight: 700 }}>
+            <Typography component="span" sx={{ display: 'block', fontSize: typography.fontSize.cardTitle, fontWeight: 700 }}>
               Agenda citas médicas
             </Typography>
             <Typography component="span" variant="body2" sx={{ display: 'block', fontWeight: 400 }}>
