@@ -1,6 +1,5 @@
 package ec.edu.uce.hospitaldia.scheduling.domain;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
@@ -81,7 +80,8 @@ public final class Appointment {
      * Books an appointment that needs a sandbox payment: pending until the payment is verified
      * before {@code holdExpiresAt}.
      *
-     * @param amount non-negative amount to pay, calculated by the server
+     * @param amountMinor non-negative amount to pay in minor units (cents for USD), calculated by the
+     *     server
      * @param currency ISO 4217 currency code, for example {@code USD}
      * @param holdExpiresAt time when the slot is released if the payment has not been verified
      * @throws InvalidAppointmentException when a required value is missing or the price is invalid
@@ -92,7 +92,7 @@ public final class Appointment {
             UUID professionalId,
             UUID careUnitId,
             TimeSlot timeSlot,
-            BigDecimal amount,
+            long amountMinor,
             String currency,
             Instant holdExpiresAt) {
         return newAppointment(
@@ -103,7 +103,7 @@ public final class Appointment {
                 timeSlot,
                 AppointmentStatus.PENDING,
                 BillingMode.SANDBOX_PAYMENT_REQUIRED,
-                new PriceSnapshot(amount, currency),
+                new PriceSnapshot(amountMinor, currency),
                 holdExpiresAt);
     }
 
