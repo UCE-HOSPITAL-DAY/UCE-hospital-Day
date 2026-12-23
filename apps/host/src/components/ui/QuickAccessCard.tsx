@@ -1,6 +1,7 @@
 import type { ElementType } from 'react'
 import { Chip, Paper, Typography } from '@mui/material'
 import { Link } from 'react-router-dom'
+import { typography } from '@uce/shared'
 import CircleBadge from './CircleBadge'
 
 interface QuickAccessCardProps {
@@ -34,7 +35,7 @@ export default function QuickAccessCard({ icon: Icon, label, to }: QuickAccessCa
       <CircleBadge size={64}>
         <Icon fontSize="large" />
       </CircleBadge>
-      <Typography component="span" sx={{ fontSize: 18, fontWeight: 600 }}>
+      <Typography component="span" sx={{ fontSize: typography.fontSize.cardTitle, fontWeight: 600 }}>
         {label}
       </Typography>
       {!available && <Chip size="small" label="Próximamente" />}

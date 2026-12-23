@@ -1,6 +1,6 @@
 import { Chip } from '@mui/material'
-import type { AppointmentStatus } from '@uce/shared'
-import { appointmentStatusColors, appointmentStatusPresentation } from '../../config/appointmentStatus'
+import { appointmentStatusColors, type AppointmentStatus } from '@uce/shared'
+import { appointmentStatusPresentation } from '../../config/appointmentStatus'
 
 interface StatusBadgeProps {
   status: AppointmentStatus
