@@ -41,9 +41,23 @@ The React Host reads `VITE_API_BASE_URL` (backend origin on AWS),
 
 Without `apps/desktop/.env`, the values from `apps/host/.env` are used. Never commit `.env`.
 
-The CSP in `src-tauri/tauri.conf.json` allows the AWS API and Keycloak origins of
-the temporary sslip.io domain (`https://api.18-210-126-164.sslip.io` and
-`https://auth.18-210-126-164.sslip.io`). When the domain changes (DP-292), update
+Each server environment has one domain: the backend is under `/api` and
+`/health`, and Keycloak under `/keycloak` (DP-335).
+
+| Environment | `VITE_API_BASE_URL` | `VITE_OIDC_AUTHORITY` |
+| --- | --- | --- |
+| QA | `https://grupo4qa.programacionwebuce.net` | `https://grupo4qa.programacionwebuce.net/keycloak/realms/uce-day-hospital` |
+| PROD | `https://grupo4prod.programacionwebuce.net` | `https://grupo4prod.programacionwebuce.net/keycloak/realms/uce-day-hospital` |
+
+Write `VITE_API_BASE_URL` without `/api`: the client adds `/api/v1` to each request.
+
+Vite reads these values at build time, so the app keeps the values it was built
+with. After changing `.env`, build the app again (`npm run build`, or restart
+`npm run dev`).
+
+The CSP in `src-tauri/tauri.conf.json` allows both domains
+(`https://grupo4qa.programacionwebuce.net` and
+`https://grupo4prod.programacionwebuce.net`). If a domain changes, update
 `connect-src` in both `csp` and `devCsp`, and the values in `.env`.
 
 ## Sign-in
