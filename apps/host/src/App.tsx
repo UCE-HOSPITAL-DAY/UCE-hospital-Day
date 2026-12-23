@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router-dom'
 import AppLayout from './components/AppLayout'
 import AppProviders from './components/AppProviders'
 import ProtectedRoute from './components/ProtectedRoute'
+import PublicLayout from './components/landing/PublicLayout'
 import AdminPage from './pages/AdminPage'
 import AuthCallbackPage from './pages/AuthCallbackPage'
 import HomePage from './pages/HomePage'
@@ -12,7 +13,9 @@ export default function App() {
   return (
     <AppProviders>
       <Routes>
-        <Route path="/" element={<HomePage />} />
+        <Route element={<PublicLayout />}>
+          <Route path="/" element={<HomePage />} />
+        </Route>
         <Route path="/auth/callback" element={<AuthCallbackPage />} />
         <Route element={<ProtectedRoute />}>
           <Route element={<AppLayout />}>
