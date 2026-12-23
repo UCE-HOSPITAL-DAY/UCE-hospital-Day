@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { colors, shape, typography } from '@uce/shared'
-import { theme } from '../styles/theme'
+import { appointmentStatusColors, colors, shape, typography } from '@uce/shared'
+import { focusRing, theme } from '../styles/theme'
 
 function luminance(hex: string): number {
   const channels = [1, 3, 5].map((start) => {
@@ -45,5 +45,22 @@ describe('host theme', () => {
     ['dark blue text on the gold', colors.darkBlue, colors.institutionalGold],
   ])('meets WCAG AA contrast for %s', (_name, foreground, background) => {
     expect(contrast(foreground, background)).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it.each([
+    ['the inner ring on the primary blue', focusRing.inner, colors.primaryBlue],
+    ['the inner ring on the dark blue', focusRing.inner, colors.darkBlue],
+    ['the outer ring on the surface', focusRing.outer, colors.surface],
+    ['the outer ring on the page background', focusRing.outer, colors.background],
+  ])('keeps the focus indicator at 3:1 or more for %s', (_name, ring, surface) => {
+    expect(contrast(ring, surface)).toBeGreaterThanOrEqual(3)
+  })
+
+  it('takes the status palette from the shared appointment status colors', () => {
+    expect(theme.palette.success.main).toBe(appointmentStatusColors.ATTENDED.background)
+    expect(theme.palette.error.main).toBe(appointmentStatusColors.CANCELLED.background)
+    expect(theme.palette.warning.main).toBe(appointmentStatusColors.PENDING.text)
+    expect(theme.palette.warning.light).toBe(appointmentStatusColors.PENDING.background)
+    expect(theme.palette.divider).toBe(colors.lightBlue)
   })
 })
