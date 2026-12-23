@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Alert, CircularProgress, Stack, TextField, Typography } from '@mui/material'
 import type { Professional } from '@uce/shared'
 import { apiClient } from '../../api/client'
+import ProfessionalCardList from './ProfessionalCardList'
 import { describeCatalogError } from './catalog-errors'
 
 type ProfessionalsResult =
@@ -9,7 +10,7 @@ type ProfessionalsResult =
   | { kind: 'error'; message: string }
 
 export interface ProfessionalSelectProps {
-  /** Id of the chosen unit; the select stays disabled until there is one. */
+  /** Id of the chosen unit; the control stays disabled until there is one. */
   careUnitId: string | null
   /** Id of the chosen professional, or null when none is chosen. */
   value: string | null
@@ -77,25 +78,7 @@ export default function ProfessionalSelect({ careUnitId, value, onChange }: Prof
     return <Alert severity="info">Esta unidad no tiene profesionales disponibles.</Alert>
   }
 
-  const { professionals } = result
   return (
-    <TextField
-      select
-      fullWidth
-      id="professional-select"
-      label="Profesional"
-      value={value ?? ''}
-      onChange={(event) => {
-        onChange(professionals.find((professional) => professional.id === event.target.value) ?? null)
-      }}
-      slotProps={{ select: { native: true }, inputLabel: { shrink: true } }}
-    >
-      <option value="">Elige un profesional</option>
-      {professionals.map((professional) => (
-        <option key={professional.id} value={professional.id}>
-          {professional.displayName}
-        </option>
-      ))}
-    </TextField>
+    <ProfessionalCardList professionals={result.professionals} value={value} onChange={onChange} />
   )
 }
