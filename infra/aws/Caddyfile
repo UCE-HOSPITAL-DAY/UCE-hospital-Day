@@ -1,6 +1,25 @@
-# Caddy obtains and renews HTTPS certificates automatically.
-# BASE_DOMAIN is a temporary sslip.io hostname for the Elastic IP
-# (for example 3-85-12-34.sslip.io) until the instructor assigns the domain (DP-292).
+# Single-domain gateway (DP-335).
+# Each environment has one public domain on Cloudflare (proxied, SSL mode Flexible):
+# Cloudflare terminates HTTPS for the user and reaches this server over plain HTTP on port 80,
+# directly or through the AWS Application Load Balancer. Caddy therefore serves HTTP only:
+# no automatic certificates and no HTTP -> HTTPS redirect (that redirect caused a loop).
+#
+# Routes by path, for any Host header (the ALB health check sends the private IP as Host):
+#   /api/* and /health -> backend:8080   (paths kept as they are, the API already uses /api/v1)
+#   /swagger-ui.html, /swagger-ui/*, /v3/api-docs and /v3/api-docs/*
+#                      -> backend:8080   (DP-180; only available with SWAGGER_ENABLED=true)
+#   /keycloak/*        -> keycloak:8080  (Keycloak runs with KC_HTTP_RELATIVE_PATH=/keycloak)
+#   everything else    -> web:8080       (React app; nginx returns index.html for SPA routes)
+{
+	auto_https off
+
+	servers {
+		# Keep the X-Forwarded-For chain sent by the ALB, which connects from a private VPC address.
+		# Cloudflare edge addresses are not listed: they change over time, and Cloudflare also sends
+		# the real client address in CF-Connecting-IP.
+		trusted_proxies static private_ranges
+	}
+}
 
 (security_headers) {
 	header {
@@ -11,19 +30,35 @@
 	}
 }
 
-api.{$BASE_DOMAIN} {
-	import security_headers
-	encode gzip
-	reverse_proxy backend:8080
+# Users always reach the site over HTTPS at Cloudflare, but neither Caddy nor the ALB sees that
+# HTTPS (the ALB rewrites X-Forwarded-Proto to "http"). Tell the upstreams the real public scheme,
+# so Keycloak builds https URLs and does not answer "HTTPS required" (realm sslRequired=external).
+(upstream_https) {
+	header_up X-Forwarded-Proto https
 }
 
-auth.{$BASE_DOMAIN} {
+:80 {
 	import security_headers
-	reverse_proxy keycloak:8080
-}
 
-app.{$BASE_DOMAIN} {
-	import security_headers
-	encode gzip
-	reverse_proxy web:8080
+	@backend path /api/* /health /swagger-ui.html /swagger-ui/* /v3/api-docs /v3/api-docs/*
+	handle @backend {
+		encode gzip
+		reverse_proxy backend:8080 {
+			import upstream_https
+		}
+	}
+
+	@keycloak path /keycloak /keycloak/*
+	handle @keycloak {
+		reverse_proxy keycloak:8080 {
+			import upstream_https
+		}
+	}
+
+	handle {
+		encode gzip
+		reverse_proxy web:8080 {
+			import upstream_https
+		}
+	}
 }
