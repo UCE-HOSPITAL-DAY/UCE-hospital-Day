@@ -11,17 +11,17 @@ import ProfessionalPage from './pages/ProfessionalPage'
 export default function App() {
   return (
     <AppProviders>
-      <AppLayout>
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/auth/callback" element={<AuthCallbackPage />} />
-          <Route element={<ProtectedRoute />}>
-          <Route path="/patient" element={<PatientPage />} />
-          <Route path="/professional" element={<ProfessionalPage />} />
-          <Route path="/admin" element={<AdminPage />} />
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/auth/callback" element={<AuthCallbackPage />} />
+        <Route element={<ProtectedRoute />}>
+          <Route element={<AppLayout />}>
+            <Route path="/patient" element={<PatientPage />} />
+            <Route path="/professional" element={<ProfessionalPage />} />
+            <Route path="/admin" element={<AdminPage />} />
           </Route>
-        </Routes>
-      </AppLayout>
+        </Route>
+      </Routes>
     </AppProviders>
   )
 }
