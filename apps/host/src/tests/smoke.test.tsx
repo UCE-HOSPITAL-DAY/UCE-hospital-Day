@@ -10,10 +10,10 @@ vi.mock('../api/client', () => ({
 }))
 
 describe('host app smoke test', () => {
-  it('renders the first page with its title', () => {
+  it('renders the public landing page with its headline', () => {
     render(<App />)
     expect(
-      screen.getAllByRole('heading', { name: 'Hospital del Día UCE' }).length,
-    ).toBeGreaterThan(0)
+      screen.getByRole('heading', { level: 1, name: 'Tu cita médica, en menos de 2 minutos.' }),
+    ).toBeTruthy()
   })
 })
