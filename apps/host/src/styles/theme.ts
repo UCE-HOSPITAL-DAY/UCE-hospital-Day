@@ -20,7 +20,7 @@ export const theme = createTheme({
     fontFamily: typography.fontFamily,
     h1: { fontSize: typography.fontSize.pageTitle, fontWeight: 600, lineHeight: 1.2 },
     h2: { fontSize: typography.fontSize.sectionTitle, fontWeight: 600, lineHeight: 1.3 },
-    h3: { fontSize: 18, fontWeight: 600, lineHeight: 1.3 },
+    h3: { fontSize: typography.fontSize.cardTitle, fontWeight: 600, lineHeight: 1.3 },
     body1: { fontSize: typography.fontSize.body },
     body2: { fontSize: typography.fontSize.bodySmall },
     button: { textTransform: 'none', fontWeight: 600 },
@@ -40,7 +40,11 @@ export const theme = createTheme({
     MuiButton: {
       defaultProps: { disableElevation: true },
       styleOverrides: {
-        root: { minHeight: 44, paddingInline: SPACING_UNIT * 2.5 },
+        root: {
+          minHeight: 44,
+          paddingInline: SPACING_UNIT * 2.5,
+          '&.Mui-focusVisible': { boxShadow: `0 0 0 2px ${focusRing.inner}` },
+        },
       },
     },
     MuiIconButton: { styleOverrides: { root: { minWidth: 44, minHeight: 44 } } },
