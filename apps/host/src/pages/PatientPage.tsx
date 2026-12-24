@@ -1,15 +1,44 @@
 import { useState } from 'react'
-import { Stack, Typography } from '@mui/material'
+import type { ReactNode } from 'react'
+import { Box, Paper, Stack, Typography } from '@mui/material'
 import type { AvailabilitySlot } from '@uce/shared'
 import AvailabilitySlotSelect from '../components/AvailabilitySlotSelect'
+import BookingStepper from '../components/booking/BookingStepper'
+import BookingSummary from '../components/booking/BookingSummary'
 import CareUnitProfessionalSelector from '../components/catalog/CareUnitProfessionalSelector'
 import type { CatalogSelection } from '../components/catalog/CareUnitProfessionalSelector'
 import { useProfessionalAvailability } from '../hooks/useProfessionalAvailability'
+
+/** Hides the text on screen but keeps it available to screen readers. */
+const visuallyHidden = {
+  position: 'absolute',
+  width: '1px',
+  height: '1px',
+  overflow: 'hidden',
+  clipPath: 'inset(50%)',
+  whiteSpace: 'nowrap',
+} as const
 
 function describeSelection({ careUnit, professional }: CatalogSelection): string {
   if (!careUnit) return 'Aún no has elegido una unidad.'
   if (!professional) return `Unidad: ${careUnit.name}. Aún no has elegido un profesional.`
   return `Unidad: ${careUnit.name}. Profesional: ${professional.displayName}.`
+}
+
+function currentStep({ professional }: CatalogSelection, slot: AvailabilitySlot | null): number {
+  if (!professional) return 0
+  return slot ? 2 : 1
+}
+
+function BookingSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Paper component="section" variant="outlined" aria-label={title} sx={{ p: { xs: 2, sm: 3 } }}>
+      <Typography variant="h2" sx={{ mb: 2 }}>
+        {title}
+      </Typography>
+      {children}
+    </Paper>
+  )
 }
 
 export default function PatientPage() {
@@ -27,14 +56,35 @@ export default function PatientPage() {
   }
 
   return (
-    <Stack spacing={3} sx={{ maxWidth: 480 }}>
-      <Typography variant="h4" component="h1">
-        Paciente
+    <Stack spacing={3} sx={{ maxWidth: 1120, position: 'relative' }}>
+      <Typography variant="h1">Agendar cita</Typography>
+      <BookingStepper activeStep={currentStep(selection, slot)} />
+      <Box
+        sx={{
+          display: 'grid',
+          gap: 3,
+          alignItems: 'start',
+          gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 1fr) 340px' },
+        }}
+      >
+        <Stack spacing={3}>
+          <BookingSection title="Elige la unidad y el profesional">
+            <CareUnitProfessionalSelector value={selection} onChange={changeSelection} />
+          </BookingSection>
+          <BookingSection title="Elige el día y la hora">
+            <AvailabilitySlotSelect state={availability} value={slot} onChange={setSlot} />
+          </BookingSection>
+        </Stack>
+        <BookingSummary
+          careUnit={selection.careUnit}
+          professional={selection.professional}
+          slot={slot}
+          timeZone={availability.status === 'success' ? availability.availability.timeZone : null}
+        />
+      </Box>
+      <Typography aria-live="polite" sx={visuallyHidden}>
+        {describeSelection(selection)}
       </Typography>
-      <Typography>Elige la unidad de atención y el profesional.</Typography>
-      <CareUnitProfessionalSelector value={selection} onChange={changeSelection} />
-      <AvailabilitySlotSelect state={availability} value={slot} onChange={setSlot} />
-      <Typography aria-live="polite">{describeSelection(selection)}</Typography>
     </Stack>
   )
 }

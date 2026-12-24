@@ -3,6 +3,12 @@ import { appointmentStatusColors, colors, shape, typography, SPACING_UNIT } from
 
 export const focusRing = { outer: colors.actionBlue, inner: colors.surface } as const
 
+export const focusRingStyles = {
+  outline: `3px solid ${focusRing.outer}`,
+  outlineOffset: 2,
+  boxShadow: `0 0 0 2px ${focusRing.inner}`,
+} as const
+
 export const theme = createTheme({
   palette: {
     primary: { main: colors.primaryBlue, light: colors.lightBlue, dark: colors.darkBlue, contrastText: colors.surface },
@@ -30,11 +36,7 @@ export const theme = createTheme({
   components: {
     MuiCssBaseline: {
       styleOverrides: {
-        'a:focus-visible, button:focus-visible, [role="button"]:focus-visible': {
-          outline: `3px solid ${focusRing.outer}`,
-          outlineOffset: 2,
-          boxShadow: `0 0 0 2px ${focusRing.inner}`,
-        },
+        'a:focus-visible, button:focus-visible, [role="button"]:focus-visible': focusRingStyles,
       },
     },
     MuiButton: {

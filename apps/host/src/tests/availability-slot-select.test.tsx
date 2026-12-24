@@ -102,26 +102,25 @@ describe('availability slot selector', () => {
 })
 
 describe('availability on the patient page', () => {
-  async function chooseUnitAndProfessional(professionalId: string) {
+  async function chooseUnitAndProfessional(professionalName: string) {
     render(<PatientPage />)
     fireEvent.change(await screen.findByLabelText('Unidad de atención'), {
       target: { value: 'unit-1' },
     })
-    await screen.findByRole('option', { name: 'Dra. Ana Pérez' })
-    fireEvent.change(screen.getByLabelText('Profesional'), { target: { value: professionalId } })
+    fireEvent.click(await screen.findByRole('option', { name: professionalName }))
   }
 
   it('clears the chosen slot when another professional is chosen', async () => {
     apiClient.getCareUnits.mockResolvedValue([cardiology])
     apiClient.getProfessionals.mockResolvedValue([drPerez, drLopez])
     apiClient.getProfessionalAvailability.mockResolvedValue(availability([opening]))
-    await chooseUnitAndProfessional('pro-1')
+    await chooseUnitAndProfessional('Dra. Ana Pérez')
 
     fireEvent.click(await screen.findByLabelText('07:30'))
     expect((screen.getByLabelText('07:30') as HTMLInputElement).checked).toBe(true)
     expect(apiClient.getProfessionalAvailability).toHaveBeenCalledWith('pro-1')
 
-    fireEvent.change(screen.getByLabelText('Profesional'), { target: { value: 'pro-2' } })
+    fireEvent.click(screen.getByRole('option', { name: 'Dr. Luis López' }))
 
     expect(((await screen.findByLabelText('07:30')) as HTMLInputElement).checked).toBe(false)
     expect(apiClient.getProfessionalAvailability).toHaveBeenCalledWith('pro-2')
@@ -131,7 +130,7 @@ describe('availability on the patient page', () => {
     apiClient.getCareUnits.mockResolvedValue([cardiology])
     apiClient.getProfessionals.mockResolvedValue([drPerez])
     apiClient.getProfessionalAvailability.mockRejectedValue(new ApiRequestError(404, 'Not found'))
-    await chooseUnitAndProfessional('pro-1')
+    await chooseUnitAndProfessional('Dra. Ana Pérez')
 
     expect(
       await screen.findByText('Horarios: El profesional ya no está disponible.'),

@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiRequestError, NetworkError, RequestTimeoutError } from '@uce/shared'
 import type { CareUnit, Professional } from '@uce/shared'
@@ -56,12 +56,12 @@ function chooseUnit(id: string) {
   fireEvent.change(screen.getByLabelText('Unidad de atención'), { target: { value: id } })
 }
 
-function chooseProfessional(id: string) {
-  fireEvent.change(screen.getByLabelText('Profesional'), { target: { value: id } })
+function chooseProfessional(name: string) {
+  fireEvent.click(screen.getByRole('option', { name }))
 }
 
-function selectedValue(label: string) {
-  return (screen.getByLabelText(label) as HTMLSelectElement).value
+function selectedProfessionals() {
+  return within(screen.getByLabelText('Profesional')).queryAllByRole('option', { selected: true })
 }
 
 describe('care unit and professional selectors', () => {
@@ -86,7 +86,7 @@ describe('care unit and professional selectors', () => {
     expect(screen.getByRole('option', { name: 'Dr. Luis López' })).toBeTruthy()
     expect(apiClient.getProfessionals).toHaveBeenCalledWith('unit-1')
 
-    chooseProfessional('pro-2')
+    chooseProfessional('Dr. Luis López')
     expect(screen.getByText('Unidad: Cardiología. Profesional: Dr. Luis López.')).toBeTruthy()
   })
 
@@ -97,13 +97,13 @@ describe('care unit and professional selectors', () => {
     await renderPage()
     chooseUnit('unit-1')
     await screen.findByRole('option', { name: 'Dra. Ana Pérez' })
-    chooseProfessional('pro-1')
+    chooseProfessional('Dra. Ana Pérez')
 
     chooseUnit('unit-2')
 
     expect(await screen.findByRole('option', { name: 'Dra. Eva Mora' })).toBeTruthy()
     expect(screen.queryByRole('option', { name: 'Dra. Ana Pérez' })).toBeNull()
-    expect(selectedValue('Profesional')).toBe('')
+    expect(selectedProfessionals()).toHaveLength(0)
     expect(
       screen.getByText('Unidad: Dermatología. Aún no has elegido un profesional.'),
     ).toBeTruthy()
@@ -116,7 +116,7 @@ describe('care unit and professional selectors', () => {
     chooseUnit('unit-2')
 
     expect(await screen.findByRole('option', { name: 'Dra. Eva Mora' })).toBeTruthy()
-    expect(selectedValue('Profesional')).toBe('')
+    expect(selectedProfessionals()).toHaveLength(0)
     expect(
       screen.getByText('Unidad: Dermatología. Aún no has elegido un profesional.'),
     ).toBeTruthy()
