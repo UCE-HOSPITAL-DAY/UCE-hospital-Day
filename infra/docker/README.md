@@ -53,6 +53,24 @@ The realm is imported without users. Open the host, choose **Register** on the s
 
 Existing Keycloak instances do not reimport the realm: to let the mobile app (Capacitor, origin `https://localhost`) exchange its code for a token, add `https://localhost` to **Web origins** of the `hospital-mobile` client in the admin console.
 
+## Demo users
+
+`infra/keycloak/seed-demo-users.mjs` creates one synthetic user per role in the running Keycloak (it needs Node 20.6 or later):
+
+| Role | User |
+|------|------|
+| PATIENT | `sofia.student@uce-demo.test` |
+| PROFESSIONAL | `andrea.salazar@uce-demo.test` |
+| ADMIN | `admin.demo@uce-demo.test` |
+
+Set `DEMO_USER_PASSWORD` in `infra/docker/.env` (the password is never stored in the repository), then run from the repository root:
+
+```bash
+node --env-file=infra/docker/.env infra/keycloak/seed-demo-users.mjs
+```
+
+The script can be run again: it updates the users and resets their password. The professional and the administrator do not keep the default PATIENT role, so each user sees only its own access. For another Keycloak, set `KEYCLOAK_URL` (for example `<PUBLIC_URL>/keycloak`) together with `KEYCLOAK_ADMIN` and `KEYCLOAK_ADMIN_PASSWORD`.
+
 ### Mailpit (Development Only)
 Mailpit is included as a local SMTP server for development. 
 - Web interface to view emails: http://localhost:8025
