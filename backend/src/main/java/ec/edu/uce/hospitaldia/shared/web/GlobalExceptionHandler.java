@@ -5,6 +5,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -20,6 +21,9 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 public class GlobalExceptionHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    // OAuth 2.0 challenge for a valid token that lacks the required role.
+    private static final String INSUFFICIENT_SCOPE = "Bearer error=\"insufficient_scope\"";
 
     private final Clock clock;
 
@@ -41,12 +45,21 @@ public class GlobalExceptionHandler {
                 "The parameter '" + exception.getName() + "' has an invalid value.", request);
     }
 
+    @ExceptionHandler(AccessDeniedException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    ResponseEntity<ApiErrorResponse> handleForbidden(HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .header(HttpHeaders.WWW_AUTHENTICATE, INSUFFICIENT_SCOPE)
+                .body(body(HttpStatus.FORBIDDEN, "FORBIDDEN",
+                        "You do not have permission to access this resource.", request));
+    }
+
     @ExceptionHandler(Exception.class)
     // Documents the 500 response; at runtime the ResponseEntity status wins (e.g. 404 for an unknown route).
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     ResponseEntity<ApiErrorResponse> handleOther(Exception exception, HttpServletRequest request) throws Exception {
-        if (exception instanceof AccessDeniedException || exception instanceof AuthenticationException) {
-            throw exception; // 401/403 stay with Spring Security
+        if (exception instanceof AuthenticationException) {
+            throw exception; // 401 stays with Spring Security
         }
         if (exception instanceof ErrorResponse errorResponse) {
             HttpStatus status = HttpStatus.valueOf(errorResponse.getStatusCode().value());
@@ -58,8 +71,10 @@ public class GlobalExceptionHandler {
 
     private ResponseEntity<ApiErrorResponse> build(
             HttpStatus status, String code, String message, HttpServletRequest request) {
-        ApiErrorResponse body = new ApiErrorResponse(
-                status.value(), code, message, clock.instant().toString(), request.getRequestURI());
-        return ResponseEntity.status(status).body(body);
+        return ResponseEntity.status(status).body(body(status, code, message, request));
+    }
+
+    private ApiErrorResponse body(HttpStatus status, String code, String message, HttpServletRequest request) {
+        return new ApiErrorResponse(status.value(), code, message, clock.instant().toString(), request.getRequestURI());
     }
 }
