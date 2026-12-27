@@ -73,6 +73,7 @@ Expected: Dr. Bruno Paredes offers no slots on Tuesday and Thursday, and Dra. Ca
 | Sofía Estudiante | `sofia.student@uce-demo.test` | PATIENT | Active student | Verified active student |
 | Mateo Empleado | `mateo.employee@uce-demo.test` | PATIENT | Not listed | Employee without exemption |
 | Lucía Mixta | `lucia.student.employee@uce-demo.test` | PATIENT | Active student | Student who is also an employee |
+| Andrea Salazar | `andrea.salazar@uce-demo.test` | PROFESSIONAL | Not applicable | Professional account; not linked yet to the record of Dra. Andrea Salazar (section 3) |
 | Admin Demo | `admin.demo@uce-demo.test` | ADMIN | Not applicable | Runs the protected reset |
 
 
