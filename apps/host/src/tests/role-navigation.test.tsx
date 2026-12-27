@@ -1,0 +1,95 @@
+import { cleanup, render, screen, within } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ThemeProvider } from '@mui/material'
+import type { UserRole } from '@uce/shared'
+import AppLayout from '../components/AppLayout'
+import { homePathFor, menuFor } from '../config/navigation'
+import AuthCallbackPage from '../pages/AuthCallbackPage'
+import { theme } from '../styles/theme'
+
+const session = vi.hoisted(() => ({ current: {} as Record<string, unknown> }))
+
+vi.mock('../hooks/useSession', () => ({ useSession: () => session.current }))
+
+function signedInWith(roles: UserRole[]) {
+  session.current = {
+    status: 'authenticated',
+    user: { id: '1', email: 'ana@ejemplo.test', fullName: 'Ana Pérez', roles },
+    signIn: vi.fn(),
+    signOut: vi.fn(),
+  }
+}
+
+beforeEach(() => {
+  // Wide screen, so the side menu is always visible.
+  window.matchMedia = ((query: string) => ({
+    matches: query.includes('min-width'),
+    media: query,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  })) as unknown as typeof window.matchMedia
+})
+
+afterEach(cleanup)
+
+describe('menu and home by role', () => {
+  it('gives each role only its own entry and home', () => {
+    expect(menuFor(['PATIENT']).map((item) => item.to)).toEqual(['/patient'])
+    expect(menuFor(['PROFESSIONAL']).map((item) => item.to)).toEqual(['/professional'])
+    expect(menuFor(['ADMIN']).map((item) => item.to)).toEqual(['/admin'])
+    expect(homePathFor(['PROFESSIONAL'])).toBe('/professional')
+  })
+
+  it('keeps the menu order for a user with several roles and lands on the first one', () => {
+    expect(menuFor(['ADMIN', 'PATIENT']).map((item) => item.to)).toEqual(['/patient', '/admin'])
+    expect(homePathFor(['ADMIN', 'PATIENT'])).toBe('/patient')
+  })
+
+  it('sends a user without a known role back to the public page', () => {
+    expect(menuFor([])).toEqual([])
+    expect(homePathFor([])).toBe('/')
+  })
+})
+
+describe('signed-in menu', () => {
+  it('shows a patient only the patient entry', () => {
+    signedInWith(['PATIENT'])
+    render(
+      <ThemeProvider theme={theme}>
+        <MemoryRouter initialEntries={['/patient']}>
+          <Routes>
+            <Route element={<AppLayout />}>
+              <Route path="/patient" element={<p>Contenido</p>} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </ThemeProvider>,
+    )
+
+    const links = within(screen.getByRole('navigation', { name: 'Principal' })).getAllByRole('link')
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/patient'])
+  })
+})
+
+describe('after sign-in', () => {
+  it.each([
+    ['PATIENT', 'Inicio paciente'],
+    ['PROFESSIONAL', 'Inicio profesional'],
+    ['ADMIN', 'Inicio administración'],
+  ] as const)('lands a %s on its own home', (role, home) => {
+    signedInWith([role])
+    render(
+      <MemoryRouter initialEntries={['/auth/callback']}>
+        <Routes>
+          <Route path="/auth/callback" element={<AuthCallbackPage />} />
+          <Route path="/patient" element={<p>Inicio paciente</p>} />
+          <Route path="/professional" element={<p>Inicio profesional</p>} />
+          <Route path="/admin" element={<p>Inicio administración</p>} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByText(home)).toBeTruthy()
+  })
+})
