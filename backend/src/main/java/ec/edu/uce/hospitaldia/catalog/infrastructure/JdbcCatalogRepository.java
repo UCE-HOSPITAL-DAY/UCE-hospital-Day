@@ -6,9 +6,11 @@ import ec.edu.uce.hospitaldia.catalog.domain.Professional;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -35,6 +37,9 @@ class JdbcCatalogRepository implements CatalogRepository {
     private static final String FIND_WEEKLY_SCHEDULE = "SELECT day_of_week, start_time, end_time"
             + " FROM catalog.working_schedules WHERE professional_id = :professionalId AND active"
             + " ORDER BY day_of_week, start_time";
+
+    private static final String FIND_CLOSED_DATES =
+            "SELECT closed_date FROM catalog.closed_days WHERE closed_date BETWEEN :from AND :to";
     private final JdbcClient jdbcClient;
 
     JdbcCatalogRepository(JdbcClient jdbcClient) {
@@ -81,6 +86,16 @@ class JdbcCatalogRepository implements CatalogRepository {
                         rs.getObject("end_time", LocalTime.class)))
                 .list();
     }
+
+    @Override
+    public Set<LocalDate> findClosedDates(LocalDate from, LocalDate to) {
+        return jdbcClient.sql(FIND_CLOSED_DATES)
+                .param("from", from)
+                .param("to", to)
+                .query((rs, rowNum) -> rs.getObject("closed_date", LocalDate.class))
+                .set();
+    }
+
     private static CareUnit mapCareUnit(ResultSet rs, int rowNum) throws SQLException {
         return new CareUnit(
                 rs.getObject("id", UUID.class),

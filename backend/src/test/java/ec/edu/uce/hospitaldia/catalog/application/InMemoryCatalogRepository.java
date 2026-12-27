@@ -2,11 +2,13 @@ package ec.edu.uce.hospitaldia.catalog.application;
 
 import ec.edu.uce.hospitaldia.catalog.domain.CareUnit;
 import ec.edu.uce.hospitaldia.catalog.domain.Professional;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /** In-memory fake of {@link CatalogRepository} for the application tests. */
@@ -55,5 +57,10 @@ class InMemoryCatalogRepository implements CatalogRepository {
     @Override
     public List<WeeklyScheduleEntry> findWeeklySchedule(UUID professionalId) {
         return List.copyOf(schedules.getOrDefault(professionalId, List.of()));
+    }
+
+    @Override
+    public Set<LocalDate> findClosedDates(LocalDate from, LocalDate to) {
+        return Set.of(); // the application tests have no closed days
     }
 }

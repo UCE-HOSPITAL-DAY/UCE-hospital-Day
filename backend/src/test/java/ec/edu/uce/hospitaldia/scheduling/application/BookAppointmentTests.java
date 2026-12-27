@@ -45,6 +45,7 @@ class BookAppointmentTests {
 
     private final BillingResolver billingResolver = mock(BillingResolver.class);
     private final PatientQuotaLock quotaLock = mock(PatientQuotaLock.class);
+    private final ClosedDayLock closedDayLock = mock(ClosedDayLock.class);
     private final ProfessionalAssignmentQuery assignments = mock(ProfessionalAssignmentQuery.class);
     private final ListAvailableSlots availableSlots = mock(ListAvailableSlots.class);
     private final PaidHoldExpiration paidHoldExpiration = mock(PaidHoldExpiration.class);
@@ -52,8 +53,8 @@ class BookAppointmentTests {
     private final TransactionOperations transaction = spy(TransactionOperations.withoutTransaction());
 
     private final BookAppointment bookAppointment = new BookAppointment(
-            billingResolver, quotaLock, assignments, availableSlots, paidHoldExpiration, persistence, transaction,
-            Clock.fixed(NOW, ZoneOffset.UTC));
+            billingResolver, quotaLock, closedDayLock, assignments, availableSlots, paidHoldExpiration, persistence,
+            transaction, Clock.fixed(NOW, ZoneOffset.UTC));
 
     @BeforeEach
     void aSlotThatCanBeBooked() {
@@ -96,10 +97,12 @@ class BookAppointmentTests {
     void billingIsResolvedBeforeTheTransactionAndTheLockBeforeTheAvailability() {
         bookAppointment.book(commandAt(START));
 
-        InOrder order = inOrder(billingResolver, transaction, quotaLock, availableSlots, persistence);
+        InOrder order = inOrder(
+                billingResolver, transaction, quotaLock, closedDayLock, availableSlots, persistence);
         order.verify(billingResolver).resolve(UNIT, EMAIL);
         order.verify(transaction).execute(any());
         order.verify(quotaLock).lockAndRead(PATIENT, UNIT, LOCAL_DAY, null);
+        order.verify(closedDayLock).lockForBooking(LOCAL_DAY);
         order.verify(availableSlots).forProfessional(PROFESSIONAL);
         order.verify(persistence).save(any());
     }

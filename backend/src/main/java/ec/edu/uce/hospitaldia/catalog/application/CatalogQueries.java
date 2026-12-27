@@ -3,8 +3,10 @@ package ec.edu.uce.hospitaldia.catalog.application;
 import ec.edu.uce.hospitaldia.catalog.domain.CareUnit;
 import ec.edu.uce.hospitaldia.catalog.domain.Professional;
 import ec.edu.uce.hospitaldia.shared.error.ResourceNotFoundException;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -63,5 +65,16 @@ public class CatalogQueries {
             return List.of();
         }
         return catalogRepository.findWeeklySchedule(professionalId);
+    }
+
+    /**
+     * Returns the institutional closed America/Guayaquil dates between {@code from} and {@code to},
+     * both included (BR-14).
+     */
+    @Transactional(readOnly = true)
+    public Set<LocalDate> closedDatesBetween(LocalDate from, LocalDate to) {
+        Objects.requireNonNull(from, "from must not be null");
+        Objects.requireNonNull(to, "to must not be null");
+        return catalogRepository.findClosedDates(from, to);
     }
 }
