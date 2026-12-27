@@ -19,9 +19,15 @@ export default function App() {
         <Route path="/auth/callback" element={<AuthCallbackPage />} />
         <Route element={<ProtectedRoute />}>
           <Route element={<AppLayout />}>
-            <Route path="/patient" element={<PatientPage />} />
-            <Route path="/professional" element={<ProfessionalPage />} />
-            <Route path="/admin" element={<AdminPage />} />
+            <Route element={<ProtectedRoute role="PATIENT" />}>
+              <Route path="/patient" element={<PatientPage />} />
+            </Route>
+            <Route element={<ProtectedRoute role="PROFESSIONAL" />}>
+              <Route path="/professional" element={<ProfessionalPage />} />
+            </Route>
+            <Route element={<ProtectedRoute role="ADMIN" />}>
+              <Route path="/admin" element={<AdminPage />} />
+            </Route>
           </Route>
         </Route>
       </Routes>
