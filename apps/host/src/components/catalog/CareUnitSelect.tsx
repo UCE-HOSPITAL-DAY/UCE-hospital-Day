@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Alert, CircularProgress, Stack, TextField, Typography } from '@mui/material'
+import { TextField } from '@mui/material'
 import type { CareUnit } from '@uce/shared'
 import { apiClient } from '../../api/client'
+import { EmptyState, ErrorState, LoadingState } from '../ui/RequestStates'
 import { describeCatalogError } from './catalog-errors'
 
 type UnitsState =
@@ -18,6 +19,8 @@ export interface CareUnitSelectProps {
 /** Lists the active healthcare units returned by the API and reports the chosen one. */
 export default function CareUnitSelect({ value, onChange }: CareUnitSelectProps) {
   const [state, setState] = useState<UnitsState>({ kind: 'loading' })
+  // Changing the attempt number runs the request again (retry after an error).
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let active = true
@@ -32,21 +35,21 @@ export default function CareUnitSelect({ value, onChange }: CareUnitSelectProps)
     return () => {
       active = false
     }
-  }, [])
+  }, [attempt])
+
+  function retry() {
+    setState({ kind: 'loading' })
+    setAttempt((current) => current + 1)
+  }
 
   if (state.kind === 'loading') {
-    return (
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-        <CircularProgress size={20} />
-        <Typography>Cargando unidades…</Typography>
-      </Stack>
-    )
+    return <LoadingState label="Cargando unidades…" />
   }
   if (state.kind === 'error') {
-    return <Alert severity="error">Unidades: {state.message}</Alert>
+    return <ErrorState message={`Unidades: ${state.message}`} onRetry={retry} />
   }
   if (state.units.length === 0) {
-    return <Alert severity="info">No hay unidades disponibles.</Alert>
+    return <EmptyState message="No hay unidades disponibles." />
   }
 
   const { units } = state

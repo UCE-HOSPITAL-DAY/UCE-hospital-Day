@@ -38,13 +38,27 @@ afterEach(() => {
 
 describe('availability slot selector', () => {
   it('asks for a professional before showing slots', () => {
-    render(<AvailabilitySlotSelect state={{ status: 'idle' }} value={null} onChange={vi.fn()} />)
+    render(
+      <AvailabilitySlotSelect
+        state={{ status: 'idle' }}
+        value={null}
+        onChange={vi.fn()}
+        onRetry={vi.fn()}
+      />,
+    )
 
     expect(screen.getByText('Elige primero un profesional para ver sus horarios.')).toBeTruthy()
   })
 
   it('shows the loading state', () => {
-    render(<AvailabilitySlotSelect state={{ status: 'loading' }} value={null} onChange={vi.fn()} />)
+    render(
+      <AvailabilitySlotSelect
+        state={{ status: 'loading' }}
+        value={null}
+        onChange={vi.fn()}
+        onRetry={vi.fn()}
+      />,
+    )
 
     expect(screen.getByText('Cargando horarios…')).toBeTruthy()
   })
@@ -55,6 +69,7 @@ describe('availability slot selector', () => {
         state={{ status: 'error', message: 'No se pudo conectar con el backend.' }}
         value={null}
         onChange={vi.fn()}
+        onRetry={vi.fn()}
       />,
     )
 
@@ -67,6 +82,7 @@ describe('availability slot selector', () => {
         state={{ status: 'success', availability: availability([]) }}
         value={null}
         onChange={vi.fn()}
+        onRetry={vi.fn()}
       />,
     )
 
@@ -82,6 +98,7 @@ describe('availability slot selector', () => {
         state={{ status: 'success', availability: availability([opening, lastOfDay, nextDay]) }}
         value={null}
         onChange={onChange}
+        onRetry={vi.fn()}
       />,
     )
 
@@ -135,5 +152,19 @@ describe('availability on the patient page', () => {
     expect(
       await screen.findByText('Horarios: El profesional ya no está disponible.'),
     ).toBeTruthy()
+  })
+
+  it('loads the slots again when the patient retries after an error', async () => {
+    apiClient.getCareUnits.mockResolvedValue([cardiology])
+    apiClient.getProfessionals.mockResolvedValue([drPerez])
+    apiClient.getProfessionalAvailability
+      .mockRejectedValueOnce(new ApiRequestError(503, 'Unavailable'))
+      .mockResolvedValueOnce(availability([opening]))
+    await chooseUnitAndProfessional('Dra. Ana Pérez')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Reintentar' }))
+
+    expect(await screen.findByLabelText('07:30')).toBeTruthy()
+    expect(apiClient.getProfessionalAvailability).toHaveBeenCalledTimes(2)
   })
 })

@@ -17,11 +17,18 @@ function describeAvailabilityError(error: unknown): string {
   return describeCatalogError(error)
 }
 
-/** Free slots of a professional; a reply for a previously chosen professional is never returned. */
-export function useProfessionalAvailability(professionalId: string | null): AvailabilityState {
+/**
+ * Free slots of a professional and a function that requests them again after an error. A reply
+ * for a previously chosen professional is never returned.
+ */
+export function useProfessionalAvailability(
+  professionalId: string | null,
+): [AvailabilityState, () => void] {
   const [loaded, setLoaded] = useState<{ professionalId: string; state: AvailabilityState } | null>(
     null,
   )
+  // Changing the attempt number runs the request again (retry after an error).
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     if (!professionalId) return
@@ -42,8 +49,13 @@ export function useProfessionalAvailability(professionalId: string | null): Avai
     return () => {
       active = false
     }
-  }, [professionalId])
+  }, [professionalId, attempt])
 
-  if (!professionalId) return { status: 'idle' }
-  return loaded?.professionalId === professionalId ? loaded.state : { status: 'loading' }
+  function retry() {
+    setLoaded(null)
+    setAttempt((current) => current + 1)
+  }
+
+  if (!professionalId) return [{ status: 'idle' }, retry]
+  return [loaded?.professionalId === professionalId ? loaded.state : { status: 'loading' }, retry]
 }
