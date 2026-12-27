@@ -7,11 +7,14 @@ export interface RoleNavItem extends NavItem {
   role: UserRole
 }
 
-/** Menu of the signed-in area. Each entry belongs to one role (DP-327). */
+/**
+ * Menu of the signed-in area. Each entry belongs to one role (DP-327), with the labels of the
+ * approved design (DP-324). The other entries of that design are added with their screens.
+ */
 export const mainMenu: RoleNavItem[] = [
-  { to: '/patient', label: 'Paciente', icon: EventIcon, role: 'PATIENT' },
-  { to: '/professional', label: 'Profesional', icon: AgendaIcon, role: 'PROFESSIONAL' },
-  { to: '/admin', label: 'Administración', icon: DashboardIcon, role: 'ADMIN' },
+  { to: '/patient', label: 'Agendar cita', icon: EventIcon, role: 'PATIENT' },
+  { to: '/professional', label: 'Agenda diaria', icon: AgendaIcon, role: 'PROFESSIONAL' },
+  { to: '/admin', label: 'Resumen', icon: DashboardIcon, role: 'ADMIN' },
 ]
 
 /** Menu entries that a user with these roles can see, in menu order. */
