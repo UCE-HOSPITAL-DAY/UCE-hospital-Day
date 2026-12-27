@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Alert, CircularProgress, Stack, TextField, Typography } from '@mui/material'
+import { TextField } from '@mui/material'
 import type { Professional } from '@uce/shared'
 import { apiClient } from '../../api/client'
+import { EmptyState, ErrorState, LoadingState } from '../ui/RequestStates'
 import ProfessionalCardList from './ProfessionalCardList'
 import { describeCatalogError } from './catalog-errors'
 
@@ -26,6 +27,8 @@ export default function ProfessionalSelect({ careUnitId, value, onChange }: Prof
   const [loaded, setLoaded] = useState<{ careUnitId: string; result: ProfessionalsResult } | null>(
     null,
   )
+  // Changing the attempt number runs the request again (retry after an error).
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     if (!careUnitId) return
@@ -43,7 +46,12 @@ export default function ProfessionalSelect({ careUnitId, value, onChange }: Prof
     return () => {
       active = false
     }
-  }, [careUnitId])
+  }, [careUnitId, attempt])
+
+  function retry() {
+    setLoaded(null)
+    setAttempt((current) => current + 1)
+  }
 
   if (!careUnitId) {
     return (
@@ -64,18 +72,13 @@ export default function ProfessionalSelect({ careUnitId, value, onChange }: Prof
 
   const result = loaded?.careUnitId === careUnitId ? loaded.result : null
   if (!result) {
-    return (
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-        <CircularProgress size={20} />
-        <Typography>Cargando profesionales…</Typography>
-      </Stack>
-    )
+    return <LoadingState label="Cargando profesionales…" />
   }
   if (result.kind === 'error') {
-    return <Alert severity="error">Profesionales: {result.message}</Alert>
+    return <ErrorState message={`Profesionales: ${result.message}`} onRetry={retry} />
   }
   if (result.professionals.length === 0) {
-    return <Alert severity="info">Esta unidad no tiene profesionales disponibles.</Alert>
+    return <EmptyState message="Esta unidad no tiene profesionales disponibles." />
   }
 
   return (

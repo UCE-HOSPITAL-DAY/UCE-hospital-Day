@@ -204,4 +204,16 @@ describe('care unit and professional selectors', () => {
     ).toBeTruthy()
     expect(screen.queryByText('Cargando profesionales…')).toBeNull()
   })
+
+  it('loads the units again when the patient retries after an error', async () => {
+    apiClient.getCareUnits
+      .mockRejectedValueOnce(new NetworkError())
+      .mockResolvedValueOnce([cardiology])
+    render(<PatientPage />)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Reintentar' }))
+
+    expect(await screen.findByLabelText('Unidad de atención')).toBeTruthy()
+    expect(apiClient.getCareUnits).toHaveBeenCalledTimes(2)
+  })
 })
