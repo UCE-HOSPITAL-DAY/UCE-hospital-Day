@@ -69,7 +69,7 @@ Set `DEMO_USER_PASSWORD` in `infra/docker/.env` (the password is never stored in
 node --env-file=infra/docker/.env infra/keycloak/seed-demo-users.mjs
 ```
 
-The script can be run again: it updates the users and resets their password. The professional and the administrator do not keep the default PATIENT role, so each user sees only its own access. For another Keycloak, set `KEYCLOAK_URL` (for example `<PUBLIC_URL>/keycloak`) together with `KEYCLOAK_ADMIN` and `KEYCLOAK_ADMIN_PASSWORD`.
+The script can be run again: it updates the users, resets their password and removes any other demo role from them. The professional and the administrator do not keep the default PATIENT role, so each user sees only its own access. For another Keycloak, set `KEYCLOAK_URL` (for example `<PUBLIC_URL>/keycloak`) together with `KEYCLOAK_ADMIN` and `KEYCLOAK_ADMIN_PASSWORD`.
 
 ### Mailpit (Development Only)
 Mailpit is included as a local SMTP server for development. 
