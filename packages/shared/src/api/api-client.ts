@@ -1,4 +1,11 @@
-import type { CareUnit, Professional, ProfessionalAvailability, UserProfile } from '../models'
+import type {
+  BookAppointmentRequest,
+  BookedAppointment,
+  CareUnit,
+  Professional,
+  ProfessionalAvailability,
+  UserProfile,
+} from '../models'
 import { createHttpClient } from './http-client'
 import type { ApiClientOptions } from './http-client'
 
@@ -38,6 +45,11 @@ export function createApiClient(options: ApiClientOptions) {
       const response = await http.get<ProfessionalAvailability>(
         `/api/v1/professionals/${encodeURIComponent(professionalId)}/availability`,
       )
+      return response.data
+    },
+    /** POST /api/v1/appointments (PATIENT role): books a slot; the server decides the billing. */
+    async bookAppointment(request: BookAppointmentRequest): Promise<BookedAppointment> {
+      const response = await http.post<BookedAppointment>('/api/v1/appointments', request)
       return response.data
     },
   }

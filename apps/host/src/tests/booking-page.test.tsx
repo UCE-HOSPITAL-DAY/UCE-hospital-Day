@@ -1,6 +1,7 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { ThemeProvider } from '@mui/material'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiRequestError } from '@uce/shared'
 import type { AvailabilitySlot, CareUnit, Professional } from '@uce/shared'
 import BookingStepper from '../components/booking/BookingStepper'
 import BookingSummary from '../components/booking/BookingSummary'
@@ -12,6 +13,8 @@ const apiClient = vi.hoisted(() => ({
   getCareUnits: vi.fn(),
   getProfessionals: vi.fn(),
   getProfessionalAvailability: vi.fn(),
+  bookAppointment: vi.fn(),
+  getCurrentUser: vi.fn(),
 }))
 
 vi.mock('../api/client', () => ({ apiClient }))
@@ -130,10 +133,168 @@ describe('book appointment page', () => {
     expect(summary.getByText('Cardiología')).toBeTruthy()
     expect(summary.getByText('Dra. Ana Pérez')).toBeTruthy()
     expect(summary.getByText('miércoles, 16 de diciembre, de 07:30 a 07:45')).toBeTruthy()
-    expect(screen.queryByRole('button')).toBeNull()
+    const confirm = screen.getByRole('button', { name: 'Confirmar cita' }) as HTMLButtonElement
+    expect(confirm.disabled).toBe(false)
 
     fireEvent.click(screen.getByRole('option', { name: 'Dr. Luis López' }))
     expect(currentStep()?.textContent).toContain('Día y hora')
     expect(summary.getByText('Sin elegir')).toBeTruthy()
+  })
+})
+
+describe('book appointment submission', () => {
+  const booked = {
+    appointmentId: 'appointment-1',
+    professionalId: 'pro-1',
+    careUnitId: 'unit-1',
+    start: slot.start,
+    end: slot.end,
+  }
+
+  beforeEach(() => {
+    apiClient.getCareUnits.mockResolvedValue([cardiology])
+    apiClient.getProfessionals.mockResolvedValue([drPerez])
+    apiClient.getProfessionalAvailability.mockResolvedValue({
+      professionalId: 'pro-1',
+      timeZone: TIME_ZONE,
+      slots: [slot],
+    })
+  })
+
+  async function chooseSlot() {
+    render(
+      <ThemeProvider theme={theme}>
+        <PatientPage />
+      </ThemeProvider>,
+    )
+    fireEvent.change(await screen.findByLabelText('Unidad de atención'), {
+      target: { value: 'unit-1' },
+    })
+    fireEvent.click(await screen.findByRole('option', { name: 'Dra. Ana Pérez' }))
+    fireEvent.click(await screen.findByLabelText('07:30'))
+  }
+
+  function confirmButton() {
+    return screen.getByRole('button', { name: /Confirmar cita|Confirmando/ }) as HTMLButtonElement
+  }
+
+  it('keeps the confirm button disabled until a slot is chosen', async () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <PatientPage />
+      </ThemeProvider>,
+    )
+    expect(confirmButton().disabled).toBe(true)
+  })
+
+  it('sends only the ids and the slot start, and shows a free student booking as confirmed', async () => {
+    apiClient.bookAppointment.mockResolvedValue({
+      ...booked,
+      status: 'CONFIRMED',
+      billingMode: 'FREE_STUDENT',
+    })
+    await chooseSlot()
+
+    fireEvent.click(confirmButton())
+
+    expect(await screen.findByText('Cita confirmada')).toBeTruthy()
+    expect(apiClient.bookAppointment).toHaveBeenCalledWith({
+      professionalId: 'pro-1',
+      careUnitId: 'unit-1',
+      slotStart: slot.start,
+    })
+    expect(screen.getByText('Cardiología')).toBeTruthy()
+    expect(screen.getByText('miércoles, 16 de diciembre, 07:30 a 07:45')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Confirmar cita' })).toBeNull()
+  })
+
+  it('shows the amount and the hold of a booking that must be paid', async () => {
+    apiClient.bookAppointment.mockResolvedValue({
+      ...booked,
+      status: 'PENDING',
+      billingMode: 'SANDBOX_PAYMENT_REQUIRED',
+      amountMinor: 1500,
+      currency: 'USD',
+      holdExpiresAt: '2026-12-16T11:30:00Z',
+    })
+    await chooseSlot()
+
+    fireEvent.click(confirmButton())
+
+    expect(await screen.findByText('Reserva pendiente de pago')).toBeTruthy()
+    expect(screen.getByText(/Total a pagar: .*15,00/)).toBeTruthy()
+    expect(
+      screen.getByText('Tu horario queda apartado hasta miércoles, 16 de diciembre, 06:30.'),
+    ).toBeTruthy()
+  })
+
+  it('starts again from "Agendar otra cita"', async () => {
+    apiClient.bookAppointment.mockResolvedValue({
+      ...booked,
+      status: 'CONFIRMED',
+      billingMode: 'FREE_STUDENT',
+    })
+    await chooseSlot()
+    fireEvent.click(confirmButton())
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Agendar otra cita' }))
+
+    expect(await screen.findByLabelText('Unidad de atención')).toBeTruthy()
+    expect(confirmButton().disabled).toBe(true)
+  })
+
+  it('explains that the slot was taken, clears it and loads the free slots again', async () => {
+    apiClient.bookAppointment.mockRejectedValue(
+      new ApiRequestError(409, 'taken', {
+        status: 409,
+        code: 'SLOT_UNAVAILABLE',
+        message: 'taken',
+      }),
+    )
+    await chooseSlot()
+    expect(apiClient.getProfessionalAvailability).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(confirmButton())
+
+    expect(await screen.findByText(/ya fue tomado/)).toBeTruthy()
+    await waitFor(() => expect(apiClient.getProfessionalAvailability).toHaveBeenCalledTimes(2))
+    expect(confirmButton().disabled).toBe(true)
+  })
+
+  it('explains a broken booking rule without clearing the slot', async () => {
+    apiClient.bookAppointment.mockRejectedValue(
+      new ApiRequestError(422, 'quota', {
+        status: 422,
+        code: 'PATIENT_QUOTA_EXCEEDED',
+        message: 'quota',
+      }),
+    )
+    await chooseSlot()
+
+    fireEvent.click(confirmButton())
+
+    expect(await screen.findByText(/máximo 2 activas/)).toBeTruthy()
+    expect(apiClient.getProfessionalAvailability).toHaveBeenCalledTimes(1)
+    expect(confirmButton().disabled).toBe(false)
+  })
+
+  it('creates the profile with /auth/me and books again when the profile is missing', async () => {
+    apiClient.bookAppointment
+      .mockRejectedValueOnce(
+        new ApiRequestError(422, 'profile', {
+          status: 422,
+          code: 'PATIENT_PROFILE_REQUIRED',
+          message: 'profile',
+        }),
+      )
+      .mockResolvedValueOnce({ ...booked, status: 'CONFIRMED', billingMode: 'FREE_STUDENT' })
+    apiClient.getCurrentUser.mockResolvedValue({})
+    await chooseSlot()
+
+    fireEvent.click(confirmButton())
+
+    expect(await screen.findByText('Cita confirmada')).toBeTruthy()
+    expect(apiClient.getCurrentUser).toHaveBeenCalledTimes(1)
+    expect(apiClient.bookAppointment).toHaveBeenCalledTimes(2)
   })
 })

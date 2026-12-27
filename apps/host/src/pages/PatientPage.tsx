@@ -3,10 +3,13 @@ import type { ReactNode } from 'react'
 import { Box, Paper, Stack, Typography } from '@mui/material'
 import type { AvailabilitySlot } from '@uce/shared'
 import AvailabilitySlotSelect from '../components/AvailabilitySlotSelect'
+import BookingConfirmButton from '../components/booking/BookingConfirmButton'
+import BookingOutcome from '../components/booking/BookingOutcome'
 import BookingStepper from '../components/booking/BookingStepper'
 import BookingSummary from '../components/booking/BookingSummary'
 import CareUnitProfessionalSelector from '../components/catalog/CareUnitProfessionalSelector'
 import type { CatalogSelection } from '../components/catalog/CareUnitProfessionalSelector'
+import { useBookAppointment } from '../hooks/useBookAppointment'
 import { useProfessionalAvailability } from '../hooks/useProfessionalAvailability'
 
 /** Hides the text on screen but keeps it available to screen readers. */
@@ -51,10 +54,47 @@ export default function PatientPage() {
     selection.professional?.id ?? null,
   )
 
+  const { state: booking, book, reset } = useBookAppointment()
+  const timeZone = availability.status === 'success' ? availability.availability.timeZone : null
+
+  async function confirm() {
+    if (!selection.careUnit || !selection.professional || !slot) return
+    const result = await book({
+      professionalId: selection.professional.id,
+      careUnitId: selection.careUnit.id,
+      slotStart: slot.start,
+    })
+    if (result.status === 'error' && result.slotIsStale) {
+      setSlot(null)
+      retryAvailability()
+    }
+  }
+
+  function bookAnother() {
+    setSelection({ careUnit: null, professional: null })
+    setSlot(null)
+    reset()
+  }
+
   function changeSelection(next: CatalogSelection) {
     // A slot belongs to one professional: choosing another one clears it.
     if (next.professional?.id !== selection.professional?.id) setSlot(null)
     setSelection(next)
+  }
+
+  if (booking.status === 'booked' && timeZone) {
+    return (
+      <Stack spacing={3} sx={{ maxWidth: 1120 }}>
+        <Typography variant="h1">Agendar cita</Typography>
+        <BookingOutcome
+          appointment={booking.appointment}
+          careUnit={selection.careUnit}
+          professional={selection.professional}
+          timeZone={timeZone}
+          onBookAnother={bookAnother}
+        />
+      </Stack>
+    )
   }
 
   return (
@@ -82,12 +122,15 @@ export default function PatientPage() {
             />
           </BookingSection>
         </Stack>
-        <BookingSummary
-          careUnit={selection.careUnit}
-          professional={selection.professional}
-          slot={slot}
-          timeZone={availability.status === 'success' ? availability.availability.timeZone : null}
-        />
+        <Stack spacing={3}>
+          <BookingSummary
+            careUnit={selection.careUnit}
+            professional={selection.professional}
+            slot={slot}
+            timeZone={timeZone}
+          />
+          <BookingConfirmButton state={booking} ready={slot !== null} onConfirm={confirm} />
+        </Stack>
       </Box>
       <Typography aria-live="polite" sx={visuallyHidden}>
         {describeSelection(selection)}
