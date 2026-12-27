@@ -24,7 +24,7 @@ public record TimeSlot(Instant start, Instant end) {
             throw new IllegalArgumentException("A time slot must last exactly 15 minutes");
         }
         if (start.getNano() != 0 || start.getEpochSecond() % DURATION.toSeconds() != 0) {
-            throw new IllegalArgumentException("A time slot must start on the 15-minute grid in UTC");
+            throw new SlotOffGridException("A time slot must start on the 15-minute grid in UTC");
         }
     }
 

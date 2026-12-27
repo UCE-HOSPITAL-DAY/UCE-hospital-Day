@@ -1,6 +1,5 @@
 import {
   Alert,
-  CircularProgress,
   FormControl,
   FormControlLabel,
   FormLabel,
@@ -14,12 +13,15 @@ import type { AvailabilitySlot } from '@uce/shared'
 import type { AvailabilityState } from '../hooks/useProfessionalAvailability'
 import { focusRingStyles } from '../styles/theme'
 import { formatSlotDay, formatSlotTime } from '../utils/slot-format'
+import { EmptyState, ErrorState, LoadingState } from './ui/RequestStates'
 
 export interface AvailabilitySlotSelectProps {
   state: AvailabilityState
   /** The chosen slot, or null when none is chosen. */
   value: AvailabilitySlot | null
   onChange: (slot: AvailabilitySlot | null) => void
+  /** Requests the slots again after an error. */
+  onRetry: () => void
 }
 
 /** Draws a radio as a button: the native radio stays on top, invisible, to keep its semantics. */
@@ -65,7 +67,12 @@ function groupByDay(slots: AvailabilitySlot[], timeZone: string): SlotDay[] {
 }
 
 /** Shows the free slots in the time zone sent by the backend; choosing one does not hold it. */
-export default function AvailabilitySlotSelect({ state, value, onChange }: AvailabilitySlotSelectProps) {
+export default function AvailabilitySlotSelect({
+  state,
+  value,
+  onChange,
+  onRetry,
+}: AvailabilitySlotSelectProps) {
   if (state.status === 'idle') {
     return (
       <Typography sx={{ color: 'text.secondary' }}>
@@ -74,23 +81,16 @@ export default function AvailabilitySlotSelect({ state, value, onChange }: Avail
     )
   }
   if (state.status === 'loading') {
-    return (
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-        <CircularProgress size={20} />
-        <Typography>Cargando horarios…</Typography>
-      </Stack>
-    )
+    return <LoadingState label="Cargando horarios…" />
   }
   if (state.status === 'error') {
-    return <Alert severity="error">Horarios: {state.message}</Alert>
+    return <ErrorState message={`Horarios: ${state.message}`} onRetry={onRetry} />
   }
 
   const { slots, timeZone } = state.availability
   if (slots.length === 0) {
     return (
-      <Alert severity="info">
-        Este profesional no tiene horarios disponibles en las próximas 24 horas.
-      </Alert>
+      <EmptyState message="Este profesional no tiene horarios disponibles en las próximas 24 horas." />
     )
   }
 

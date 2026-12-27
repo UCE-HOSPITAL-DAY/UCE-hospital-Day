@@ -1,10 +1,13 @@
 import { Box, CircularProgress } from '@mui/material'
 import { Navigate } from 'react-router-dom'
+import { homePathFor } from '../config/navigation'
+import { useRoles } from '../hooks/useRoles'
 import { useSession } from '../hooks/useSession'
 
-/** Landing route of the sign-in redirect: waits for the code exchange, then goes home. */
+/** Landing route of the sign-in redirect: waits for the code exchange, then goes to the home of the role. */
 export default function AuthCallbackPage() {
   const { status } = useSession()
+  const { roles } = useRoles()
 
   if (status === 'loading') {
     return (
@@ -14,5 +17,5 @@ export default function AuthCallbackPage() {
     )
   }
 
-  return <Navigate to="/" replace />
+  return <Navigate to={homePathFor(roles)} replace />
 }

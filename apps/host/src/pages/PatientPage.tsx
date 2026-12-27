@@ -47,7 +47,9 @@ export default function PatientPage() {
     professional: null,
   })
   const [slot, setSlot] = useState<AvailabilitySlot | null>(null)
-  const availability = useProfessionalAvailability(selection.professional?.id ?? null)
+  const [availability, retryAvailability] = useProfessionalAvailability(
+    selection.professional?.id ?? null,
+  )
 
   function changeSelection(next: CatalogSelection) {
     // A slot belongs to one professional: choosing another one clears it.
@@ -72,7 +74,12 @@ export default function PatientPage() {
             <CareUnitProfessionalSelector value={selection} onChange={changeSelection} />
           </BookingSection>
           <BookingSection title="Elige el día y la hora">
-            <AvailabilitySlotSelect state={availability} value={slot} onChange={setSlot} />
+            <AvailabilitySlotSelect
+              state={availability}
+              value={slot}
+              onChange={setSlot}
+              onRetry={retryAvailability}
+            />
           </BookingSection>
         </Stack>
         <BookingSummary
