@@ -8,7 +8,6 @@ export default function AuthActions() {
   const { status, user, signIn, signOut } = useSession()
   const { roles } = useRoles()
 
-  
   if (status === 'loading') return null
 
   if (status === 'authenticated') {
@@ -21,7 +20,7 @@ export default function AuthActions() {
             </Typography>
             {roles.length > 0 && (
               <Typography variant="caption" sx={{ display: 'block' }}>
-                {user.roles.map((role) => roleLabels[role]).join(', ')}
+                {roles.map((role) => roleLabels[role]).join(', ')}
               </Typography>
             )}
           </Box>
