@@ -1,8 +1,10 @@
 package ec.edu.uce.hospitaldia.scheduling.infrastructure;
 
 import ec.edu.uce.hospitaldia.scheduling.application.AppointmentRepository;
+import ec.edu.uce.hospitaldia.scheduling.application.SlotUnavailableException;
 import ec.edu.uce.hospitaldia.scheduling.domain.Appointment;
 import java.time.ZoneOffset;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -19,6 +21,10 @@ class JdbcAppointmentRepository implements AppointmentRepository {
                  :status, :billingMode, :scheduleRevision)
             """;
 
+    // Unique indexes of V7 that allow one active appointment per start time.
+    private static final String PROFESSIONAL_SLOT_INDEX = "uk_appointments_professional_active_start";
+    private static final String PATIENT_SLOT_INDEX = "uk_appointments_patient_active_start";
+
     private final JdbcClient jdbcClient;
 
     JdbcAppointmentRepository(JdbcClient jdbcClient) {
@@ -27,6 +33,26 @@ class JdbcAppointmentRepository implements AppointmentRepository {
 
     @Override
     public void save(Appointment appointment) {
+        try {
+            insert(appointment);
+        } catch (DuplicateKeyException duplicate) {
+            throw translate(duplicate);
+        }
+    }
+
+    private static RuntimeException translate(DuplicateKeyException duplicate) {
+        String detail = String.valueOf(duplicate.getMostSpecificCause().getMessage());
+        if (detail.contains(PROFESSIONAL_SLOT_INDEX)) {
+            return new SlotUnavailableException("The slot is no longer available", duplicate);
+        }
+        if (detail.contains(PATIENT_SLOT_INDEX)) {
+            return new SlotUnavailableException(
+                    "The patient already has an active appointment at that time", duplicate);
+        }
+        return duplicate;
+    }
+
+    private void insert(Appointment appointment) {
         jdbcClient.sql(INSERT)
                 .param("id", appointment.id())
                 .param("patientId", appointment.patientId())
