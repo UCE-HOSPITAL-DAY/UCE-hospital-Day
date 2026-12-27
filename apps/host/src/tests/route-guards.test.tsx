@@ -1,6 +1,6 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { UserRole } from '@uce/shared'
 import App from '../App'
 import ProtectedRoute from '../components/ProtectedRoute'
@@ -74,16 +74,32 @@ describe('ProtectedRoute with a role', () => {
   })
 })
 
-describe('application routes', () => {
+describe('application routes by role (DP-330)', () => {
+  beforeEach(() => {
+    // Wide screen, so the side menu is always visible.
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes('min-width'),
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })) as unknown as typeof window.matchMedia
+  })
+
   it.each([
-    ['/patient', 'PROFESSIONAL'],
-    ['/professional', 'ADMIN'],
-    ['/admin', 'PATIENT'],
-  ] as const)('protects %s from a %s', (path, role) => {
+    ['PATIENT', '/professional', '/patient', 'Agendar cita'],
+    ['PATIENT', '/admin', '/patient', 'Agendar cita'],
+    ['PROFESSIONAL', '/patient', '/professional', 'Agenda diaria'],
+    ['PROFESSIONAL', '/admin', '/professional', 'Agenda diaria'],
+    ['ADMIN', '/patient', '/admin', 'Resumen'],
+    ['ADMIN', '/professional', '/admin', 'Resumen'],
+  ] as const)('keeps a %s out of %s and offers its own home', (role, foreignPath, home, label) => {
     signedInWith([role])
-    window.history.pushState({}, '', path)
+    window.history.pushState({}, '', foreignPath)
     render(<App />)
 
     expect(screen.getByRole('heading', { name: 'Sin acceso' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Ir a mi inicio' }).getAttribute('href')).toBe(home)
+    const menu = within(screen.getByRole('navigation', { name: 'Principal' })).getAllByRole('link')
+    expect(menu.map((link) => [link.getAttribute('href'), link.textContent])).toEqual([[home, label]])
   })
 })
