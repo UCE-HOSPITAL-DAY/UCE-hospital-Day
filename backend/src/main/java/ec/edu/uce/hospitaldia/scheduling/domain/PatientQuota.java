@@ -1,6 +1,11 @@
 package ec.edu.uce.hospitaldia.scheduling.domain;
 
 /**
+ * Active appointments that a patient already holds, used to check the booking limits of BR-04: at most
+ * two active appointments in total and one per care unit and local day (America/Guayaquil). Only
+ * PENDING and CONFIRMED appointments count. The limits are MVP assumptions pending institutional
+ * validation.
+ *
  * @param activeTotal active appointments of the patient
  * @param activeSameUnitAndDay active appointments in the same care unit on the same local day
  */
