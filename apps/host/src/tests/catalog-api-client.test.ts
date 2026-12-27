@@ -61,3 +61,26 @@ describe('catalog API client', () => {
     expect(adapter.mock.calls[0][0].url).toBe('/api/v1/units/a%2Fb%3Fc/professionals')
   })
 })
+
+describe('booking API client', () => {
+  it('books a slot with POST /api/v1/appointments and returns the booking', async () => {
+    const booked = {
+      appointmentId: 'appointment-1',
+      status: 'CONFIRMED',
+      billingMode: 'FREE_STUDENT',
+    }
+    const adapter = respondWith(booked)
+    const request = {
+      professionalId: 'pro-1',
+      careUnitId: 'unit-1',
+      slotStart: '2026-12-16T12:30:00Z',
+    }
+
+    await expect(createClient().bookAppointment(request)).resolves.toEqual(booked)
+
+    const sent = adapter.mock.calls[0][0]
+    expect(sent.method).toBe('post')
+    expect(sent.url).toBe('/api/v1/appointments')
+    expect(JSON.parse(sent.data as string)).toEqual(request)
+  })
+})
