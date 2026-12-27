@@ -38,6 +38,7 @@ These credentials already exist in the deployed stack (`infra/aws/docker-compose
 | `PROD_POSTGRES_PASSWORD` | Same as above, production | repository | Deployment workflow (DP-255) > `infra/aws/.env` | DevOps |
 | `QA_KEYCLOAK_ADMIN_PASSWORD` | Password of the Keycloak `master` realm administrator (`KEYCLOAK_ADMIN_PASSWORD`) | repository | Deployment workflow (DP-255) > Keycloak | DevOps |
 | `PROD_KEYCLOAK_ADMIN_PASSWORD` | Same as above, production | repository | Deployment workflow (DP-255) > Keycloak | DevOps |
+| `QA_DEMO_USER_PASSWORD` | Shared password of the three demo users (`DEMO_USER_PASSWORD`); never stored in the repository | repository | `infra/keycloak/seed-demo-users.mjs`, run by DevOps against the QA Keycloak (not by a workflow) | DevOps |
 
 ## Planned secrets
 
@@ -99,5 +100,7 @@ Two values are only read on the first start, so changing the secret alone is not
 
 - `POSTGRES_PASSWORD`: also open `psql` inside the postgres container and run `\password <POSTGRES_USER>`, which prompts for the new password without showing it or saving it in the history; then restart the backend and Keycloak.
 - `KEYCLOAK_ADMIN_PASSWORD`: also change the password of the admin user in the Keycloak admin console (`master` realm).
+
+`DEMO_USER_PASSWORD` is not read only once: update the secret, then run the seed script again and it resets the password of the three demo users.
 
 If a real value is ever committed, rotate it right away: deleting the line does not remove it from the git history.
