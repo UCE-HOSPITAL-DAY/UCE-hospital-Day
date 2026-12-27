@@ -17,8 +17,13 @@ import ec.edu.uce.hospitaldia.scheduling.domain.PatientQuota;
 import ec.edu.uce.hospitaldia.scheduling.domain.PatientQuotaExceededException;
 import ec.edu.uce.hospitaldia.scheduling.domain.PriceSnapshot;
 import ec.edu.uce.hospitaldia.scheduling.domain.TimeSlot;
+import ec.edu.uce.hospitaldia.scheduling.domain.SlotOffGridException;
+import ec.edu.uce.hospitaldia.shared.error.ResourceNotFoundException;
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,6 +37,7 @@ class BookAppointmentTests {
     private static final UUID PROFESSIONAL = UUID.randomUUID();
     private static final UUID UNIT = UUID.randomUUID();
     private static final PatientEmail EMAIL = new PatientEmail("patient@uce-demo.test", true);
+    private static final Instant NOW = Instant.parse("2026-12-28T11:00:00Z");
     private static final Instant START = Instant.parse("2026-12-28T13:00:00Z");
     private static final LocalDate LOCAL_DAY = LocalDate.of(2026, 12, 28);
     private static final Instant HOLD_EXPIRES_AT = Instant.parse("2026-12-28T11:30:00Z");
@@ -46,7 +52,8 @@ class BookAppointmentTests {
     private final TransactionOperations transaction = spy(TransactionOperations.withoutTransaction());
 
     private final BookAppointment bookAppointment = new BookAppointment(
-            billingResolver, quotaLock, assignments, availableSlots, paidHoldExpiration, persistence, transaction);
+            billingResolver, quotaLock, assignments, availableSlots, paidHoldExpiration, persistence, transaction,
+            Clock.fixed(NOW, ZoneOffset.UTC));
 
     @BeforeEach
     void aSlotThatCanBeBooked() {
@@ -120,7 +127,30 @@ class BookAppointmentTests {
     @Test
     void aStartOffTheGridIsRejectedBeforeAnythingElse() {
         assertThatThrownBy(() -> bookAppointment.book(commandAt(START.plusSeconds(60))))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(SlotOffGridException.class);
+
+        verifyNoInteractions(billingResolver, transaction, quotaLock, persistence);
+    }
+
+    @Test
+    void aSlotOutsideTheBookingWindowIsRejectedBeforeAnythingElse() {
+        Instant tooSoon = NOW.plus(Duration.ofMinutes(45));
+        Instant tooLate = NOW.plus(Duration.ofHours(24)).plus(TimeSlot.DURATION);
+
+        assertThatThrownBy(() -> bookAppointment.book(commandAt(tooSoon)))
+                .isInstanceOf(SlotOutsideBookingWindowException.class);
+        assertThatThrownBy(() -> bookAppointment.book(commandAt(tooLate)))
+                .isInstanceOf(SlotOutsideBookingWindowException.class);
+
+        verifyNoInteractions(billingResolver, transaction, quotaLock, persistence);
+    }
+
+    @Test
+    void anUnknownCareUnitIsReportedBeforeTheMissingTariff() {
+        when(assignments.isActiveIn(PROFESSIONAL, UNIT)).thenThrow(new ResourceNotFoundException("Care unit"));
+
+        assertThatThrownBy(() -> bookAppointment.book(commandAt(START)))
+                .isInstanceOf(ResourceNotFoundException.class);
 
         verifyNoInteractions(billingResolver, transaction, quotaLock, persistence);
     }

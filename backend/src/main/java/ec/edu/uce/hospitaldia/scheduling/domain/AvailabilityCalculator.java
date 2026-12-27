@@ -28,6 +28,11 @@ public final class AvailabilityCalculator {
     private static final Duration MIN_NOTICE = Duration.ofHours(1);
     private static final Duration MAX_NOTICE = Duration.ofHours(24);
 
+    /** Returns true when a slot that starts at {@code start} can be booked at {@code now} (BR-05). */
+    public static boolean isWithinBookingWindow(Instant now, Instant start) {
+        return !start.isBefore(now.plus(MIN_NOTICE)) && !start.isAfter(now.plus(MAX_NOTICE));
+    }
+
     /**
      * Returns the free slots, ordered by start time.
      *
@@ -66,7 +71,7 @@ public final class AvailabilityCalculator {
                         !time.plus(SLOT_DURATION).isAfter(to);
                         time = time.plus(SLOT_DURATION)) {
                     Instant start = day.atTime(time).atZone(INSTITUTION_ZONE).toInstant();
-                    if (start.isBefore(earliest) || start.isAfter(latest)) {
+                    if (!isWithinBookingWindow(now, start)) {
                         continue;
                     }
                     TimeSlot slot = new TimeSlot(start, start.plus(SLOT_DURATION));
