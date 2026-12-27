@@ -1,5 +1,6 @@
 const realm = 'uce-day-hospital'
 const patientRole = 'PATIENT'
+const roleNames = [patientRole, 'PROFESSIONAL', 'ADMIN']
 const baseUrl = process.env.KEYCLOAK_URL ?? `http://localhost:${process.env.KEYCLOAK_PORT ?? 8081}`
 
 const demoUsers = [
@@ -50,6 +51,10 @@ async function findUserId(token, email) {
   return users[0]?.id
 }
 
+function findRole(token, name) {
+  return call(`/admin/realms/${realm}/roles/${name}`, token)
+}
+
 async function ensureUser(token, user, password) {
   const profile = {
     username: user.email,
@@ -70,12 +75,16 @@ async function ensureUser(token, user, password) {
     method: 'PUT',
     body: { type: 'password', value: password, temporary: false },
   })
-  const role = await call(`/admin/realms/${realm}/roles/${user.role}`, token)
-  await call(`/admin/realms/${realm}/users/${id}/role-mappings/realm`, token, { method: 'POST', body: [role] })
+  const mappings = `/admin/realms/${realm}/users/${id}/role-mappings/realm`
+  const unwanted = roleNames.filter((name) => name !== user.role)
   if (user.role !== patientRole) {
-    const defaultRole = await call(`/admin/realms/${realm}/roles/default-roles-${realm}`, token)
-    await call(`/admin/realms/${realm}/users/${id}/role-mappings/realm`, token, { method: 'DELETE', body: [defaultRole] })
+    unwanted.push(`default-roles-${realm}`)
   }
+  await call(mappings, token, { method: 'POST', body: [await findRole(token, user.role)] })
+  await call(mappings, token, {
+    method: 'DELETE',
+    body: await Promise.all(unwanted.map((name) => findRole(token, name))),
+  })
 }
 
 const password = requiredEnv('DEMO_USER_PASSWORD')
