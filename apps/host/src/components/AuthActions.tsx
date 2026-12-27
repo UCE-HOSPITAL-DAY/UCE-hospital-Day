@@ -1,11 +1,14 @@
 import { Box, Button, Typography } from '@mui/material'
 import { roleLabels } from '../config/roles'
+import { useRoles } from '../hooks/useRoles'
 import { useSession } from '../hooks/useSession'
 
 /** Shows who is signed in, with their role, and the sign-in or sign-out action. */
 export default function AuthActions() {
   const { status, user, signIn, signOut } = useSession()
+  const { roles } = useRoles()
 
+  
   if (status === 'loading') return null
 
   if (status === 'authenticated') {
@@ -16,7 +19,7 @@ export default function AuthActions() {
             <Typography variant="body2" sx={{ fontWeight: 700 }}>
               {user.fullName || user.email}
             </Typography>
-            {user.roles.length > 0 && (
+            {roles.length > 0 && (
               <Typography variant="caption" sx={{ display: 'block' }}>
                 {user.roles.map((role) => roleLabels[role]).join(', ')}
               </Typography>
