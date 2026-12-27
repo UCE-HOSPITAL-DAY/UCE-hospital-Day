@@ -1,4 +1,5 @@
 package ec.edu.uce.hospitaldia.scheduling.domain;
+
 /**
  * @param activeTotal active appointments of the patient
  * @param activeSameUnitAndDay active appointments in the same care unit on the same local day
