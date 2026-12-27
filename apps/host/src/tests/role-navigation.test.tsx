@@ -53,14 +53,18 @@ describe('menu and home by role', () => {
 })
 
 describe('signed-in menu', () => {
-  it('shows a patient only the patient entry', () => {
-    signedInWith(['PATIENT'])
+  it.each([
+    ['PATIENT', '/patient', 'Agendar cita'],
+    ['PROFESSIONAL', '/professional', 'Agenda diaria'],
+    ['ADMIN', '/admin', 'Resumen'],
+  ] as const)('shows a %s only its own entry, with the approved label', (role, path, label) => {
+    signedInWith([role])
     render(
       <ThemeProvider theme={theme}>
-        <MemoryRouter initialEntries={['/patient']}>
+        <MemoryRouter initialEntries={[path]}>
           <Routes>
             <Route element={<AppLayout />}>
-              <Route path="/patient" element={<p>Contenido</p>} />
+              <Route path={path} element={<p>Contenido</p>} />
             </Route>
           </Routes>
         </MemoryRouter>
@@ -68,7 +72,8 @@ describe('signed-in menu', () => {
     )
 
     const links = within(screen.getByRole('navigation', { name: 'Principal' })).getAllByRole('link')
-    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/patient'])
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([path])
+    expect(links[0].textContent).toBe(label)
   })
 })
 
