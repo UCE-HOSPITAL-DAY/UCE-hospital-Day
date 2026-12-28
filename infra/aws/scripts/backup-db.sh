@@ -12,5 +12,5 @@ for database in "$(docker exec "$postgres" printenv POSTGRES_DB)" "${KEYCLOAK_DB
   target="$backup_dir/$database-$stamp.dump"
   docker exec "$postgres" sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$1"' _ "$database" > "$target"
   echo "Backup written: $target ($(du -h "$target" | cut -f1))"
-  ls -1t "$backup_dir/$database"-*.dump | tail -n +"$((keep + 1))" | xargs -r rm --
+  ls -1t "$backup_dir/$database"-[0-9]*.dump | tail -n +"$((keep + 1))" | xargs -r rm --
 done
