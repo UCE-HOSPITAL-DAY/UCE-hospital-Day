@@ -2,8 +2,10 @@ package ec.edu.uce.hospitaldia.catalog.application;
 
 import ec.edu.uce.hospitaldia.catalog.domain.CareUnit;
 import ec.edu.uce.hospitaldia.catalog.domain.Professional;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /** Output port for reading the healthcare catalog. */
@@ -23,4 +25,7 @@ public interface CatalogRepository {
 
     /** Returns the weekly schedule of the given professional, ordered by day and start time. */
     List<WeeklyScheduleEntry> findWeeklySchedule(UUID professionalId);
+
+    /** Returns the institutional closed dates between {@code from} and {@code to}, both included. */
+    Set<LocalDate> findClosedDates(LocalDate from, LocalDate to);
 }

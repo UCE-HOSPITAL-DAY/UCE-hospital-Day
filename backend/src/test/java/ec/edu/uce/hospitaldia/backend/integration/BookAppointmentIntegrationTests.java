@@ -1,5 +1,6 @@
 package ec.edu.uce.hospitaldia.backend.integration;
 
+import static java.util.concurrent.TimeUnit.MILLISECONDS;
 import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -10,6 +11,8 @@ import static org.mockito.Mockito.when;
 import ec.edu.uce.hospitaldia.backend.BackendApplication;
 import ec.edu.uce.hospitaldia.scheduling.application.BookAppointment;
 import ec.edu.uce.hospitaldia.scheduling.application.BookAppointmentCommand;
+import ec.edu.uce.hospitaldia.scheduling.application.BookingPersistence;
+import ec.edu.uce.hospitaldia.scheduling.application.ClosedDayLock;
 import ec.edu.uce.hospitaldia.scheduling.application.OccupiedSlotsReader;
 import ec.edu.uce.hospitaldia.scheduling.application.PatientEmail;
 import ec.edu.uce.hospitaldia.scheduling.application.ServiceTariffQuery;
@@ -19,15 +22,18 @@ import ec.edu.uce.hospitaldia.scheduling.domain.PriceSnapshot;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.locks.LockSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,12 +49,15 @@ import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * DP-142: books through the real Scheduling, Catalog, Identity and Payment adapters on PostgreSQL 15.
+ * DP-136: a closure and a booking of the same day are serialized by the day lock (BR-14).
  * Only the clock and the tariff, which Catalog does not publish yet, are replaced. The tests are not
  * transactional, so the commits and rollbacks are those of the use case.
  */
@@ -63,6 +72,8 @@ class BookAppointmentIntegrationTests {
     private static final Instant NOW = Instant.parse("2027-03-01T12:00:00Z");
     /** Monday 09:00 in Guayaquil. */
     private static final Instant NINE = Instant.parse("2027-03-01T14:00:00Z");
+    /** The Monday of the bookings, as a Guayaquil date. */
+    private static final LocalDate MONDAY = LocalDate.of(2027, 3, 1);
     private static final PatientEmail STUDENT = new PatientEmail("sofia.student@uce-demo.test", true);
     private static final PatientEmail EMPLOYEE = new PatientEmail("mateo.employee@uce-demo.test", true);
 
@@ -82,6 +93,15 @@ class BookAppointmentIntegrationTests {
     @MockitoSpyBean
     private OccupiedSlotsReader occupiedSlots;
 
+    @MockitoSpyBean
+    private BookingPersistence bookingPersistence;
+
+    @Autowired
+    private ClosedDayLock closedDayLock;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
+
     private UUID careUnit;
     private UUID professional;
 
@@ -89,7 +109,7 @@ class BookAppointmentIntegrationTests {
     void setUpCatalogRosterAndTariff() {
         jdbc.sql("""
                 TRUNCATE scheduling.appointments, payment.payments, identity.student_roster,
-                    catalog.working_schedules, catalog.professionals, catalog.care_units
+                    catalog.working_schedules, catalog.professionals, catalog.care_units, catalog.closed_days
                 """).update();
         jdbc.sql("INSERT INTO identity.student_roster (email, active) VALUES (?, TRUE)")
                 .param(STUDENT.address()).update();
@@ -174,6 +194,65 @@ class BookAppointmentIntegrationTests {
         assertThat(count("scheduling.appointments")).isEqualTo(1);
     }
 
+    @Test
+    void aClosureCommittedFirstRejectsTheBookingOfThatDay() throws Exception {
+        TransactionTemplate closureTransaction = new TransactionTemplate(transactionManager);
+        ExecutorService pool = Executors.newSingleThreadExecutor();
+        Optional<RuntimeException> result;
+        try {
+            Future<Optional<RuntimeException>> booking = closureTransaction.execute(status -> {
+                closedDayLock.lockForClosure(MONDAY);
+                insertClosedDay(MONDAY);
+                Future<Optional<RuntimeException>> waiting = pool.submit(this::tryToBook);
+                awaitATransactionWaitingForTheDayLock();
+                return waiting; // the closure commits here, while the booking waits
+            });
+            result = booking.get(60, SECONDS);
+        } finally {
+            pool.shutdownNow();
+        }
+
+        assertThat(result).hasValueSatisfying(rejected ->
+                assertThat(rejected).isInstanceOf(SlotUnavailableException.class));
+        assertThat(count("scheduling.appointments")).isZero();
+    }
+
+    @Test
+    void aBookingCommittedFirstAppearsInTheAffectedListOfTheClosure() throws Exception {
+        CountDownLatch saved = new CountDownLatch(1);
+        CountDownLatch closureWaits = new CountDownLatch(1);
+        doAnswer(invocation -> {
+            invocation.callRealMethod();
+            saved.countDown();
+            closureWaits.await(30, SECONDS); // keeps the booking transaction open
+            return null;
+        }).when(bookingPersistence).save(any());
+
+        TransactionTemplate closureTransaction = new TransactionTemplate(transactionManager);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        Appointment booked;
+        List<UUID> affected;
+        try {
+            Future<Appointment> booking = pool.submit(() ->
+                    bookAppointment.book(command(UUID.randomUUID(), STUDENT, professional, careUnit)));
+            assertThat(saved.await(30, SECONDS)).isTrue();
+            Future<List<UUID>> closure = pool.submit(() -> closureTransaction.execute(status -> {
+                List<UUID> appointmentsOfTheDay = closedDayLock.lockForClosure(MONDAY);
+                insertClosedDay(MONDAY);
+                return appointmentsOfTheDay;
+            }));
+            awaitATransactionWaitingForTheDayLock();
+            closureWaits.countDown();
+            booked = booking.get(60, SECONDS);
+            affected = closure.get(60, SECONDS);
+        } finally {
+            pool.shutdownNow();
+        }
+
+        assertThat(affected).containsExactly(booked.id());
+        assertThat(savedAppointments()).containsExactly(booked.id() + " CONFIRMED FREE_STUDENT");
+    }
+
     private Optional<RuntimeException> tryToBook() {
         try {
             bookAppointment.book(command(UUID.randomUUID(), EMPLOYEE, professional, careUnit));
@@ -186,6 +265,23 @@ class BookAppointmentIntegrationTests {
     private static BookAppointmentCommand command(
             UUID patient, PatientEmail email, UUID professionalId, UUID careUnitId) {
         return new BookAppointmentCommand(patient, email, professionalId, careUnitId, NINE);
+    }
+
+    private void insertClosedDay(LocalDate day) {
+        jdbc.sql("INSERT INTO catalog.closed_days (id, closed_date) VALUES (:id, :day)")
+                .param("id", UUID.randomUUID()).param("day", day).update();
+    }
+
+    /** Waits until another transaction is blocked on an advisory lock, here the day lock. */
+    private void awaitATransactionWaitingForTheDayLock() {
+        long deadline = System.nanoTime() + SECONDS.toNanos(30);
+        while (jdbc.sql("SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted")
+                .query(Long.class).single() == 0) {
+            if (System.nanoTime() > deadline) {
+                throw new AssertionError("No transaction waited for the day lock");
+            }
+            LockSupport.parkNanos(MILLISECONDS.toNanos(100));
+        }
     }
 
     private List<String> savedAppointments() {

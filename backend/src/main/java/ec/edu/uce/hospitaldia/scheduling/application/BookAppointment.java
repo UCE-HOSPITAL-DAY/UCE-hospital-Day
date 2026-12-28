@@ -16,8 +16,9 @@ import org.springframework.transaction.support.TransactionOperations;
  * <p>The booking window and the care unit are checked first, so a wrong request gets its own error
  * instead of a billing one. Billing is then resolved outside the transaction, so a paid booking
  * without a tariff is rejected before any lock is taken (BR-34). Then a single transaction locks the
- * patient, checks the quota (BR-04), validates the slot again against the source of truth and saves
- * the appointment with its payment hold. Any failure leaves nothing saved.
+ * patient, checks the quota (BR-04), locks the day against closure changes (BR-14), validates the
+ * slot again against the source of truth and saves the appointment with its payment hold. Any
+ * failure leaves nothing saved.
  *
  * <p>The transaction is opened in code instead of with {@code @Transactional} because it must not
  * include the billing step.
@@ -27,6 +28,7 @@ public class BookAppointment {
 
     private final BillingResolver billingResolver;
     private final PatientQuotaLock patientQuotaLock;
+    private final ClosedDayLock closedDayLock;
     private final ProfessionalAssignmentQuery professionalAssignments;
     private final ListAvailableSlots availableSlots;
     private final PaidHoldExpiration paidHoldExpiration;
@@ -37,6 +39,7 @@ public class BookAppointment {
     public BookAppointment(
             BillingResolver billingResolver,
             PatientQuotaLock patientQuotaLock,
+            ClosedDayLock closedDayLock,
             ProfessionalAssignmentQuery professionalAssignments,
             ListAvailableSlots availableSlots,
             PaidHoldExpiration paidHoldExpiration,
@@ -45,6 +48,7 @@ public class BookAppointment {
             Clock clock) {
         this.billingResolver = billingResolver;
         this.patientQuotaLock = patientQuotaLock;
+        this.closedDayLock = closedDayLock;
         this.professionalAssignments = professionalAssignments;
         this.availableSlots = availableSlots;
         this.paidHoldExpiration = paidHoldExpiration;
@@ -84,6 +88,7 @@ public class BookAppointment {
         patientQuotaLock
                 .lockAndRead(command.patientId(), command.careUnitId(), localDay, null)
                 .requireRoomForOneMore();
+        closedDayLock.lockForBooking(localDay); // after the patient lock, before reading the closed days
 
         requireProfessionalInCareUnit(command); // again, because it may have changed since the first check
         if (!availableSlots.forProfessional(command.professionalId()).contains(slot)) {
