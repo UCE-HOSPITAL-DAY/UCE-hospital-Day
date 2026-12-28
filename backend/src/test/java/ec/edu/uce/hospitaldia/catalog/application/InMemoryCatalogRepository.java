@@ -55,6 +55,11 @@ class InMemoryCatalogRepository implements CatalogRepository {
     }
 
     @Override
+    public Optional<Professional> findProfessionalByUserId(UUID userId) {
+        return professionals.stream().filter(professional -> professional.userId().equals(userId)).findFirst();
+    }
+
+    @Override
     public List<WeeklyScheduleEntry> findWeeklySchedule(UUID professionalId) {
         return List.copyOf(schedules.getOrDefault(professionalId, List.of()));
     }

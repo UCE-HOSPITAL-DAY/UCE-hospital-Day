@@ -22,6 +22,9 @@ public interface CatalogRepository {
 
     /** Returns the professional with the given id, whether it is active or not. */
     Optional<Professional> findProfessionalById(UUID professionalId);
+    
+    /** Returns the professional linked to the given Identity user, whether it is active or not. */
+    Optional<Professional> findProfessionalByUserId(UUID userId);
 
     /** Returns the weekly schedule of the given professional, ordered by day and start time. */
     List<WeeklyScheduleEntry> findWeeklySchedule(UUID professionalId);

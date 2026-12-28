@@ -114,6 +114,19 @@ class CatalogQueriesTests {
     void userIdOfAnUnknownProfessionalIsEmpty() {
         assertThat(queries.userIdOfProfessional(UUID.randomUUID())).isEmpty();
     }
+
+    @Test
+    void professionalIdOfUserIncludesInactiveProfessionals() {
+        CareUnit general = repository.add(unit("Medicina General"));
+        Professional luis = repository.add(professional(general, "Dr. Luis Vera").deactivate());
+
+        assertThat(queries.professionalIdOfUser(luis.userId())).contains(luis.id());
+    }
+
+    @Test
+    void professionalIdOfAUserWhoIsNotAProfessionalIsEmpty() {
+        assertThat(queries.professionalIdOfUser(UUID.randomUUID())).isEmpty();
+    }
         private static CareUnit unit(String name) {
         return new CareUnit(UUID.randomUUID(), name, "Consulta", "CONSULTATION", true);
     }

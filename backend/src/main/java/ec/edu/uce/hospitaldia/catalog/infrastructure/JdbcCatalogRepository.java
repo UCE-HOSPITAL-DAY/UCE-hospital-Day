@@ -34,6 +34,9 @@ class JdbcCatalogRepository implements CatalogRepository {
     private static final String FIND_PROFESSIONAL_BY_ID =
             "SELECT " + PROFESSIONAL_COLUMNS + " FROM catalog.professionals WHERE id = :id";
 
+    private static final String FIND_PROFESSIONAL_BY_USER_ID =
+            "SELECT " + PROFESSIONAL_COLUMNS + " FROM catalog.professionals WHERE user_id = :userId";
+
     private static final String FIND_WEEKLY_SCHEDULE = "SELECT day_of_week, start_time, end_time"
             + " FROM catalog.working_schedules WHERE professional_id = :professionalId AND active"
             + " ORDER BY day_of_week, start_time";
@@ -72,6 +75,14 @@ class JdbcCatalogRepository implements CatalogRepository {
     public Optional<Professional> findProfessionalById(UUID professionalId) {
         return jdbcClient.sql(FIND_PROFESSIONAL_BY_ID)
                 .param("id", professionalId)
+                .query(JdbcCatalogRepository::mapProfessional)
+                .optional();
+    }
+
+    @Override
+    public Optional<Professional> findProfessionalByUserId(UUID userId) {
+        return jdbcClient.sql(FIND_PROFESSIONAL_BY_USER_ID)
+                .param("userId", userId)
                 .query(JdbcCatalogRepository::mapProfessional)
                 .optional();
     }

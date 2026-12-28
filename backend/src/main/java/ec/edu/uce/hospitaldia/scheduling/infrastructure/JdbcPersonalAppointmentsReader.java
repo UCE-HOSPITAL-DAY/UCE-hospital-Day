@@ -72,7 +72,8 @@ class JdbcPersonalAppointmentsReader implements PersonalAppointmentsReader {
                 .optional();
     }
 
-    private static AppointmentSummary toSummary(ResultSet rs) throws SQLException {
+    // Shared with the agenda reader so both map an appointment row the same way.
+    static AppointmentSummary toSummary(ResultSet rs) throws SQLException {
         return new AppointmentSummary(
                 rs.getObject("id", UUID.class),
                 rs.getObject("professional_id", UUID.class),
