@@ -6,6 +6,7 @@ import PublicLayout from './components/landing/PublicLayout'
 import AdminPage from './pages/AdminPage'
 import AuthCallbackPage from './pages/AuthCallbackPage'
 import HomePage from './pages/HomePage'
+import MyAppointmentsPage from './pages/MyAppointmentsPage'
 import PatientPage from './pages/PatientPage'
 import ProfessionalPage from './pages/ProfessionalPage'
 
@@ -21,6 +22,7 @@ export default function App() {
           <Route element={<AppLayout />}>
             <Route element={<ProtectedRoute role="PATIENT" />}>
               <Route path="/patient" element={<PatientPage />} />
+              <Route path="/appointments" element={<MyAppointmentsPage />} />
             </Route>
             <Route element={<ProtectedRoute role="PROFESSIONAL" />}>
               <Route path="/professional" element={<ProfessionalPage />} />
