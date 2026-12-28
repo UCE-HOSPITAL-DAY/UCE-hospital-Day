@@ -23,4 +23,9 @@ class CatalogProfessionalUserBridge implements ProfessionalUserQuery {
     public Optional<UUID> userIdOf(UUID professionalId) {
         return catalogQueries.userIdOfProfessional(professionalId);
     }
+
+    @Override
+    public Optional<UUID> professionalIdOf(UUID userId) {
+        return catalogQueries.professionalIdOfUser(userId);
+    }
 }
