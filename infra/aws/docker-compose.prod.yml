@@ -29,7 +29,6 @@ services:
     build:
       context: ../../backend
     image: uce-backend:prod
-    container_name: uce_prod_backend
     environment:
       # Add the demo profile (prod,demo) in .env to load the synthetic demo catalog (DP-193).
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
@@ -48,6 +47,11 @@ services:
       SWAGGER_ENABLED: ${SWAGGER_ENABLED:-false}
     expose:
       - "8080"
+    deploy:
+      replicas: 2
+      resources:
+        limits:
+          memory: 768m
     depends_on:
       postgres:
         condition: service_healthy

@@ -241,6 +241,24 @@ To schedule a daily backup, add this line with `crontab -e` (the instance clock 
 
 The Learner Lab instance only runs while the lab is started, so a scheduled run can be missed: take a backup by hand before every deployment. The copies live on the same instance; copy them elsewhere to survive the loss of the instance.
 
+## Failover (DP-260)
+
+The backend runs as two replicas (`deploy.replicas: 2`, 768 MiB each) behind Caddy. Caddy finds them through Docker DNS every 5 seconds (`dynamic a`), balances them round robin and retries on the other one for up to 5 seconds when one does not answer. Both replicas share the same PostgreSQL and keep no state of their own, so either one can serve alone.
+
+To check it on the instance:
+
+```bash
+docker compose -f docker-compose.prod.yml ps
+docker stop uce-prod-backend-1
+for i in $(seq 1 20); do curl -s -m 8 -o /dev/null -w "%{http_code} " localhost/api/v1/units; sleep 0.5; done; echo
+docker start uce-prod-backend-1
+```
+
+Every request must answer `200` while one replica is stopped; repeat with `uce-prod-backend-2`. After changing the `Caddyfile`, recreate Caddy with `docker compose -f docker-compose.prod.yml up -d --force-recreate caddy`: the bind mount can keep the old file when Git replaces it.
+
+Both replicas run on the same instance, so this covers the failure of a process, not the loss of the instance.
+
+
 ## Stop
 
 ```bash
