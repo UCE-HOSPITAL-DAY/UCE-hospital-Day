@@ -103,7 +103,8 @@ public class AppointmentController {
                     schema = @Schema(implementation = ApiErrorResponse.class)))
     @ApiResponse(
             responseCode = "409",
-            description = "SLOT_UNAVAILABLE: the slot is not free, or the patient has another appointment then",
+            description = "SLOT_UNAVAILABLE: the slot is not free, the patient has another appointment then, "
+                    + "or a database lock conflict rolled the booking back",
             content = @Content(
                     mediaType = MediaType.APPLICATION_JSON_VALUE,
                     schema = @Schema(implementation = ApiErrorResponse.class)))

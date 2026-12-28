@@ -41,6 +41,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -177,7 +178,8 @@ class AppointmentControllerTests {
                 Arguments.of(new ResourceNotFoundException("Care unit not found"), 404, "NOT_FOUND"),
                 Arguments.of(new SlotUnavailableException("The slot is no longer available",
                         new DuplicateKeyException("secret-sql")), 409, "SLOT_UNAVAILABLE"),
-                Arguments.of(new PatientQuotaExceededException("Quota"), 422, "PATIENT_QUOTA_EXCEEDED"),
+                Arguments.of(new CannotAcquireLockException("secret-sql: deadlock detected"), 409,
+                        "SLOT_UNAVAILABLE"),                Arguments.of(new PatientQuotaExceededException("Quota"), 422, "PATIENT_QUOTA_EXCEEDED"),
                 Arguments.of(new SlotOffGridException("Grid"), 422, "SLOT_OFF_GRID"),
                 Arguments.of(new SlotOutsideBookingWindowException(), 422, "SLOT_OUTSIDE_BOOKING_WINDOW"),
                 Arguments.of(new ProfessionalNotInCareUnitException(PROFESSIONAL, UNIT), 422,

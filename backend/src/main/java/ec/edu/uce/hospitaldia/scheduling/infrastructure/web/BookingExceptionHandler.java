@@ -13,6 +13,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -39,6 +40,16 @@ class BookingExceptionHandler {
     @ExceptionHandler
     ResponseEntity<ApiErrorResponse> handle(SlotUnavailableException exception, HttpServletRequest request) {
         return build(HttpStatus.CONFLICT, "SLOT_UNAVAILABLE", exception, request);
+    }
+
+    /**
+     * A deadlock or a lock timeout in PostgreSQL rolls the booking back (DP-137). The client can choose
+     * the slot again, so it gets the same answer as a taken slot. The exception message contains SQL,
+     * so it is never sent.
+     */
+    @ExceptionHandler
+    ResponseEntity<ApiErrorResponse> handle(PessimisticLockingFailureException exception, HttpServletRequest request) {
+        return build(HttpStatus.CONFLICT, "SLOT_UNAVAILABLE", "The slot is no longer available", request);
     }
 
     @ExceptionHandler
@@ -74,7 +85,12 @@ class BookingExceptionHandler {
     /** The messages of these exceptions are written by the application and carry no internal detail. */
     private ResponseEntity<ApiErrorResponse> build(
             HttpStatus status, String code, RuntimeException exception, HttpServletRequest request) {
+        return build(status, code, exception.getMessage(), request);
+    }
+
+    private ResponseEntity<ApiErrorResponse> build(
+            HttpStatus status, String code, String message, HttpServletRequest request) {
         return ResponseEntity.status(status).body(new ApiErrorResponse(
-                status.value(), code, exception.getMessage(), clock.instant().toString(), request.getRequestURI()));
+                status.value(), code, message, clock.instant().toString(), request.getRequestURI()));
     }
 }
