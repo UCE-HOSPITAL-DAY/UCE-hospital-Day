@@ -3,6 +3,7 @@ package ec.edu.uce.hospitaldia.catalog.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -23,6 +24,16 @@ class CareUnitTests {
         assertThat(deactivated.active()).isFalse();
         assertThat(deactivated).usingRecursiveComparison().ignoringFields("active").isEqualTo(original);
         assertThat(original.active()).isTrue();
+    }
+
+    @Test
+    void tariffIsOptionalAndKeptWhenDeactivated() {
+        Optional<ServiceTariff> tariff = Optional.of(new ServiceTariff(1500, "USD"));
+        CareUnit priced =
+                new CareUnit(UUID.randomUUID(), "Medicina General", "", "CONSULTATION", true, tariff);
+
+        assertThat(priced.deactivate().tariff()).isEqualTo(tariff);
+        assertThat(unit("Medicina General", "CONSULTATION").tariff()).isEmpty();
     }
 
     @ParameterizedTest
@@ -49,5 +60,8 @@ class CareUnitTests {
         assertThatThrownBy(() -> new CareUnit(UUID.randomUUID(), "Odontología", null, "CONSULTATION", true))
                 .isInstanceOf(NullPointerException.class)
                 .hasMessage("description must not be null");
+        assertThatThrownBy(() -> new CareUnit(UUID.randomUUID(), "Odontología", "", "CONSULTATION", true, null))
+                .isInstanceOf(NullPointerException.class)
+                .hasMessage("tariff must not be null");
     }
 }

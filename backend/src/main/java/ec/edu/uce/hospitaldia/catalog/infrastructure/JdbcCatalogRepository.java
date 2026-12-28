@@ -3,6 +3,7 @@ package ec.edu.uce.hospitaldia.catalog.infrastructure;
 import ec.edu.uce.hospitaldia.catalog.application.CatalogRepository;
 import ec.edu.uce.hospitaldia.catalog.application.WeeklyScheduleEntry;import ec.edu.uce.hospitaldia.catalog.domain.CareUnit;
 import ec.edu.uce.hospitaldia.catalog.domain.Professional;
+import ec.edu.uce.hospitaldia.catalog.domain.ServiceTariff;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.DayOfWeek;
@@ -19,7 +20,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 class JdbcCatalogRepository implements CatalogRepository {
 
-    private static final String CARE_UNIT_COLUMNS = "id, name, description, type, active";
+    private static final String CARE_UNIT_COLUMNS =
+            "id, name, description, type, active, demo_tariff_minor, demo_tariff_currency";
     private static final String PROFESSIONAL_COLUMNS = "id, user_id, care_unit_id, display_name, active";
 
     private static final String FIND_ACTIVE_CARE_UNITS =
@@ -113,7 +115,17 @@ class JdbcCatalogRepository implements CatalogRepository {
                 rs.getString("name"),
                 rs.getString("description"),
                 rs.getString("type"),
-                rs.getBoolean("active"));
+                rs.getBoolean("active"),
+                mapTariff(rs));
+    }
+
+    /** The database keeps both tariff columns filled or both empty; empty means no tariff configured. */
+    private static Optional<ServiceTariff> mapTariff(ResultSet rs) throws SQLException {
+        Long amountMinor = rs.getObject("demo_tariff_minor", Long.class);
+        if (amountMinor == null) {
+            return Optional.empty();
+        }
+        return Optional.of(new ServiceTariff(amountMinor, rs.getString("demo_tariff_currency")));
     }
 
     private static Professional mapProfessional(ResultSet rs, int rowNum) throws SQLException {
