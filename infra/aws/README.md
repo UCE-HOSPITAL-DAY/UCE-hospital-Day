@@ -220,6 +220,27 @@ Do not use the admin account to sign in to the application: it belongs to the `m
 
 AWS Academy Learner Lab does not allow creating CloudFront distributions (`CreateOriginAccessControl` is denied), so the S3 + CloudFront plan of DP-21 cannot be applied there. The web app (`apps/host`) is served from this instance instead, behind Caddy at `<PUBLIC_URL>`.
 
+## Backups (DP-261)
+
+Two scripts in `scripts/` protect the data of the instance. Run them from `infra/aws`:
+
+```bash
+./scripts/backup-db.sh                              # before every deployment
+./scripts/restore-test.sh ~/backups/<file>.dump     # proves that a backup can be restored
+```
+
+`backup-db.sh` writes one custom-format dump per database (the application database and Keycloak) to `~/backups`, named `<database>-<yyyymmdd>-<hhmm>.dump` with the time in UTC, and keeps the 7 newest of each. Files without a numeric date, such as `keycloak-antes-DP-300.dump`, are never deleted. `BACKUP_DIR` and `BACKUP_KEEP` change the folder and the number of copies.
+
+`restore-test.sh` restores a dump into a throwaway `postgres:15-alpine` container, prints the number of tables per schema and removes the container. It never touches the running database.
+
+To schedule a daily backup, add this line with `crontab -e` (the instance clock is UTC, so 22:00 is 17:00 in Ecuador):
+
+```
+0 22 * * * cd $HOME/UCE-hospital-Day/infra/aws && ./scripts/backup-db.sh >> $HOME/backups/backup.log 2>&1
+```
+
+The Learner Lab instance only runs while the lab is started, so a scheduled run can be missed: take a backup by hand before every deployment. The copies live on the same instance; copy them elsewhere to survive the loss of the instance.
+
 ## Stop
 
 ```bash
