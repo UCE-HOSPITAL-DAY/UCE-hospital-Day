@@ -22,4 +22,16 @@ class CatalogProfessionalUserBridgeTests {
         assertThat(bridge.userIdOf(professionalId)).contains(userId);
         assertThat(bridge.userIdOf(UUID.randomUUID())).isEmpty();
     }
+
+    @Test
+    void returnsTheProfessionalOfTheUserFromCatalog() {
+        UUID userId = UUID.randomUUID();
+        UUID professionalId = UUID.randomUUID();
+        CatalogQueries catalogQueries = mock(CatalogQueries.class);
+        when(catalogQueries.professionalIdOfUser(userId)).thenReturn(Optional.of(professionalId));
+        CatalogProfessionalUserBridge bridge = new CatalogProfessionalUserBridge(catalogQueries);
+
+        assertThat(bridge.professionalIdOf(userId)).contains(professionalId);
+        assertThat(bridge.professionalIdOf(UUID.randomUUID())).isEmpty();
+    }
 }
