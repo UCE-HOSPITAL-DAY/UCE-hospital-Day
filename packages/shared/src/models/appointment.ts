@@ -20,3 +20,25 @@ export interface BookedAppointment {
   currency?: string
   holdExpiresAt?: string
 }
+
+/** One appointment of GET /api/v1/appointments/me, in UTC (ISO 8601). */
+export interface AppointmentSummary {
+  appointmentId: string
+  professionalId: string
+  careUnitId: string
+  start: string
+  end: string
+  status: AppointmentStatus
+  billingMode: BillingMode
+  /** Only for a cancelled appointment, for example PAYMENT_EXPIRED. */
+  cancellationReason?: string
+}
+
+/** One page of the signed-in patient's appointments, the most recent first. */
+export interface AppointmentHistory {
+  items: AppointmentSummary[]
+  /** Zero-based page number. */
+  page: number
+  size: number
+  totalItems: number
+}
