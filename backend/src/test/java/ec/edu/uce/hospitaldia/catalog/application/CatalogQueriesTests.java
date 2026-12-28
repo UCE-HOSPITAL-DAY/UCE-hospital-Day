@@ -101,6 +101,19 @@ class CatalogQueriesTests {
         assertThatThrownBy(() -> queries.weeklyScheduleOf(UUID.randomUUID()))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
+    
+    @Test
+    void userIdOfProfessionalIncludesInactiveProfessionals() {
+        CareUnit general = repository.add(unit("Medicina General"));
+        Professional luis = repository.add(professional(general, "Dr. Luis Vera").deactivate());
+
+        assertThat(queries.userIdOfProfessional(luis.id())).contains(luis.userId());
+    }
+
+    @Test
+    void userIdOfAnUnknownProfessionalIsEmpty() {
+        assertThat(queries.userIdOfProfessional(UUID.randomUUID())).isEmpty();
+    }
         private static CareUnit unit(String name) {
         return new CareUnit(UUID.randomUUID(), name, "Consulta", "CONSULTATION", true);
     }

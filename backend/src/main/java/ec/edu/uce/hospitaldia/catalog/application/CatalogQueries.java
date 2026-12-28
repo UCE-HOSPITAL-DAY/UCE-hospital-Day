@@ -6,6 +6,7 @@ import ec.edu.uce.hospitaldia.shared.error.ResourceNotFoundException;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -76,5 +77,15 @@ public class CatalogQueries {
         Objects.requireNonNull(from, "from must not be null");
         Objects.requireNonNull(to, "to must not be null");
         return catalogRepository.findClosedDates(from, to);
+    }
+
+    /**
+     * Returns the Identity user of a professional, or empty when the professional does not exist.
+     * Inactive professionals are included, so they keep access to their past appointments.
+     */
+    @Transactional(readOnly = true)
+    public Optional<UUID> userIdOfProfessional(UUID professionalId) {
+        Objects.requireNonNull(professionalId, "professionalId must not be null");
+        return catalogRepository.findProfessionalById(professionalId).map(Professional::userId);
     }
 }

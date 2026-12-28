@@ -3,12 +3,14 @@ package ec.edu.uce.hospitaldia.scheduling.infrastructure;
 import ec.edu.uce.hospitaldia.scheduling.application.AppointmentHistoryPage;
 import ec.edu.uce.hospitaldia.scheduling.application.AppointmentSummary;
 import ec.edu.uce.hospitaldia.scheduling.application.PersonalAppointmentsReader;
+import ec.edu.uce.hospitaldia.scheduling.application.StoredAppointment;
 import ec.edu.uce.hospitaldia.scheduling.domain.AppointmentStatus;
 import ec.edu.uce.hospitaldia.scheduling.domain.BillingMode;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -33,6 +35,13 @@ class JdbcPersonalAppointmentsReader implements PersonalAppointmentsReader {
             WHERE patient_id = :patientId
             """;
 
+    private static final String FIND_BY_ID = """
+            SELECT id, patient_id, professional_id, care_unit_id, start_time, end_time,
+                   status, billing_mode, cancellation_reason
+            FROM scheduling.appointments
+            WHERE id = :id
+            """;
+
     private final JdbcClient jdbcClient;
 
     JdbcPersonalAppointmentsReader(JdbcClient jdbcClient) {
@@ -52,6 +61,15 @@ class JdbcPersonalAppointmentsReader implements PersonalAppointmentsReader {
                 .query(Long.class)
                 .single();
         return new AppointmentHistoryPage(items, page, size, totalItems);
+    }
+
+    @Override
+    public Optional<StoredAppointment> findById(UUID appointmentId) {
+        return jdbcClient.sql(FIND_BY_ID)
+                .param("id", appointmentId)
+                .query((rs, rowNum) -> new StoredAppointment(
+                        rs.getObject("patient_id", UUID.class), toSummary(rs)))
+                .optional();
     }
 
     private static AppointmentSummary toSummary(ResultSet rs) throws SQLException {
