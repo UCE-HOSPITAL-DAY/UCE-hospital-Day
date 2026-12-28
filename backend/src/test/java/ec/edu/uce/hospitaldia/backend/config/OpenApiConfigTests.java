@@ -36,6 +36,9 @@ class OpenApiConfigTests {
                 .andExpect(jsonPath("$.info.title").value("UCE Day Hospital API"))
                 .andExpect(jsonPath("$.paths['/api/v1/auth/me']").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/professionals/{professionalId}/availability']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/appointments/me'].get.parameters[*].name",
+                        containsInAnyOrder("page", "size")))
+                .andExpect(jsonPath("$.paths['/api/v1/appointments/{appointmentId}'].get").exists())
                 .andExpect(jsonPath(BOOKING + ".requestBody.content['application/json'].schema['$ref']")
                         .value("#/components/schemas/BookAppointmentRequest"))
                 .andExpect(jsonPath(BOOKING + ".responses.keys()", containsInAnyOrder(
