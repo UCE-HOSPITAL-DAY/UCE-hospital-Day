@@ -1,4 +1,4 @@
-
+#!/usr/bin/env bash
 set -euo pipefail
 
 backup_dir="${BACKUP_DIR:-$HOME/backups}"
