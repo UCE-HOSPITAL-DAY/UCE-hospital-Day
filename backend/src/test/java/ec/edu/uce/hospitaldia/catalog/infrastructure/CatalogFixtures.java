@@ -21,6 +21,15 @@ final class CatalogFixtures {
         return id;
     }
 
+    static void setTariff(JdbcClient jdbc, UUID careUnitId, long amountMinor, String currency) {
+        jdbc.sql("""
+                UPDATE catalog.care_units SET demo_tariff_minor = :amountMinor, demo_tariff_currency = :currency
+                WHERE id = :id
+                """)
+                .param("id", careUnitId).param("amountMinor", amountMinor).param("currency", currency)
+                .update();
+    }
+
     static UUID insertProfessional(JdbcClient jdbc, UUID careUnitId, String displayName, boolean active) {
         UUID id = UUID.randomUUID();
         jdbc.sql("""
