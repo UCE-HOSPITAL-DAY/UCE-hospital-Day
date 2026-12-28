@@ -1,9 +1,14 @@
 package ec.edu.uce.hospitaldia.scheduling.infrastructure;
 
 import ec.edu.uce.hospitaldia.scheduling.application.AppointmentRepository;
+import ec.edu.uce.hospitaldia.scheduling.application.LockedAppointment;
 import ec.edu.uce.hospitaldia.scheduling.application.SlotUnavailableException;
 import ec.edu.uce.hospitaldia.scheduling.domain.Appointment;
+import ec.edu.uce.hospitaldia.scheduling.domain.AppointmentStatus;
+import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Optional;
+import java.util.UUID;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -19,6 +24,19 @@ class JdbcAppointmentRepository implements AppointmentRepository {
             VALUES
                 (:id, :patientId, :professionalId, :careUnitId, :startTime, :endTime,
                  :status, :billingMode, :scheduleRevision)
+            """;
+
+    private static final String LOCK_FOR_CHANGE = """
+            SELECT patient_id, status, start_time
+            FROM scheduling.appointments
+            WHERE id = :id
+            FOR UPDATE
+            """;
+
+    private static final String MARK_CANCELLED = """
+            UPDATE scheduling.appointments
+            SET status = 'CANCELLED', cancellation_reason = :reason, updated_at = now()
+            WHERE id = :id
             """;
 
     // Unique indexes of V7 that allow one active appointment per start time.
@@ -38,6 +56,25 @@ class JdbcAppointmentRepository implements AppointmentRepository {
         } catch (DuplicateKeyException duplicate) {
             throw translate(duplicate);
         }
+    }
+
+    @Override
+    public Optional<LockedAppointment> lockForChange(UUID appointmentId) {
+        return jdbcClient.sql(LOCK_FOR_CHANGE)
+                .param("id", appointmentId)
+                .query((rs, rowNum) -> new LockedAppointment(
+                        rs.getObject("patient_id", UUID.class),
+                        AppointmentStatus.valueOf(rs.getString("status")),
+                        rs.getObject("start_time", OffsetDateTime.class).toInstant()))
+                .optional();
+    }
+
+    @Override
+    public void markCancelled(UUID appointmentId, String reason) {
+        jdbcClient.sql(MARK_CANCELLED)
+                .param("id", appointmentId)
+                .param("reason", reason)
+                .update();
     }
 
     private static RuntimeException translate(DuplicateKeyException duplicate) {

@@ -19,4 +19,10 @@ public interface PaidReservationHolds {
      * @param expiresAt time when the hold ends if the payment has not been verified
      */
     void open(UUID appointmentId, long amountMinor, String currency, Instant expiresAt);
+
+    /**
+     * Sets the PENDING payment of the appointment to EXPIRED, so it can no longer be paid. It does
+     * nothing when there is no pending payment; it never refunds.
+     */
+    void expire(UUID appointmentId);
 }
