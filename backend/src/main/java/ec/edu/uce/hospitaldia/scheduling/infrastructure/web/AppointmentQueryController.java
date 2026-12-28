@@ -3,6 +3,7 @@ package ec.edu.uce.hospitaldia.scheduling.infrastructure.web;
 import ec.edu.uce.hospitaldia.scheduling.application.AppointmentViewer;
 import ec.edu.uce.hospitaldia.scheduling.application.GetAppointmentDetail;
 import ec.edu.uce.hospitaldia.scheduling.application.ListPersonalAppointments;
+import ec.edu.uce.hospitaldia.shared.security.Role;
 import ec.edu.uce.hospitaldia.shared.web.ApiErrorResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -30,7 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AppointmentQueryController {
 
     private static final String DEFAULT_SIZE = "10";
-    private static final String ADMIN_AUTHORITY = "ROLE_ADMIN";
+    private static final String ADMIN_AUTHORITY = Role.ADMIN.authority();
 
     private final ListPersonalAppointments listPersonalAppointments;
     private final GetAppointmentDetail getAppointmentDetail;
