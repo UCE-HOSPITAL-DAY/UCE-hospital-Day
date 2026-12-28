@@ -90,6 +90,16 @@ class JdbcCatalogRepositoryTests {
     }
 
     @Test
+    void professionalCanBeFoundByUserEvenWhenInactive() {
+        UUID general = insertCareUnit(jdbc, "Zz Medicina General", true);
+        UUID inactive = insertProfessional(jdbc, general, "Inactivo", false);
+        UUID userId = repository.findProfessionalById(inactive).orElseThrow().userId();
+
+        assertThat(repository.findProfessionalByUserId(userId)).get().extracting(Professional::id).isEqualTo(inactive);
+        assertThat(repository.findProfessionalByUserId(UUID.randomUUID())).isEmpty();
+    }
+
+    @Test
     void weeklyScheduleIsOrderedByDayAndStartTime() {
         UUID general = insertCareUnit(jdbc, "Zz Medicina General", true);
         UUID ana = insertProfessional(jdbc, general, "Ana Torres", true);
