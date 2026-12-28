@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ThemeProvider } from '@mui/material'
 import type { UserRole } from '@uce/shared'
 import AppLayout from '../components/AppLayout'
-import { homePathFor, menuFor } from '../config/navigation'
+import { homePathFor, menuFor, upcomingFor } from '../config/navigation'
 import AuthCallbackPage from '../pages/AuthCallbackPage'
 import { theme } from '../styles/theme'
 
@@ -74,6 +74,37 @@ describe('signed-in menu', () => {
     const links = within(screen.getByRole('navigation', { name: 'Principal' })).getAllByRole('link')
     expect(links.map((link) => link.getAttribute('href'))).toEqual([path])
     expect(links[0].textContent).toBe(label)
+  })
+})
+
+describe('upcoming menu entries', () => {
+  it('gives only an ADMIN the entries whose screens are not built yet', () => {
+    expect(upcomingFor(['ADMIN']).map((item) => item.label)).toEqual(['Servicios y médicos', 'Reportes'])
+    expect(upcomingFor(['PATIENT'])).toEqual([])
+    expect(upcomingFor(['PROFESSIONAL'])).toEqual([])
+  })
+
+  it('shows them to an ADMIN as "Pronto" entries that cannot be opened', () => {
+    signedInWith(['ADMIN'])
+    render(
+      <ThemeProvider theme={theme}>
+        <MemoryRouter initialEntries={['/admin']}>
+          <Routes>
+            <Route element={<AppLayout />}>
+              <Route path="/admin" element={<p>Contenido</p>} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </ThemeProvider>,
+    )
+
+    const menu = within(screen.getByRole('navigation', { name: 'Principal' }))
+    expect(menu.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/admin'])
+    for (const label of ['Servicios y médicos', 'Reportes']) {
+      const entry = menu.getByRole('button', { name: new RegExp(label) })
+      expect(entry.getAttribute('aria-disabled')).toBe('true')
+      expect(within(entry).getByText('Pronto')).toBeTruthy()
+    }
   })
 })
 
