@@ -88,4 +88,14 @@ public class CatalogQueries {
         Objects.requireNonNull(professionalId, "professionalId must not be null");
         return catalogRepository.findProfessionalById(professionalId).map(Professional::userId);
     }
+
+    /**
+     * Returns the professional linked to an Identity user, or empty when the user is not a
+     * professional. Inactive professionals are included, so they keep seeing their past agenda.
+     */
+    @Transactional(readOnly = true)
+    public Optional<UUID> professionalIdOfUser(UUID userId) {
+        Objects.requireNonNull(userId, "userId must not be null");
+        return catalogRepository.findProfessionalByUserId(userId).map(Professional::id);
+    }
 }
