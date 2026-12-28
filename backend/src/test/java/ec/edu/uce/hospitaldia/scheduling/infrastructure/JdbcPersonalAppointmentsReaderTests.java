@@ -118,6 +118,22 @@ class JdbcPersonalAppointmentsReaderTests {
             assertThat(appointment.end()).isEqualTo(at(4).plus(SLOT));
         });
     }
+    
+    @Test
+    void findsOneAppointmentWithItsOwner() {
+        UUID id = insert(PATIENT, at(0), "CANCELLED");
+
+        assertThat(history.findById(id)).hasValueSatisfying(stored -> {
+            assertThat(stored.patientId()).isEqualTo(PATIENT);
+            assertThat(stored.summary().id()).isEqualTo(id);
+            assertThat(stored.summary().status()).isEqualTo(CANCELLED);
+        });
+    }
+
+    @Test
+    void findsNothingForAnUnknownIdentifier() {
+        assertThat(history.findById(UUID.randomUUID())).isEmpty();
+    }
 
     private static Instant at(int slot) {
         return EIGHT.plus(SLOT.multipliedBy(slot));
