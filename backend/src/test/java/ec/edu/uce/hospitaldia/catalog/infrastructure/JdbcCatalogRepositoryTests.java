@@ -3,14 +3,17 @@ package ec.edu.uce.hospitaldia.catalog.infrastructure;
 import static ec.edu.uce.hospitaldia.catalog.infrastructure.CatalogFixtures.insertCareUnit;
 import static ec.edu.uce.hospitaldia.catalog.infrastructure.CatalogFixtures.insertProfessional;
 import static ec.edu.uce.hospitaldia.catalog.infrastructure.CatalogFixtures.insertSchedule;
+import static ec.edu.uce.hospitaldia.catalog.infrastructure.CatalogFixtures.setTariff;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ec.edu.uce.hospitaldia.backend.BackendApplication;
 import ec.edu.uce.hospitaldia.catalog.application.WeeklyScheduleEntry;
 import ec.edu.uce.hospitaldia.catalog.domain.CareUnit;
 import ec.edu.uce.hospitaldia.catalog.domain.Professional;
+import ec.edu.uce.hospitaldia.catalog.domain.ServiceTariff;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -64,6 +67,21 @@ class JdbcCatalogRepositoryTests {
 
         assertThat(repository.findCareUnitById(inactive)).get().extracting(CareUnit::active).isEqualTo(false);
         assertThat(repository.findCareUnitById(UUID.randomUUID())).isEmpty();
+    }
+
+    @Test
+    void careUnitsAreReadWithAndWithoutTariff() {
+        UUID priced = insertCareUnit(jdbc, "Zz Medicina General", true);
+        UUID unpriced = insertCareUnit(jdbc, "Zz Psicología", true);
+        setTariff(jdbc, priced, 1500, "USD");
+        ServiceTariff tariff = new ServiceTariff(1500, "USD");
+
+        assertThat(repository.findCareUnitById(priced).orElseThrow().tariff()).contains(tariff);
+        assertThat(repository.findCareUnitById(unpriced).orElseThrow().tariff()).isEmpty();
+        assertThat(repository.findActiveCareUnits())
+                .filteredOn(unit -> unit.id().equals(priced) || unit.id().equals(unpriced))
+                .extracting(CareUnit::tariff)
+                .containsExactly(Optional.of(tariff), Optional.empty());
     }
 
     @Test
