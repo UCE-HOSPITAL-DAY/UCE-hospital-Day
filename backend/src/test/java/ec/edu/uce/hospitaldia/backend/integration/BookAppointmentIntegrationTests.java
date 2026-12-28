@@ -60,6 +60,12 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  * DP-136: a closure and a booking of the same day are serialized by the day lock (BR-14).
  * Only the clock and the tariff, which Catalog does not publish yet, are replaced. The tests are not
  * transactional, so the commits and rollbacks are those of the use case.
+ *
+ * <p>DP-138 race harness: the races are reproducible because each test controls the order of the
+ * transactions instead of relying on timing. A {@link CountDownLatch} starts two bookings together, a
+ * {@link CyclicBarrier} in the occupied-slots read makes both read before either one inserts, and
+ * {@code pg_locks} shows when a transaction is really waiting for an advisory lock. Run them with
+ * {@code ./mvnw test -Dtest=BookAppointmentIntegrationTests} (Docker is required).
  */
 @SpringBootTest(classes = BackendApplication.class, properties = "spring.flyway.enabled=true")
 @ActiveProfiles("test")
@@ -195,6 +201,75 @@ class BookAppointmentIntegrationTests {
     }
 
     @Test
+    void aPatientBookingTwoProfessionalsAtTheSameTimeTogetherGetsOnlyOne() throws Exception {
+        UUID patient = UUID.randomUUID();
+        UUID otherUnit = insertCareUnit("Odontología");
+        UUID otherProfessional = insertProfessional(otherUnit);
+        // Both start together; the patient lock makes the second one wait for the first commit.
+        CountDownLatch start = new CountDownLatch(1);
+
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        List<Optional<RuntimeException>> results;
+        try {
+            Future<Optional<RuntimeException>> first = pool.submit(() -> {
+                start.await();
+                return tryBooking(command(patient, STUDENT, professional, careUnit));
+            });
+            Future<Optional<RuntimeException>> second = pool.submit(() -> {
+                start.await();
+                return tryBooking(command(patient, STUDENT, otherProfessional, otherUnit));
+            });
+            start.countDown();
+            results = List.of(first.get(60, SECONDS), second.get(60, SECONDS));
+        } finally {
+            pool.shutdownNow();
+        }
+
+        assertThat(results.stream().flatMap(Optional::stream)).singleElement()
+                .isInstanceOf(SlotUnavailableException.class);
+        assertThat(count("scheduling.appointments")).isEqualTo(1);
+    }
+
+    @Test
+    void adjacentSlotsOfTheSameProfessionalCanBeBookedTogether() throws Exception {
+        // Both bookings hold the shared day lock at the same time and read before either one inserts.
+        CyclicBarrier bothReadTheSlots = new CyclicBarrier(2);
+        doAnswer(invocation -> {
+            Object occupied = invocation.callRealMethod();
+            bothReadTheSlots.await(30, SECONDS);
+            return occupied;
+        }).when(occupiedSlots).occupiedSlotsOf(any(), any(), any());
+
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<Appointment> nine = pool.submit(() -> bookAppointment.book(new BookAppointmentCommand(
+                    UUID.randomUUID(), STUDENT, professional, careUnit, NINE)));
+            Future<Appointment> nineFifteen = pool.submit(() -> bookAppointment.book(new BookAppointmentCommand(
+                    UUID.randomUUID(), STUDENT, professional, careUnit, NINE.plus(Duration.ofMinutes(15)))));
+            nine.get(60, SECONDS);
+            nineFifteen.get(60, SECONDS);
+        } finally {
+            pool.shutdownNow();
+        }
+
+        assertThat(count("scheduling.appointments")).isEqualTo(2);
+    }
+
+    @Test
+    void theClosureListsOnlyTheActiveAppointmentsOfThatGuayaquilDay() {
+        UUID mondayMorning = insertAppointment(Instant.parse("2027-03-01T13:00:00Z"), "CONFIRMED");
+        UUID mondayEvening = insertAppointment(Instant.parse("2027-03-02T01:00:00Z"), "PENDING"); // Tuesday in UTC
+        insertAppointment(Instant.parse("2027-03-01T14:00:00Z"), "CANCELLED");
+        insertAppointment(Instant.parse("2027-03-01T04:00:00Z"), "CONFIRMED"); // Sunday 23:00 in Guayaquil
+        insertAppointment(Instant.parse("2027-03-02T13:00:00Z"), "CONFIRMED"); // Tuesday
+
+        List<UUID> affected = new TransactionTemplate(transactionManager)
+                .execute(status -> closedDayLock.lockForClosure(MONDAY));
+
+        assertThat(affected).containsExactly(mondayMorning, mondayEvening);
+    }
+
+    @Test
     void aClosureCommittedFirstRejectsTheBookingOfThatDay() throws Exception {
         TransactionTemplate closureTransaction = new TransactionTemplate(transactionManager);
         ExecutorService pool = Executors.newSingleThreadExecutor();
@@ -254,8 +329,12 @@ class BookAppointmentIntegrationTests {
     }
 
     private Optional<RuntimeException> tryToBook() {
+        return tryBooking(command(UUID.randomUUID(), EMPLOYEE, professional, careUnit));
+    }
+
+    private Optional<RuntimeException> tryBooking(BookAppointmentCommand command) {
         try {
-            bookAppointment.book(command(UUID.randomUUID(), EMPLOYEE, professional, careUnit));
+            bookAppointment.book(command);
             return Optional.empty();
         } catch (RuntimeException rejected) {
             return Optional.of(rejected);
@@ -265,6 +344,25 @@ class BookAppointmentIntegrationTests {
     private static BookAppointmentCommand command(
             UUID patient, PatientEmail email, UUID professionalId, UUID careUnitId) {
         return new BookAppointmentCommand(patient, email, professionalId, careUnitId, NINE);
+    }
+
+    /** Inserts an appointment directly, with its own patient, professional and care unit. */
+    private UUID insertAppointment(Instant start, String status) {
+        UUID id = UUID.randomUUID();
+        jdbc.sql("""
+                INSERT INTO scheduling.appointments
+                    (id, patient_id, professional_id, care_unit_id, start_time, end_time, status, billing_mode)
+                VALUES (:id, :patientId, :professionalId, :careUnitId, :start, :end, :status, 'FREE_STUDENT')
+                """)
+                .param("id", id)
+                .param("patientId", UUID.randomUUID())
+                .param("professionalId", UUID.randomUUID())
+                .param("careUnitId", UUID.randomUUID())
+                .param("start", start.atOffset(ZoneOffset.UTC))
+                .param("end", start.plus(Duration.ofMinutes(15)).atOffset(ZoneOffset.UTC))
+                .param("status", status)
+                .update();
+        return id;
     }
 
     private void insertClosedDay(LocalDate day) {
