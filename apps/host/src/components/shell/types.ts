@@ -5,3 +5,9 @@ export interface NavItem {
   label: string
   icon: ElementType
 }
+
+/** A menu entry whose screen is not ready yet: it is shown as "Pronto" and cannot be opened. */
+export interface UpcomingNavItem {
+  label: string
+  icon: ElementType
+}
