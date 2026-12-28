@@ -1,5 +1,5 @@
 import { Outlet } from 'react-router-dom'
-import { menuFor } from '../config/navigation'
+import { menuFor, upcomingFor } from '../config/navigation'
 import { useRoles } from '../hooks/useRoles'
 import AppShell from './shell/AppShell'
 
@@ -8,7 +8,7 @@ export default function AppLayout() {
   const { roles } = useRoles()
 
   return (
-    <AppShell items={menuFor(roles)}>
+    <AppShell items={menuFor(roles)} upcoming={upcomingFor(roles)}>
       <Outlet />
     </AppShell>
   )
