@@ -1,6 +1,6 @@
 import type { UserRole } from '@uce/shared'
-import { AgendaIcon, DashboardIcon, EventIcon } from '../components/shell/icons'
-import type { NavItem } from '../components/shell/types'
+import { AgendaIcon, CrossIcon, DashboardIcon, EventIcon, ReportIcon } from '../components/shell/icons'
+import type { NavItem, UpcomingNavItem } from '../components/shell/types'
 
 export interface RoleNavItem extends NavItem {
   /** Only users with this role see the entry. */
@@ -28,4 +28,20 @@ export function menuFor(roles: UserRole[]): RoleNavItem[] {
  */
 export function homePathFor(roles: UserRole[]): string {
   return menuFor(roles)[0]?.to ?? '/'
+}
+
+export interface RoleUpcomingItem extends UpcomingNavItem {
+  /** Only users with this role see the entry. */
+  role: UserRole
+}
+
+/** Entries of the approved design whose screens are not built yet: shown as "Pronto". */
+export const upcomingMenu: RoleUpcomingItem[] = [
+  { label: 'Servicios y médicos', icon: CrossIcon, role: 'ADMIN' },
+  { label: 'Reportes', icon: ReportIcon, role: 'ADMIN' },
+]
+
+/** Upcoming entries that a user with these roles can see, in menu order. */
+export function upcomingFor(roles: UserRole[]): RoleUpcomingItem[] {
+  return upcomingMenu.filter((item) => roles.includes(item.role))
 }

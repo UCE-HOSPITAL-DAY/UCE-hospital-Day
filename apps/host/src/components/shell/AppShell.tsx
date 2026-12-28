@@ -5,14 +5,15 @@ import { useTheme } from '@mui/material/styles'
 import AppHeader from './AppHeader'
 import SideNav from './SideNav'
 import { HEADER_HEIGHT, MAIN_CONTENT_ID, SIDEBAR_WIDTH } from './layout'
-import type { NavItem } from './types'
+import type { NavItem, UpcomingNavItem } from './types'
 
 interface AppShellProps {
   items: NavItem[]
+  upcoming?: UpcomingNavItem[]
   children: ReactNode
 }
 
-export default function AppShell({ items, children }: AppShellProps) {
+export default function AppShell({ items, upcoming, children }: AppShellProps) {
   const theme = useTheme()
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'))
   const [menuOpen, setMenuOpen] = useState(false)
@@ -52,7 +53,7 @@ export default function AppShell({ items, children }: AppShellProps) {
           }}
           slotProps={{ paper: { sx: drawerPaper } }}
         >
-          <SideNav items={items} onNavigate={closeMenu} />
+          <SideNav items={items} upcoming={upcoming} onNavigate={closeMenu} />
         </Drawer>
         <Box
           component="main"
