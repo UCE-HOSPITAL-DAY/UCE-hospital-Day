@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 set -euo pipefail
 
 dump="${1:?Usage: restore-test.sh <backup.dump>}"
