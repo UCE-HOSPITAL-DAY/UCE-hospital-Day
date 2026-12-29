@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { ThemeProvider } from '@mui/material'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiRequestError } from '@uce/shared'
@@ -35,7 +35,10 @@ beforeEach(() => {
   apiClient.createCheckout.mockReset()
   redirectTo.mockReset()
 })
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
 
 describe('payment action', () => {
   it('shows the minutes left and opens the Stripe page when the patient pays', async () => {
@@ -54,6 +57,24 @@ describe('payment action', () => {
   it('offers no payment once the hold has ended', () => {
     renderAction(aMinuteAgo())
 
+    expect(screen.getByText(/El plazo para pagar venció/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Pagar ahora' })).toBeNull()
+  })
+
+  it('counts the minutes down and removes the button when the hold ends while the screen is open', () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] })
+    renderAction(inThirtyMinutes())
+    expect(screen.getByText('Te quedan 30 min para pagar.')).toBeTruthy()
+
+    act(() => {
+      vi.advanceTimersByTime(20 * 60_000)
+    })
+    expect(screen.getByText('Te quedan 10 min para pagar.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Pagar ahora' })).toBeTruthy()
+
+    act(() => {
+      vi.advanceTimersByTime(10 * 60_000)
+    })
     expect(screen.getByText(/El plazo para pagar venció/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Pagar ahora' })).toBeNull()
   })
