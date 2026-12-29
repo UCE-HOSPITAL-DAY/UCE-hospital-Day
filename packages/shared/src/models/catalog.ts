@@ -47,3 +47,28 @@ export interface UpdateCareUnitRequest {
   active?: boolean
   tariff?: CareUnitTariff | null
 }
+
+/** Professional as the administrator sees it, active or not, returned by /api/v1/admin/professionals. */
+export interface AdminProfessional {
+  id: string
+  userId: string
+  careUnitId: string
+  displayName: string
+  active: boolean
+}
+
+/** One page of the professionals returned by GET /api/v1/admin/professionals. */
+export interface AdminProfessionalPage {
+  items: AdminProfessional[]
+  /** Zero-based page number. */
+  page: number
+  size: number
+  totalItems: number
+}
+
+/** Fields to change with PATCH /api/v1/admin/professionals/{id}: a missing field stays as it is. */
+export interface UpdateProfessionalRequest {
+  careUnitId?: string
+  displayName?: string
+  active?: boolean
+}

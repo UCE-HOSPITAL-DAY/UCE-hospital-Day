@@ -3,10 +3,13 @@ export type { ApiError } from './api-error'
 export type {
   AdminCareUnit,
   AdminCareUnitPage,
+  AdminProfessional,
+  AdminProfessionalPage,
   CareUnit,
   CareUnitTariff,
   Professional,
   UpdateCareUnitRequest,
+  UpdateProfessionalRequest,
 } from './catalog'
 export type { AvailabilitySlot, ProfessionalAvailability } from './availability'
 export type {
