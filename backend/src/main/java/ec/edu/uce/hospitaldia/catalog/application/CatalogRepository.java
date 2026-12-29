@@ -59,6 +59,40 @@ public interface CatalogRepository {
     /** Returns the professional linked to the given Identity user, whether it is active or not. */
     Optional<Professional> findProfessionalByUserId(UUID userId);
 
+    /**
+     * Returns the professional and locks it until the end of the transaction, so that a change based on
+     * its current values does not overwrite another one.
+     */
+    Optional<Professional> findProfessionalForUpdate(UUID professionalId);
+
+    /**
+     * Returns up to {@code limit} active and inactive professionals ordered by display name, after skipping
+     * {@code offset}. Professionals with the same name keep a stable order between pages.
+     */
+    List<Professional> findProfessionals(int limit, long offset);
+
+    /** Returns the number of active and inactive professionals. */
+    long countProfessionals();
+
+    /**
+     * Inserts a new professional.
+     *
+     * @throws ProfessionalUserTakenException when the user is already linked to another professional
+     */
+    void insertProfessional(Professional professional);
+
+    /**
+     * Saves the care unit and display name of an existing professional. The active flag is not written,
+     * so an update cannot reactivate a professional that is being deactivated at the same time.
+     */
+    void updateProfessionalDetails(Professional professional);
+
+    /** Marks the professional as inactive; returns {@code false} when it does not exist. */
+    boolean deactivateProfessional(UUID professionalId);
+
+    /** Marks the professional as active; returns {@code false} when it does not exist. */
+    boolean activateProfessional(UUID professionalId);
+
     /** Returns the weekly schedule of the given professional, ordered by day and start time. */
     List<WeeklyScheduleEntry> findWeeklySchedule(UUID professionalId);
 
