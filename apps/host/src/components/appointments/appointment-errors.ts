@@ -33,3 +33,25 @@ export function describeCancellationError(error: unknown): string {
   }
   return describeAppointmentsError(error)
 }
+
+const reschedulingMessagesByCode: Record<string, string> = {
+  APPOINTMENT_NOT_CONFIRMED: 'Solo se puede reprogramar una cita confirmada.',
+  RESCHEDULE_DEADLINE_PASSED:
+    'Ya no puedes reprogramar esta cita: solo se puede hasta 30 minutos antes del inicio.',
+  SLOT_UNAVAILABLE: 'Ese horario ya no está disponible. Elige otro.',
+  SLOT_OUTSIDE_BOOKING_WINDOW: 'El nuevo horario debe empezar entre 1 y 24 horas desde ahora.',
+  PATIENT_QUOTA_EXCEEDED:
+    'Con ese horario superarías tu límite de citas: máximo 2 activas y 1 por unidad y día.',
+  PROFESSIONAL_NOT_IN_CARE_UNIT:
+    'El profesional ya no atiende en esta unidad. Cancela la cita y reserva de nuevo.',
+  PATIENT_PROFILE_REQUIRED: 'Necesitas completar tu perfil de paciente antes de reprogramar citas.',
+}
+
+/** Readable message for each way rescheduling an appointment can fail. */
+export function describeReschedulingError(error: unknown): string {
+  if (!(error instanceof ApiRequestError)) return 'Error inesperado al reprogramar la cita.'
+  if (error.status === 403) return 'Necesitas el rol de paciente para reprogramar citas.'
+  if (error.status === 404) return 'No encontramos esta cita. Actualiza tu lista de citas.'
+  const code = error.body?.code
+  return (code && reschedulingMessagesByCode[code]) || describeAppointmentsError(error)
+}
