@@ -2,6 +2,7 @@ import {
   Button,
   Chip,
   Paper,
+  Stack,
   Table,
   TableBody,
   TableCell,
@@ -10,6 +11,7 @@ import {
   TableRow,
   Typography,
 } from '@mui/material'
+import { Link as RouterLink } from 'react-router-dom'
 import type { AdminProfessional } from '@uce/shared'
 
 interface ProfessionalsTableProps {
@@ -23,7 +25,7 @@ export default function ProfessionalsTable({ professionals, unitNames, onEdit }:
   return (
     // On small screens the table scrolls inside its box instead of widening the page.
     <TableContainer component={Paper} variant="outlined" sx={{ overflowX: 'auto' }}>
-      <Table aria-label="Profesionales" sx={{ minWidth: 560 }}>
+      <Table aria-label="Profesionales" sx={{ minWidth: 640 }}>
         <TableHead>
           <TableRow>
             <TableCell>Profesional</TableCell>
@@ -47,15 +49,27 @@ export default function ProfessionalsTable({ professionals, unitNames, onEdit }:
                 />
               </TableCell>
               <TableCell align="right">
-                <Button
-                  variant="outlined"
-                  size="small"
-                  aria-label={`Editar ${professional.displayName}`}
-                  onClick={() => onEdit(professional)}
-                  sx={{ minHeight: 44 }}
-                >
-                  Editar
-                </Button>
+                <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+                  <Button
+                    component={RouterLink}
+                    to={`/admin/professionals/${encodeURIComponent(professional.id)}/schedules`}
+                    variant="outlined"
+                    size="small"
+                    aria-label={`Horarios de ${professional.displayName}`}
+                    sx={{ minHeight: 44 }}
+                  >
+                    Horarios
+                  </Button>
+                  <Button
+                    variant="outlined"
+                    size="small"
+                    aria-label={`Editar ${professional.displayName}`}
+                    onClick={() => onEdit(professional)}
+                    sx={{ minHeight: 44 }}
+                  >
+                    Editar
+                  </Button>
+                </Stack>
               </TableCell>
             </TableRow>
           ))}
