@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AppointmentStatus, AppointmentSummary } from '@uce/shared'
-import { activeAppointments, nextAppointment, canTryToCancel } from '../utils/appointment-summary'
+import {activeAppointments,canTryToCancel,canTryToReschedule,nextAppointment,} from '../utils/appointment-summary'
 
 function appointment(start: string, status: AppointmentStatus = 'CONFIRMED'): AppointmentSummary {
   return {
@@ -50,5 +50,15 @@ describe('canTryToCancel', () => {
     expect(canTryToCancel(appointment('2027-03-01T14:00:00Z', 'CANCELLED'), now)).toBe(false)
     expect(canTryToCancel(appointment('2027-03-01T14:00:00Z', 'ATTENDED'), now)).toBe(false)
     expect(canTryToCancel(appointment('2027-03-01T11:00:00Z'), now)).toBe(false)
+  })
+})
+
+describe('canTryToReschedule', () => {
+  it('offers rescheduling only for a confirmed appointment that has not started', () => {
+    expect(canTryToReschedule(appointment('2027-03-01T14:00:00Z'), now)).toBe(true)
+    expect(canTryToReschedule(appointment('2027-03-01T14:00:00Z', 'PENDING'), now)).toBe(false)
+    expect(canTryToReschedule(appointment('2027-03-01T14:00:00Z', 'CANCELLED'), now)).toBe(false)
+    expect(canTryToReschedule(appointment('2027-03-01T14:00:00Z', 'ATTENDED'), now)).toBe(false)
+    expect(canTryToReschedule(appointment('2027-03-01T11:00:00Z'), now)).toBe(false)
   })
 })
