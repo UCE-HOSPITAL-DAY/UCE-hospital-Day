@@ -1,6 +1,7 @@
 package ec.edu.uce.hospitaldia.scheduling.application;
 
 import ec.edu.uce.hospitaldia.scheduling.domain.AppointmentCancelled;
+import ec.edu.uce.hospitaldia.scheduling.domain.AppointmentRescheduled;
 
 /**
  * Output port that stores appointment events in the current transaction (ADR-07). If the transaction
@@ -10,4 +11,6 @@ import ec.edu.uce.hospitaldia.scheduling.domain.AppointmentCancelled;
 public interface AppointmentEvents {
 
     void record(AppointmentCancelled event);
+
+    void record(AppointmentRescheduled event);
 }

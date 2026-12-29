@@ -8,6 +8,7 @@ import static org.mockito.Mockito.doThrow;
 import ec.edu.uce.hospitaldia.backend.BackendApplication;
 import ec.edu.uce.hospitaldia.scheduling.application.AppointmentEvents;
 import ec.edu.uce.hospitaldia.scheduling.application.CancelAppointment;
+import ec.edu.uce.hospitaldia.scheduling.domain.AppointmentCancelled;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -107,7 +108,7 @@ class CancelAppointmentIntegrationTests {
 
     @Test
     void aFailureRollsBackTheCancellationAndLeavesNoEvent() {
-        doThrow(new IllegalStateException("event store down")).when(events).record(any());
+        doThrow(new IllegalStateException("event store down")).when(events).record(any(AppointmentCancelled.class));
 
         assertThatThrownBy(() -> cancelAppointment.cancel(appointment, patient))
                 .isInstanceOf(IllegalStateException.class);

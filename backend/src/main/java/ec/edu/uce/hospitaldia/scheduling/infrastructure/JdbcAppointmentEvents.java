@@ -2,6 +2,8 @@ package ec.edu.uce.hospitaldia.scheduling.infrastructure;
 
 import ec.edu.uce.hospitaldia.scheduling.application.AppointmentEvents;
 import ec.edu.uce.hospitaldia.scheduling.domain.AppointmentCancelled;
+import ec.edu.uce.hospitaldia.scheduling.domain.AppointmentRescheduled;
+import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -15,7 +17,7 @@ class JdbcAppointmentEvents implements AppointmentEvents {
             INSERT INTO scheduling.appointment_events
                 (id, appointment_id, event_type, actor_id, reason, occurred_at)
             VALUES
-                (:id, :appointmentId, 'APPOINTMENT_CANCELLED', :actorId, :reason, :occurredAt)
+                (:id, :appointmentId, :eventType, :actorId, :reason, :occurredAt)
             """;
 
     private final JdbcClient jdbcClient;
@@ -26,12 +28,23 @@ class JdbcAppointmentEvents implements AppointmentEvents {
 
     @Override
     public void record(AppointmentCancelled event) {
+        insert("APPOINTMENT_CANCELLED", event.appointmentId(), event.actorId(), event.reason(), event.occurredAt());
+    }
+
+    /** DP-158 stores who moved the appointment and when; DP-159 adds the schedule revisions. */
+    @Override
+    public void record(AppointmentRescheduled event) {
+        insert("APPOINTMENT_RESCHEDULED", event.appointmentId(), event.actorId(), null, event.occurredAt());
+    }
+
+    private void insert(String eventType, UUID appointmentId, UUID actorId, String reason, Instant occurredAt) {
         jdbcClient.sql(INSERT)
                 .param("id", UUID.randomUUID())
-                .param("appointmentId", event.appointmentId())
-                .param("actorId", event.actorId())
-                .param("reason", event.reason())
-                .param("occurredAt", event.occurredAt().atOffset(ZoneOffset.UTC))
+                .param("appointmentId", appointmentId)
+                .param("eventType", eventType)
+                .param("actorId", actorId)
+                .param("reason", reason)
+                .param("occurredAt", occurredAt.atOffset(ZoneOffset.UTC))
                 .update();
     }
 }

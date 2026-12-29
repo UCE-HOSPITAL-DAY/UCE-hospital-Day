@@ -28,7 +28,7 @@ class JdbcAppointmentRepository implements AppointmentRepository {
             """;
 
     private static final String LOCK_FOR_CHANGE = """
-            SELECT patient_id, status, start_time
+            SELECT patient_id, professional_id, care_unit_id, status, start_time
             FROM scheduling.appointments
             WHERE id = :id
             FOR UPDATE
@@ -74,6 +74,8 @@ class JdbcAppointmentRepository implements AppointmentRepository {
                 .param("id", appointmentId)
                 .query((rs, rowNum) -> new LockedAppointment(
                         rs.getObject("patient_id", UUID.class),
+                        rs.getObject("professional_id", UUID.class),
+                        rs.getObject("care_unit_id", UUID.class),
                         AppointmentStatus.valueOf(rs.getString("status")),
                         rs.getObject("start_time", OffsetDateTime.class).toInstant()))
                 .optional();
