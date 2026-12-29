@@ -4,6 +4,7 @@ import AppLayout from './components/AppLayout'
 import AppProviders from './components/AppProviders'
 import ProtectedRoute from './components/ProtectedRoute'
 import PublicLayout from './components/landing/PublicLayout'
+import AdminCareUnitsPage from './pages/AdminCareUnitsPage'
 import AdminPage from './pages/AdminPage'
 import AuthCallbackPage from './pages/AuthCallbackPage'
 import HomePage from './pages/HomePage'
@@ -31,6 +32,7 @@ export default function App() {
             </Route>
             <Route element={<ProtectedRoute role="ADMIN" />}>
               <Route path="/admin" element={<AdminPage />} />
+              <Route path="/admin/units" element={<AdminCareUnitsPage />} />
             </Route>
           </Route>
         </Route>

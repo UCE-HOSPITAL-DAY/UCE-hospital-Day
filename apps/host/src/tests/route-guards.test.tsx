@@ -88,15 +88,17 @@ describe('application routes by role (DP-330)', () => {
   const ownMenus = {
     PATIENT: [['/inicio', 'Inicio'], ['/patient', 'Agendar cita'], ['/appointments', 'Mis citas']],
     PROFESSIONAL: [['/professional', 'Agenda diaria']],
-    ADMIN: [['/admin', 'Resumen']],
+    ADMIN: [['/admin', 'Resumen'], ['/admin/units', 'Servicios y médicos']],
   }
 
   it.each([
     ['PATIENT', '/professional', '/inicio'],
     ['PATIENT', '/admin', '/inicio'],
+    ['PATIENT', '/admin/units', '/inicio'],
     ['PROFESSIONAL', '/patient', '/professional'],
     ['PROFESSIONAL', '/appointments', '/professional'],
     ['PROFESSIONAL', '/admin', '/professional'],
+    ['PROFESSIONAL', '/admin/units', '/professional'],
     ['ADMIN', '/patient', '/admin'],
     ['ADMIN', '/appointments', '/admin'],
     ['ADMIN', '/professional', '/admin'],

@@ -37,12 +37,18 @@ describe('menu and home by role', () => {
   it('gives each role only its own entry and home', () => {
     expect(menuFor(['PATIENT']).map((item) => item.to)).toEqual(['/inicio', '/patient', '/appointments'])
     expect(menuFor(['PROFESSIONAL']).map((item) => item.to)).toEqual(['/professional'])
-    expect(menuFor(['ADMIN']).map((item) => item.to)).toEqual(['/admin'])
+    expect(menuFor(['ADMIN']).map((item) => item.to)).toEqual(['/admin', '/admin/units'])
     expect(homePathFor(['PROFESSIONAL'])).toBe('/professional')
   })
 
   it('keeps the menu order for a user with several roles and lands on the first one', () => {
-    expect(menuFor(['ADMIN', 'PATIENT']).map((item) => item.to)).toEqual(['/inicio', '/patient', '/appointments', '/admin'])
+    expect(menuFor(['ADMIN', 'PATIENT']).map((item) => item.to)).toEqual([
+      '/inicio',
+      '/patient',
+      '/appointments',
+      '/admin',
+      '/admin/units',
+    ])
     expect(homePathFor(['ADMIN', 'PATIENT'])).toBe('/inicio')
   })
 
@@ -56,7 +62,14 @@ describe('signed-in menu', () => {
   it.each([
     ['PATIENT', '/inicio', [['/inicio', 'Inicio'], ['/patient', 'Agendar cita'], ['/appointments', 'Mis citas']]],
     ['PROFESSIONAL', '/professional', [['/professional', 'Agenda diaria']]],
-    ['ADMIN', '/admin', [['/admin', 'Resumen']]],
+    [
+      'ADMIN',
+      '/admin',
+      [
+        ['/admin', 'Resumen'],
+        ['/admin/units', 'Servicios y médicos'],
+      ],
+    ],
   ] as const)('shows a %s only its own entries, with the approved labels', (role, path, entries) => {
     signedInWith([role])
     render(
@@ -78,7 +91,7 @@ describe('signed-in menu', () => {
 
 describe('upcoming menu entries', () => {
   it('gives only an ADMIN the entries whose screens are not built yet', () => {
-    expect(upcomingFor(['ADMIN']).map((item) => item.label)).toEqual(['Servicios y médicos', 'Reportes'])
+    expect(upcomingFor(['ADMIN']).map((item) => item.label)).toEqual(['Reportes'])
     expect(upcomingFor(['PATIENT'])).toEqual([])
     expect(upcomingFor(['PROFESSIONAL'])).toEqual([])
   })
@@ -98,12 +111,31 @@ describe('upcoming menu entries', () => {
     )
 
     const menu = within(screen.getByRole('navigation', { name: 'Principal' }))
-    expect(menu.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/admin'])
-    for (const label of ['Servicios y médicos', 'Reportes']) {
-      const entry = menu.getByRole('button', { name: new RegExp(label) })
-      expect(entry.getAttribute('aria-disabled')).toBe('true')
-      expect(within(entry).getByText('Pronto')).toBeTruthy()
-    }
+    expect(menu.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/admin', '/admin/units'])
+    const entry = menu.getByRole('button', { name: /Reportes/ })
+    expect(entry.getAttribute('aria-disabled')).toBe('true')
+    expect(within(entry).getByText('Pronto')).toBeTruthy()
+  })
+})
+
+describe('active menu entry', () => {
+  it('marks only the entry of the open screen, not the one whose path is its prefix', () => {
+    signedInWith(['ADMIN'])
+    render(
+      <ThemeProvider theme={theme}>
+        <MemoryRouter initialEntries={['/admin/units']}>
+          <Routes>
+            <Route element={<AppLayout />}>
+              <Route path="/admin/units" element={<p>Contenido</p>} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </ThemeProvider>,
+    )
+
+    const links = within(screen.getByRole('navigation', { name: 'Principal' })).getAllByRole('link')
+    const current = links.filter((link) => link.getAttribute('aria-current') === 'page')
+    expect(current.map((link) => link.getAttribute('href'))).toEqual(['/admin/units'])
   })
 })
 
