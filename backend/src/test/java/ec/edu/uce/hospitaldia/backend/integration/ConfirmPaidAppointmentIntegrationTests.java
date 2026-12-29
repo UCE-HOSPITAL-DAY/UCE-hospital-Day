@@ -1,7 +1,10 @@
 package ec.edu.uce.hospitaldia.backend.integration;
 
+import static java.util.concurrent.TimeUnit.MILLISECONDS;
+import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
@@ -18,6 +21,11 @@ import java.time.ZoneOffset;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.locks.LockSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -40,13 +48,16 @@ import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * DP-236: sends signed Stripe events to the webhook with every real adapter on PostgreSQL 15. Only the
- * clock of the hold is fixed; the signatures use the real time.
+ * clock of the hold is fixed; the signatures use the real time. In the races, {@code pg_locks} shows when
+ * a transaction is really waiting, so the order does not depend on timing.
  */
 @SpringBootTest(
         classes = BackendApplication.class,
@@ -78,6 +89,9 @@ class ConfirmPaidAppointmentIntegrationTests {
 
     @Autowired
     private ExpireUnpaidHold expireUnpaidHold;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
 
     @MockitoSpyBean
     private AppointmentEvents events;
@@ -200,6 +214,57 @@ class ConfirmPaidAppointmentIntegrationTests {
 
         assertThat(send("evt_1", COMPLETED, paidSession())).isEqualTo(200);
         assertThat(state()).isEqualTo(CONFIRMED);
+    }
+
+    @Test
+    void anExpirationThatLocksFirstWinsAgainstThePayment() throws Exception {
+        try (ExecutorService pool = Executors.newSingleThreadExecutor()) {
+            Future<Integer> webhook = new TransactionTemplate(transactionManager).execute(status -> {
+                assertThat(expireUnpaidHold.expire(appointment)).isTrue();
+                Future<Integer> waiting = pool.submit(() -> send("evt_1", COMPLETED, paidSession()));
+                awaitATransactionWaitingForALock();
+                return waiting; // the expiration commits here, while the webhook waits
+            });
+            assertThat(webhook.get(60, SECONDS)).isEqualTo(200);
+        }
+
+        assertThat(state()).isEqualTo("CANCELLED PAYMENT_EXPIRED / EXPIRED");
+        assertThat(appointmentEvents()).isEmpty();
+    }
+
+    @Test
+    void aPaymentThatLocksFirstWinsAgainstTheExpiration() throws Exception {
+        CountDownLatch confirming = new CountDownLatch(1);
+        CountDownLatch expirationWaits = new CountDownLatch(1);
+        doAnswer(invocation -> {
+            confirming.countDown();
+            assertThat(expirationWaits.await(30, SECONDS)).isTrue(); // keeps the webhook transaction open
+            return invocation.callRealMethod();
+        }).when(events).record(any(AppointmentConfirmed.class));
+
+        try (ExecutorService pool = Executors.newFixedThreadPool(2)) {
+            Future<Integer> webhook = pool.submit(() -> send("evt_1", COMPLETED, paidSession()));
+            assertThat(confirming.await(30, SECONDS)).isTrue();
+            Future<Boolean> expiration = pool.submit(() -> expireUnpaidHold.expire(appointment));
+            awaitATransactionWaitingForALock();
+            expirationWaits.countDown();
+
+            assertThat(webhook.get(60, SECONDS)).isEqualTo(200);
+            assertThat(expiration.get(60, SECONDS)).isFalse();
+        }
+
+        assertThat(state()).isEqualTo(CONFIRMED);
+        assertThat(appointmentEvents()).hasSize(1);
+    }
+
+    private void awaitATransactionWaitingForALock() {
+        long deadline = System.nanoTime() + SECONDS.toNanos(30);
+        while (jdbc.sql("SELECT count(*) FROM pg_locks WHERE NOT granted").query(Long.class).single() == 0) {
+            if (System.nanoTime() > deadline) {
+                throw new AssertionError("No transaction waited for a lock");
+            }
+            LockSupport.parkNanos(MILLISECONDS.toNanos(50));
+        }
     }
 
     private void assertNotApplied(String expectedState, CapturedOutput output) {
