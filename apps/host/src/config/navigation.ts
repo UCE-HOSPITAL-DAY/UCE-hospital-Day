@@ -1,5 +1,5 @@
 import type { UserRole } from '@uce/shared'
-import { AgendaIcon, ClockIcon, CrossIcon, DashboardIcon, EventIcon, ReportIcon } from '../components/shell/icons'
+import { AgendaIcon, ClockIcon, CrossIcon, DashboardIcon, EventIcon, HomeIcon, ReportIcon } from '../components/shell/icons'
 import type { NavItem, UpcomingNavItem } from '../components/shell/types'
 
 export interface RoleNavItem extends NavItem {
@@ -12,6 +12,7 @@ export interface RoleNavItem extends NavItem {
  * approved design (DP-324). The other entries of that design are added with their screens.
  */
 export const mainMenu: RoleNavItem[] = [
+  { to: '/inicio', label: 'Inicio', icon: HomeIcon, role: 'PATIENT' },
   { to: '/patient', label: 'Agendar cita', icon: EventIcon, role: 'PATIENT' },
   { to: '/appointments', label: 'Mis citas', icon: ClockIcon, role: 'PATIENT' },
   { to: '/professional', label: 'Agenda diaria', icon: AgendaIcon, role: 'PROFESSIONAL' },
