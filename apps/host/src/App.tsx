@@ -1,4 +1,5 @@
 import { Route, Routes } from 'react-router-dom'
+import PatientHomePage from './pages/PatientHomePage'
 import AppLayout from './components/AppLayout'
 import AppProviders from './components/AppProviders'
 import ProtectedRoute from './components/ProtectedRoute'
@@ -21,6 +22,7 @@ export default function App() {
         <Route element={<ProtectedRoute />}>
           <Route element={<AppLayout />}>
             <Route element={<ProtectedRoute role="PATIENT" />}>
+              <Route path="/inicio" element={<PatientHomePage />} />
               <Route path="/patient" element={<PatientPage />} />
               <Route path="/appointments" element={<MyAppointmentsPage />} />
             </Route>

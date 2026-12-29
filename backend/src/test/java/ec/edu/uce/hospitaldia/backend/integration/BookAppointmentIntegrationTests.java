@@ -6,19 +6,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.when;
 
 import ec.edu.uce.hospitaldia.backend.BackendApplication;
+import ec.edu.uce.hospitaldia.catalog.application.CareUnitCommand;
+import ec.edu.uce.hospitaldia.catalog.application.ConfiguredTariff;
+import ec.edu.uce.hospitaldia.catalog.application.ManageCareUnit;
 import ec.edu.uce.hospitaldia.scheduling.application.BookAppointment;
 import ec.edu.uce.hospitaldia.scheduling.application.BookAppointmentCommand;
 import ec.edu.uce.hospitaldia.scheduling.application.BookingPersistence;
 import ec.edu.uce.hospitaldia.scheduling.application.ClosedDayLock;
+import ec.edu.uce.hospitaldia.scheduling.application.MissingServiceTariffException;
 import ec.edu.uce.hospitaldia.scheduling.application.OccupiedSlotsReader;
 import ec.edu.uce.hospitaldia.scheduling.application.PatientEmail;
-import ec.edu.uce.hospitaldia.scheduling.application.ServiceTariffQuery;
 import ec.edu.uce.hospitaldia.scheduling.application.SlotUnavailableException;
 import ec.edu.uce.hospitaldia.scheduling.domain.Appointment;
-import ec.edu.uce.hospitaldia.scheduling.domain.PriceSnapshot;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -47,7 +48,6 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -58,8 +58,9 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 /**
  * DP-142: books through the real Scheduling, Catalog, Identity and Payment adapters on PostgreSQL 15.
  * DP-136: a closure and a booking of the same day are serialized by the day lock (BR-14).
- * Only the clock and the tariff, which Catalog does not publish yet, are replaced. The tests are not
- * transactional, so the commits and rollbacks are those of the use case.
+ * DP-164: the tariff is the one configured in Catalog, and changing it keeps the price already booked.
+ * Only the clock is replaced. The tests are not transactional, so the commits and rollbacks are those
+ * of the use case.
  *
  * <p>DP-138 race harness: the races are reproducible because each test controls the order of the
  * transactions instead of relying on timing. A {@link CountDownLatch} starts two bookings together, a
@@ -93,8 +94,8 @@ class BookAppointmentIntegrationTests {
     @Autowired
     private JdbcClient jdbc;
 
-    @MockitoBean
-    private ServiceTariffQuery serviceTariffs;
+    @Autowired
+    private ManageCareUnit manageCareUnit;
 
     @MockitoSpyBean
     private OccupiedSlotsReader occupiedSlots;
@@ -112,7 +113,7 @@ class BookAppointmentIntegrationTests {
     private UUID professional;
 
     @BeforeEach
-    void setUpCatalogRosterAndTariff() {
+    void setUpCatalogAndRoster() {
         jdbc.sql("""
                 TRUNCATE scheduling.appointments, payment.payments, identity.student_roster,
                     catalog.working_schedules, catalog.professionals, catalog.care_units, catalog.closed_days
@@ -121,7 +122,6 @@ class BookAppointmentIntegrationTests {
                 .param(STUDENT.address()).update();
         careUnit = insertCareUnit("Medicina General");
         professional = insertProfessional(careUnit);
-        when(serviceTariffs.tariffOf(any())).thenReturn(Optional.of(new PriceSnapshot(1500, "USD")));
     }
 
     @Test
@@ -146,6 +146,28 @@ class BookAppointmentIntegrationTests {
                     .isEqualTo(NOW.plus(Duration.ofMinutes(30)));
             return rowNum;
         }).list()).hasSize(1);
+    }
+
+    @Test
+    void changingOrRemovingTheTariffKeepsThePriceAlreadyBooked() {
+        Appointment booked = bookAppointment.book(command(UUID.randomUUID(), EMPLOYEE, professional, careUnit));
+        assertThat(savedAppointments()).containsExactly(booked.id() + " PENDING SANDBOX_PAYMENT_REQUIRED");
+        assertThat(paymentOf(booked)).isEqualTo("1500 USD PENDING");
+
+        configureTariff(Optional.of(new ConfiguredTariff(2500, "USD")));
+        Appointment bookedLater = bookAppointment.book(new BookAppointmentCommand(
+                UUID.randomUUID(), EMPLOYEE, professional, careUnit, NINE.plus(Duration.ofMinutes(15))));
+        assertThat(paymentOf(bookedLater)).isEqualTo("2500 USD PENDING");
+        assertThat(paymentOf(booked)).isEqualTo("1500 USD PENDING");
+
+        configureTariff(Optional.empty());
+        assertThatThrownBy(() -> bookAppointment.book(new BookAppointmentCommand(
+                UUID.randomUUID(), EMPLOYEE, professional, careUnit, NINE.plus(Duration.ofMinutes(30)))))
+                .isInstanceOf(MissingServiceTariffException.class);
+        assertThat(paymentOf(booked)).isEqualTo("1500 USD PENDING");
+        assertThat(paymentOf(bookedLater)).isEqualTo("2500 USD PENDING");
+        assertThat(count("scheduling.appointments")).isEqualTo(2);
+        assertThat(count("payment.payments")).isEqualTo(2);
     }
 
     @Test
@@ -382,6 +404,17 @@ class BookAppointmentIntegrationTests {
         }
     }
 
+    private void configureTariff(Optional<ConfiguredTariff> tariff) {
+        manageCareUnit.update(careUnit, new CareUnitCommand("Medicina General", "", "CONSULTATION", tariff));
+    }
+
+    /** The price captured at booking is stored in the payment of the appointment. */
+    private String paymentOf(Appointment appointment) {
+        return jdbc.sql("SELECT amount_minor || ' ' || currency || ' ' || status FROM payment.payments"
+                        + " WHERE appointment_id = :id")
+                .param("id", appointment.id()).query(String.class).single();
+    }
+
     private List<String> savedAppointments() {
         return jdbc.sql("SELECT id || ' ' || status || ' ' || billing_mode FROM scheduling.appointments")
                 .query(String.class).list();
@@ -391,9 +424,13 @@ class BookAppointmentIntegrationTests {
         return jdbc.sql("SELECT count(*) FROM " + table).query(Long.class).single();
     }
 
+    /** Inserts a care unit with a tariff of 15.00 USD. */
     private UUID insertCareUnit(String name) {
         UUID id = UUID.randomUUID();
-        jdbc.sql("INSERT INTO catalog.care_units (id, name, type) VALUES (:id, :name, 'CONSULTATION')")
+        jdbc.sql("""
+                INSERT INTO catalog.care_units (id, name, type, demo_tariff_minor, demo_tariff_currency)
+                VALUES (:id, :name, 'CONSULTATION', 1500, 'USD')
+                """)
                 .param("id", id).param("name", name).update();
         return id;
     }

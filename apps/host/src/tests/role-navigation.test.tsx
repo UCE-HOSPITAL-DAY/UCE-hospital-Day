@@ -35,15 +35,15 @@ afterEach(cleanup)
 
 describe('menu and home by role', () => {
   it('gives each role only its own entry and home', () => {
-    expect(menuFor(['PATIENT']).map((item) => item.to)).toEqual(['/patient', '/appointments'])
+    expect(menuFor(['PATIENT']).map((item) => item.to)).toEqual(['/inicio', '/patient', '/appointments'])
     expect(menuFor(['PROFESSIONAL']).map((item) => item.to)).toEqual(['/professional'])
     expect(menuFor(['ADMIN']).map((item) => item.to)).toEqual(['/admin'])
     expect(homePathFor(['PROFESSIONAL'])).toBe('/professional')
   })
 
   it('keeps the menu order for a user with several roles and lands on the first one', () => {
-    expect(menuFor(['ADMIN', 'PATIENT']).map((item) => item.to)).toEqual(['/patient', '/appointments', '/admin'])
-    expect(homePathFor(['ADMIN', 'PATIENT'])).toBe('/patient')
+    expect(menuFor(['ADMIN', 'PATIENT']).map((item) => item.to)).toEqual(['/inicio', '/patient', '/appointments', '/admin'])
+    expect(homePathFor(['ADMIN', 'PATIENT'])).toBe('/inicio')
   })
 
   it('sends a user without a known role back to the public page', () => {
@@ -54,7 +54,7 @@ describe('menu and home by role', () => {
 
 describe('signed-in menu', () => {
   it.each([
-    ['PATIENT', '/patient', [['/patient', 'Agendar cita'], ['/appointments', 'Mis citas']]],
+    ['PATIENT', '/inicio', [['/inicio', 'Inicio'], ['/patient', 'Agendar cita'], ['/appointments', 'Mis citas']]],
     ['PROFESSIONAL', '/professional', [['/professional', 'Agenda diaria']]],
     ['ADMIN', '/admin', [['/admin', 'Resumen']]],
   ] as const)('shows a %s only its own entries, with the approved labels', (role, path, entries) => {
@@ -118,7 +118,7 @@ describe('after sign-in', () => {
       <MemoryRouter initialEntries={['/auth/callback']}>
         <Routes>
           <Route path="/auth/callback" element={<AuthCallbackPage />} />
-          <Route path="/patient" element={<p>Inicio paciente</p>} />
+          <Route path="/inicio" element={<p>Inicio paciente</p>} />
           <Route path="/professional" element={<p>Inicio profesional</p>} />
           <Route path="/admin" element={<p>Inicio administración</p>} />
         </Routes>
