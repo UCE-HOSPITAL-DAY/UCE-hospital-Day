@@ -1,6 +1,8 @@
 import type {
   AdminCareUnit,
   AdminCareUnitPage,
+  AdminProfessional,
+  AdminProfessionalPage,
   AppointmentHistory,
   BookAppointmentRequest,
   BookedAppointment,
@@ -8,6 +10,7 @@ import type {
   Professional,
   ProfessionalAvailability,
   UpdateCareUnitRequest,
+  UpdateProfessionalRequest,
   UserProfile,
 } from '../models'
 import { createHttpClient } from './http-client'
@@ -78,6 +81,21 @@ export function createApiClient(options: ApiClientOptions) {
     async updateCareUnit(careUnitId: string, changes: UpdateCareUnitRequest): Promise<AdminCareUnit> {
       const response = await http.patch<AdminCareUnit>(
         `/api/v1/admin/units/${encodeURIComponent(careUnitId)}`,
+        changes,
+      )
+      return response.data
+    },
+    /** GET /api/v1/admin/professionals (ADMIN role): one page of the professionals, active or not. */
+    async getAdminProfessionals(page: number, size: number): Promise<AdminProfessionalPage> {
+      const response = await http.get<AdminProfessionalPage>('/api/v1/admin/professionals', {
+        params: { page, size },
+      })
+      return response.data
+    },
+    /** PATCH /api/v1/admin/professionals/{professionalId} (ADMIN role): changes only the fields that are sent. */
+    async updateProfessional(professionalId: string, changes: UpdateProfessionalRequest): Promise<AdminProfessional> {
+      const response = await http.patch<AdminProfessional>(
+        `/api/v1/admin/professionals/${encodeURIComponent(professionalId)}`,
         changes,
       )
       return response.data
