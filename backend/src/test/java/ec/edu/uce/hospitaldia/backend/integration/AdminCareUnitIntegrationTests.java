@@ -202,6 +202,22 @@ class AdminCareUnitIntegrationTests {
         });
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"{\"tariff\": {\"amountMinor\": 2500, \"currency\": \"USD\"}}", "{\"tariff\": null}"})
+    void changingOrRemovingTheTariffKeepsThePastBookingsAndPayments(String tariffChange) throws Exception {
+        UUID id = UUID.fromString(create("Medicina General"));
+        String unit = PATH + "/" + id;
+        change(unit, "{\"tariff\": {\"amountMinor\": 1500, \"currency\": \"USD\"}}");
+        insertHistory(id);
+        List<String> unitBefore = rows("catalog.care_units");
+        List<String> historyBefore = history();
+
+        change(unit, tariffChange);
+
+        assertThat(rows("catalog.care_units")).isNotEqualTo(unitBefore);
+        assertThat(history()).hasSize(9).isEqualTo(historyBefore);
+    }
+
     @Test
     void theLongestTextsAreAccepted() throws Exception {
         // PostgreSQL counts characters, so a character outside the basic plane counts as one.
