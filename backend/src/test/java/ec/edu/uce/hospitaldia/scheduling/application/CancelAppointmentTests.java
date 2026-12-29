@@ -83,6 +83,7 @@ class CancelAppointmentTests {
 
     private void lockedAs(AppointmentStatus status, Instant start) {
         when(appointments.lockForChange(APPOINTMENT))
-                .thenReturn(Optional.of(new LockedAppointment(PATIENT, status, start)));
+                .thenReturn(Optional.of(
+                        new LockedAppointment(PATIENT, UUID.randomUUID(), UUID.randomUUID(), status, start)));
     }
 }

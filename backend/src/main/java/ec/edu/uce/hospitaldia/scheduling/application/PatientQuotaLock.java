@@ -11,9 +11,12 @@ import java.util.UUID;
  * per-patient lock and then reads the patient's active appointments. A second booking of the same
  * patient waits for the first one and sees its result, so two simultaneous bookings cannot both pass
  * a quota that admits only one.
- *
- * <p>Lock order, the same in booking and rescheduling: first this patient lock, then the write of the
- * appointment row (the unique indexes of DP-134 protect the slot). A transaction locks one patient.
+  
+ * <p>Lock order: booking takes this patient lock, then the day lock, then inserts the appointment row
+ * (the unique indexes of DP-134 protect the slot). Rescheduling (DP-158) first locks the existing
+ * appointment row, then this patient lock and the day lock, and then updates that same row. A
+ * cancellation locks only the row and booking never locks an existing row, so there is no wait cycle.
+ * A transaction locks one patient.
  * The lock is released when the transaction commits or rolls back. Any lock added later must keep
  * one global order and be documented here, so concurrent transactions never wait for each other in
  * a cycle.
