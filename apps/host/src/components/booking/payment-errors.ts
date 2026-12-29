@@ -3,11 +3,12 @@ import { describeCatalogError } from '../catalog/catalog-errors'
 import { errorCodeOf } from './booking-errors'
 
 const holdExpiredCode = 'PAYMENT_HOLD_EXPIRED'
+export const holdExpiredMessage = 'El plazo para pagar venció y el horario se liberó. Reserva de nuevo.'
 
 const messagesByCode: Record<string, string> = {
   CHECKOUT_NOT_ALLOWED:
     'Esta cita ya no se puede pagar: puede estar confirmada, cancelada o ya pagada.',
-  [holdExpiredCode]: 'El plazo para pagar venció y el horario se liberó. Reserva de nuevo.',
+  [holdExpiredCode]: holdExpiredMessage,
   PAYMENT_GATEWAY_ERROR: 'No pudimos abrir la pasarela de pago. Inténtalo de nuevo en unos minutos.',
   PAYMENT_GATEWAY_UNAVAILABLE: 'El pago en línea no está disponible por ahora. Contacta al hospital.',
 }
