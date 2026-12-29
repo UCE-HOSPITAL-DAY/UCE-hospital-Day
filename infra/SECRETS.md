@@ -38,6 +38,8 @@ These credentials already exist in the deployed stack (`infra/aws/docker-compose
 | `PROD_POSTGRES_PASSWORD` | Same as above, production | repository | Deployment workflow (DP-255) > `infra/aws/.env` | DevOps |
 | `QA_KEYCLOAK_ADMIN_PASSWORD` | Password of the Keycloak `master` realm administrator (`KEYCLOAK_ADMIN_PASSWORD`) | repository | Deployment workflow (DP-255) > Keycloak | DevOps |
 | `PROD_KEYCLOAK_ADMIN_PASSWORD` | Same as above, production | repository | Deployment workflow (DP-255) > Keycloak | DevOps |
+| `QA_STRIPE_SECRET_KEY` | Stripe Sandbox secret API key (`sk_test_...`, never a live key) for the backend to create payments (`STRIPE_SECRET_KEY`) | repository | Deployment workflow (DP-255) > `.env` on the QA instance | DevOps |
+| `PROD_STRIPE_SECRET_KEY` | Same as above, production (also a Sandbox key) | repository | Deployment workflow (DP-255) > `infra/aws/.env` | DevOps |
 | `QA_DEMO_USER_PASSWORD` | Shared password of the three demo users (`DEMO_USER_PASSWORD`); never stored in the repository | repository | `infra/keycloak/seed-demo-users.mjs`, run by DevOps against the QA Keycloak (not by a workflow) | DevOps |
 
 ## Planned secrets
@@ -49,8 +51,7 @@ These services run only in the local stack (`infra/docker`) or are not integrate
 | `QA_MONGO_PASSWORD` / `PROD_MONGO_PASSWORD` | MongoDB root user of the audit database (`MONGO_PASSWORD`) | repository | Deployment workflow > MongoDB | DevOps |
 | `QA_REDIS_PASSWORD` / `PROD_REDIS_PASSWORD` | Redis `requirepass` (`REDIS_PASSWORD`) | repository | Deployment workflow > Redis and backend | DevOps |
 | `QA_QDRANT_API_KEY` / `PROD_QDRANT_API_KEY` | Qdrant API key (`QDRANT_API_KEY`) | repository | Deployment workflow > Qdrant and backend | DevOps |
-| `QA_STRIPE_SECRET_KEY` / `PROD_STRIPE_SECRET_KEY` | Stripe Sandbox secret API key (`sk_test_...`) used by the backend to create payments | repository | Deployment workflow > backend | DevOps |
-| `QA_STRIPE_WEBHOOK_SECRET` / `PROD_STRIPE_WEBHOOK_SECRET` | Signing secret of the Stripe webhook endpoint (`whsec_...`), checked by the backend webhook verifier | repository | Deployment workflow > backend | DevOps |
+| `QA_STRIPE_WEBHOOK_SECRET` / `PROD_STRIPE_WEBHOOK_SECRET` | Signing secret of the Stripe webhook endpoint (`whsec_...`), checked by the backend webhook verifier (`STRIPE_WEBHOOK_SECRET`). Create it when the webhook endpoint exists (DP-235) | repository | Deployment workflow > backend | DevOps |
 | `QA_RESEND_API_KEY` / `PROD_RESEND_API_KEY` | Resend API key used by n8n to send emails | repository | Deployment workflow > n8n credentials | DevOps |
 | `QA_N8N_ENCRYPTION_KEY` / `PROD_N8N_ENCRYPTION_KEY` | Key n8n uses to encrypt the credentials it stores; losing it makes them unreadable | repository | Deployment workflow > n8n | DevOps |
 
