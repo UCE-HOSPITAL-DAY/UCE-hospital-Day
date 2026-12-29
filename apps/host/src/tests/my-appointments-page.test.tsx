@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { ThemeProvider } from '@mui/material'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiRequestError, UnauthorizedError } from '@uce/shared'
@@ -6,7 +6,12 @@ import type { AppointmentHistory, AppointmentSummary } from '@uce/shared'
 import MyAppointmentsPage from '../pages/MyAppointmentsPage'
 import { theme } from '../styles/theme'
 
-const apiClient = vi.hoisted(() => ({ getMyAppointments: vi.fn(), cancelAppointment: vi.fn() }))
+const apiClient = vi.hoisted(() => ({
+  getMyAppointments: vi.fn(),
+  cancelAppointment: vi.fn(),
+  getProfessionalAvailability: vi.fn(),
+  rescheduleAppointment: vi.fn(),
+}))
 
 vi.mock('../api/client', () => ({ apiClient }))
 
@@ -39,6 +44,8 @@ function renderPage() {
 beforeEach(() => {
   apiClient.getMyAppointments.mockReset()
   apiClient.cancelAppointment.mockReset()
+  apiClient.getProfessionalAvailability.mockReset()
+  apiClient.rescheduleAppointment.mockReset()
 })
 afterEach(cleanup)
 
@@ -72,7 +79,7 @@ describe('my appointments page', () => {
     expect(apiClient.getMyAppointments).toHaveBeenCalledWith(0, 10)
   })
 
-  it('offers to cancel only the active appointments that have not started', async () => {
+  it('offers to cancel and reschedule only the active appointments that have not started', async () => {
     apiClient.getMyAppointments.mockResolvedValue(
       history([
         appointment({ appointmentId: 'a', start: '2099-03-01T14:00:00Z', end: '2099-03-01T14:15:00Z' }),
@@ -96,7 +103,8 @@ describe('my appointments page', () => {
     expect(within(items[0]).getByRole('button', { name: 'Cancelar cita' })).toBeTruthy()
     expect(within(items[1]).queryByRole('button')).toBeNull()
     expect(within(items[2]).queryByRole('button')).toBeNull()
-    expect(screen.queryByRole('button', { name: /reprogramar/i })).toBeNull()
+    expect(within(items[0]).getByRole('button', { name: 'Reprogramar cita' })).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: 'Reprogramar cita' })).toHaveLength(1)
   })
 
   it('cancels an appointment and loads the list again from the server', async () => {
@@ -116,6 +124,29 @@ describe('my appointments page', () => {
     expect(screen.queryByRole('button', { name: 'Cancelar cita' })).toBeNull()
   })
 
+  it('reschedules an appointment and loads the list again from the server', async () => {
+    const future = appointment({ start: '2099-03-01T14:00:00Z', end: '2099-03-01T14:15:00Z' })
+    const moved = { ...future, start: '2099-03-01T15:00:00Z', end: '2099-03-01T15:15:00Z' }
+    apiClient.getMyAppointments
+      .mockResolvedValueOnce(history([future]))
+      .mockResolvedValueOnce(history([moved]))
+    apiClient.getProfessionalAvailability.mockResolvedValue({
+      professionalId: 'pro-1',
+      timeZone: 'America/Guayaquil',
+      slots: [{ start: '2099-03-01T15:00:00Z', end: '2099-03-01T15:15:00Z' }],
+    })
+    apiClient.rescheduleAppointment.mockResolvedValue(undefined)
+    renderPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Reprogramar cita' }))
+    fireEvent.click(await screen.findByLabelText('10:00'))
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar nuevo horario' }))
+
+    await waitFor(() => expect(apiClient.getMyAppointments).toHaveBeenCalledTimes(2))
+    expect(apiClient.rescheduleAppointment).toHaveBeenCalledWith('appt-1', '2099-03-01T15:00:00Z')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.getByRole('listitem').textContent).toContain('10:00 – 10:15')
+  })
   it('explains that there are no appointments yet', async () => {
     apiClient.getMyAppointments.mockResolvedValue(history([]))
     renderPage()
