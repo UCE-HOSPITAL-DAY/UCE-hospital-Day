@@ -1,6 +1,7 @@
 package ec.edu.uce.hospitaldia.scheduling.application;
 
 import ec.edu.uce.hospitaldia.scheduling.domain.Appointment;
+import ec.edu.uce.hospitaldia.scheduling.domain.TimeSlot;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -27,4 +28,17 @@ public interface AppointmentRepository {
      * this change alone, because both only count PENDING and CONFIRMED appointments.
      */
     void markCancelled(UUID appointmentId, String reason);
+
+    /**
+     * Moves a CONFIRMED appointment to a new slot in place (DP-157): the same row keeps its id, patient,
+     * professional, care unit, status and billing mode, and its schedule revision goes up by one. Call
+     * it inside the transaction that locked the appointment; if the transaction rolls back, the
+     * original time and revision stay.
+     *
+     * @return the new schedule revision
+     * @throws SlotUnavailableException when the professional or the patient already has an active
+     *     appointment at the new time; the database rejects it, so the old slot is not released
+     * @throws IllegalStateException when the appointment does not exist or is not CONFIRMED
+     */
+    long reschedule(UUID appointmentId, TimeSlot newSlot);
 }

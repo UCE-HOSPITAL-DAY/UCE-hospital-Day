@@ -5,6 +5,7 @@ import ec.edu.uce.hospitaldia.scheduling.application.LockedAppointment;
 import ec.edu.uce.hospitaldia.scheduling.application.SlotUnavailableException;
 import ec.edu.uce.hospitaldia.scheduling.domain.Appointment;
 import ec.edu.uce.hospitaldia.scheduling.domain.AppointmentStatus;
+import ec.edu.uce.hospitaldia.scheduling.domain.TimeSlot;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Optional;
@@ -37,6 +38,15 @@ class JdbcAppointmentRepository implements AppointmentRepository {
             UPDATE scheduling.appointments
             SET status = 'CANCELLED', cancellation_reason = :reason, updated_at = now()
             WHERE id = :id
+            """;
+
+    // Only a CONFIRMED appointment moves. The unique indexes never compare the row with itself.
+    private static final String RESCHEDULE = """
+            UPDATE scheduling.appointments
+            SET start_time = :startTime, end_time = :endTime,
+                schedule_revision = schedule_revision + 1, updated_at = now()
+            WHERE id = :id AND status = 'CONFIRMED'
+            RETURNING schedule_revision
             """;
 
     // Unique indexes of V7 that allow one active appointment per start time.
@@ -75,6 +85,22 @@ class JdbcAppointmentRepository implements AppointmentRepository {
                 .param("id", appointmentId)
                 .param("reason", reason)
                 .update();
+    }
+
+    @Override
+    public long reschedule(UUID appointmentId, TimeSlot newSlot) {
+        try {
+            return jdbcClient.sql(RESCHEDULE)
+                    .param("id", appointmentId)
+                    .param("startTime", newSlot.start().atOffset(ZoneOffset.UTC))
+                    .param("endTime", newSlot.end().atOffset(ZoneOffset.UTC))
+                    .query(Long.class)
+                    .optional()
+                    .orElseThrow(() -> new IllegalStateException(
+                            "Appointment " + appointmentId + " does not exist or is not CONFIRMED"));
+        } catch (DuplicateKeyException duplicate) {
+            throw translate(duplicate);
+        }
     }
 
     private static RuntimeException translate(DuplicateKeyException duplicate) {
