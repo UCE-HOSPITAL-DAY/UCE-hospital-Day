@@ -17,3 +17,14 @@ export function formatSlotTime(instant: string, timeZone: string): string {
     hourCycle: 'h23',
   }).format(new Date(instant))
 }
+
+/** Local date of an instant with its year, for example "lunes, 1 de marzo de 2027". */
+export function formatSlotDate(instant: string, timeZone: string): string {
+  return new Intl.DateTimeFormat('es-EC', {
+    timeZone,
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date(instant))
+}

@@ -85,14 +85,22 @@ describe('application routes by role (DP-330)', () => {
     })) as unknown as typeof window.matchMedia
   })
 
+  const ownMenus = {
+    PATIENT: [['/patient', 'Agendar cita'], ['/appointments', 'Mis citas']],
+    PROFESSIONAL: [['/professional', 'Agenda diaria']],
+    ADMIN: [['/admin', 'Resumen']],
+  }
+
   it.each([
-    ['PATIENT', '/professional', '/patient', 'Agendar cita'],
-    ['PATIENT', '/admin', '/patient', 'Agendar cita'],
-    ['PROFESSIONAL', '/patient', '/professional', 'Agenda diaria'],
-    ['PROFESSIONAL', '/admin', '/professional', 'Agenda diaria'],
-    ['ADMIN', '/patient', '/admin', 'Resumen'],
-    ['ADMIN', '/professional', '/admin', 'Resumen'],
-  ] as const)('keeps a %s out of %s and offers its own home', (role, foreignPath, home, label) => {
+    ['PATIENT', '/professional', '/patient'],
+    ['PATIENT', '/admin', '/patient'],
+    ['PROFESSIONAL', '/patient', '/professional'],
+    ['PROFESSIONAL', '/appointments', '/professional'],
+    ['PROFESSIONAL', '/admin', '/professional'],
+    ['ADMIN', '/patient', '/admin'],
+    ['ADMIN', '/appointments', '/admin'],
+    ['ADMIN', '/professional', '/admin'],
+  ] as const)('keeps a %s out of %s and offers its own home', (role, foreignPath, home) => {
     signedInWith([role])
     window.history.pushState({}, '', foreignPath)
     render(<App />)
@@ -100,6 +108,6 @@ describe('application routes by role (DP-330)', () => {
     expect(screen.getByRole('heading', { name: 'Sin acceso' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Ir a mi inicio' }).getAttribute('href')).toBe(home)
     const menu = within(screen.getByRole('navigation', { name: 'Principal' })).getAllByRole('link')
-    expect(menu.map((link) => [link.getAttribute('href'), link.textContent])).toEqual([[home, label]])
+    expect(menu.map((link) => [link.getAttribute('href'), link.textContent])).toEqual(ownMenus[role])
   })
 })

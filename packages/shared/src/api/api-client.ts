@@ -1,4 +1,5 @@
 import type {
+  AppointmentHistory,
   BookAppointmentRequest,
   BookedAppointment,
   CareUnit,
@@ -50,6 +51,13 @@ export function createApiClient(options: ApiClientOptions) {
     /** POST /api/v1/appointments (PATIENT role): books a slot; the server decides the billing. */
     async bookAppointment(request: BookAppointmentRequest): Promise<BookedAppointment> {
       const response = await http.post<BookedAppointment>('/api/v1/appointments', request)
+      return response.data
+    },
+    /** GET /api/v1/appointments/me (PATIENT role): one page of the patient's own appointments. */
+    async getMyAppointments(page: number, size: number): Promise<AppointmentHistory> {
+      const response = await http.get<AppointmentHistory>('/api/v1/appointments/me', {
+        params: { page, size },
+      })
       return response.data
     },
   }
