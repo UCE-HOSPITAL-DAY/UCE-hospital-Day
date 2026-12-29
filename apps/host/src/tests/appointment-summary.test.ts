@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { AppointmentStatus, AppointmentSummary } from '@uce/shared'
-import {activeAppointments,canTryToCancel,canTryToReschedule,nextAppointment,} from '../utils/appointment-summary'
+import {
+  activeAppointments,
+  canTryToCancel,
+  canTryToReschedule,
+  nextAppointment,
+} from '../utils/appointment-summary'
 
 function appointment(start: string, status: AppointmentStatus = 'CONFIRMED'): AppointmentSummary {
   return {

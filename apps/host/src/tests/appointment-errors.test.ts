@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { ApiRequestError, NetworkError, UnauthorizedError } from '@uce/shared'
-import {describeCancellationError,describeReschedulingError,} from '../components/appointments/appointment-errors'
+import {
+  describeCancellationError,
+  describeReschedulingError,
+} from '../components/appointments/appointment-errors'
+
 function rejected(status: number, code: string) {
   return new ApiRequestError(status, 'Rejected', { status, code, message: 'Rejected' })
 }

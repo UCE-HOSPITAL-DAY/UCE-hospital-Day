@@ -1,5 +1,15 @@
 import { useId, useState } from 'react'
-import {Alert,Button,Dialog,DialogActions,DialogContent,DialogContentText,DialogTitle,Stack,Typography,} from '@mui/material'
+import {
+  Alert,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+  Stack,
+  Typography,
+} from '@mui/material'
 import type { AppointmentSummary, AvailabilitySlot } from '@uce/shared'
 import { apiClient } from '../../api/client'
 import { clinicTimeZone } from '../../config/appointments'
