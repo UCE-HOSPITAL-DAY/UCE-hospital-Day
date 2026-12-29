@@ -4,6 +4,7 @@ import ec.edu.uce.hospitaldia.catalog.application.ConfiguredTariff;
 import ec.edu.uce.hospitaldia.catalog.domain.InvalidCatalogDataException;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 /**
  * Tariff sent by the administrator. The amount is read as a decimal so that a fraction of a cent is
@@ -12,6 +13,7 @@ import java.math.BigDecimal;
 public record TariffRequest(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED, implementation = Long.class, minimum = "1",
                 example = "1500", description = "Amount in minor units (cents), for example 1500 for 15.00 USD")
+                @JsonDeserialize(using = JsonNumberDeserializer.class)
                 BigDecimal amountMinor,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED, allowableValues = "USD") String currency) {
 
