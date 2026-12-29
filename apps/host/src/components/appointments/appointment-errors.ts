@@ -16,3 +16,19 @@ export function describeAppointmentsError(error: unknown): string {
   }
   return 'Error inesperado al consultar tus citas.'
 }
+/** Readable message for each way cancelling an appointment can fail. */
+export function describeCancellationError(error: unknown): string {
+  if (!(error instanceof ApiRequestError)) return 'Error inesperado al cancelar la cita.'
+  if (error.status === 403) return 'Necesitas el rol de paciente para cancelar citas.'
+  if (error.status === 404) return 'No encontramos esta cita. Actualiza tu lista de citas.'
+  if (error.body?.code === 'APPOINTMENT_NOT_ACTIVE') {
+    return 'Esta cita ya no está activa, así que no se puede cancelar.'
+  }
+  if (error.body?.code === 'CANCELLATION_DEADLINE_PASSED') {
+    return 'Ya no puedes cancelar esta cita: solo se puede hasta 30 minutos antes del inicio.'
+  }
+  if (error.body?.code === 'PATIENT_PROFILE_REQUIRED') {
+    return 'Necesitas completar tu perfil de paciente antes de cancelar citas.'
+  }
+  return describeAppointmentsError(error)
+}
