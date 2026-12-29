@@ -9,7 +9,7 @@ interface DayNavigatorProps {
 }
 
 /** Buttons that move the agenda to the previous day, today or the next day. */
-export function DayNavigator({ onShift, onToday, isToday }: DayNavigatorProps) {
+export default function DayNavigator({ onShift, onToday, isToday }: DayNavigatorProps) {
   return (
     <Stack direction="row" spacing={1} component="nav" aria-label="Cambiar el día de la agenda">
       <Button variant="outlined" onClick={() => onShift(-1)} aria-label="Día anterior" sx={{ minHeight: 44 }}>
