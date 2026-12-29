@@ -5,6 +5,7 @@ import type {
   BookAppointmentRequest,
   BookedAppointment,
   CareUnit,
+  CheckoutSession,
   Professional,
   ProfessionalAvailability,
   UpdateCareUnitRequest,
@@ -68,6 +69,13 @@ export function createApiClient(options: ApiClientOptions) {
     },
     async rescheduleAppointment(appointmentId: string, slotStart: string): Promise<void> {
       await http.patch(`/api/v1/appointments/${encodeURIComponent(appointmentId)}/reschedule`, { slotStart })
+    },
+    /** POST /api/v1/payments/checkout (PATIENT role): creates the Stripe Checkout of a held appointment. */
+    async createCheckout(appointmentId: string): Promise<CheckoutSession> {
+      const response = await http.post<CheckoutSession>('/api/v1/payments/checkout', {
+        appointmentId,
+      })
+      return response.data
     },
     /** GET /api/v1/admin/units (ADMIN role): one page of the care units, active or not, with their tariff. */
     async getAdminCareUnits(page: number, size: number): Promise<AdminCareUnitPage> {
