@@ -9,14 +9,18 @@ import java.util.UUID;
  * Domain service with the rules for changing an existing appointment ("ModificationPolicy" in
  * Confluence "Domain-Driven Design").
  *
- * <p>DP-151 adds the patient cancellation rule (BR-06, BR-16). The administrative cancellation of
- * BR-06 for N18 (any active appointment strictly before start, with a mandatory reason) is a
- * different rule: it will get its own method here, and a patient must never reach it.
+ * <p>DP-151 adds the patient cancellation rule (BR-06, BR-16) and DP-156 the rescheduling rule. The
+ * administrative cancellation of BR-06 for N18 (any active appointment strictly before start, with a
+ * mandatory reason) is a different rule: it will get its own method here, and a patient must never
+ * reach it.
  */
 public final class ModificationPolicy {
 
     /** A patient may cancel up to and including 30 minutes before the start (BR-06). */
     public static final Duration PATIENT_CANCELLATION_DEADLINE = Duration.ofMinutes(30);
+
+    /** A patient may reschedule up to and including 30 minutes before the original start. */
+    public static final Duration RESCHEDULE_DEADLINE = Duration.ofMinutes(30);
 
     private ModificationPolicy() {}
 
@@ -57,5 +61,67 @@ public final class ModificationPolicy {
             throw new CancellationDeadlinePassedException(
                     "An appointment can be cancelled only up to 30 minutes before it starts");
         }
+    }
+
+    /**
+     * Checks that a patient may move a confirmed appointment to a new start and returns the new slot.
+     * The appointment keeps its id, professional, care unit, status and billing mode; only its time
+     * changes. The checks run in this order:
+     *
+     * <ol>
+     *   <li>the patient owns the appointment (BR-16);
+     *   <li>the appointment is CONFIRMED (a PENDING one must be paid first);
+     *   <li>{@code now} is at most 30 minutes before the original start;
+     *   <li>the new start is on the 15-minute grid;
+     *   <li>the new start is from 1 to 24 hours after {@code now}, both included (BR-05);
+     *   <li>the patient has room for the appointment at its new time (BR-04).
+     * </ol>
+     *
+     * @param originalStart current start of the appointment
+     * @param newStart requested start
+     * @param quotaWithoutThisAppointment active appointments of the patient for the new time, read
+     *     without this appointment, so it is not counted twice
+     * @param now current time, from the backend clock
+     * @return the new 15-minute slot
+     * @throws AppointmentNotOwnedException when the requester is not the owner
+     * @throws AppointmentNotConfirmedException when the appointment is not CONFIRMED
+     * @throws RescheduleDeadlinePassedException when less than 30 minutes remain before the original start
+     * @throws SlotOffGridException when the new start is not on the 15-minute grid
+     * @throws ReplacementOutsideBookingWindowException when the new start is too soon or too late
+     * @throws PatientQuotaExceededException when the new time would break a patient limit
+     */
+    public static TimeSlot requirePatientCanReschedule(
+            UUID requesterId,
+            UUID ownerId,
+            AppointmentStatus status,
+            Instant originalStart,
+            Instant newStart,
+            PatientQuota quotaWithoutThisAppointment,
+            Instant now) {
+        Objects.requireNonNull(requesterId, "requesterId");
+        Objects.requireNonNull(ownerId, "ownerId");
+        Objects.requireNonNull(status, "status");
+        Objects.requireNonNull(originalStart, "originalStart");
+        Objects.requireNonNull(newStart, "newStart");
+        Objects.requireNonNull(quotaWithoutThisAppointment, "quotaWithoutThisAppointment");
+        Objects.requireNonNull(now, "now");
+
+        if (!requesterId.equals(ownerId)) {
+            throw new AppointmentNotOwnedException("The appointment does not belong to this patient");
+        }
+        if (status != AppointmentStatus.CONFIRMED) {
+            throw new AppointmentNotConfirmedException("A " + status + " appointment cannot be rescheduled");
+        }
+        if (now.isAfter(originalStart.minus(RESCHEDULE_DEADLINE))) {
+            throw new RescheduleDeadlinePassedException(
+                    "An appointment can be rescheduled only up to 30 minutes before it starts");
+        }
+        TimeSlot newSlot = TimeSlot.startingAt(newStart);
+        if (!AvailabilityCalculator.isWithinBookingWindow(now, newStart)) {
+            throw new ReplacementOutsideBookingWindowException(
+                    "The new time must start between 1 and 24 hours from now");
+        }
+        quotaWithoutThisAppointment.requireRoomForOneMore();
+        return newSlot;
     }
 }

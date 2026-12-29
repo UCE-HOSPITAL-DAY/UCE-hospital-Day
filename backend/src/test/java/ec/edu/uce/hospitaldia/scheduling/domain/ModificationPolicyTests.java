@@ -1,5 +1,6 @@
 package ec.edu.uce.hospitaldia.scheduling.domain;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -9,6 +10,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class ModificationPolicyTests {
 
@@ -53,5 +55,82 @@ class ModificationPolicyTests {
         assertThatThrownBy(() -> ModificationPolicy.requirePatientCanCancel(
                 OTHER_PATIENT, PATIENT, AppointmentStatus.CANCELLED, START, START))
                 .isInstanceOf(AppointmentNotOwnedException.class);
+    }
+
+    // Rescheduling (DP-156): the appointment starts at START, 14:00 UTC, and it is now 12:00 UTC.
+
+    private static final Instant NOW = Instant.parse("2027-03-01T12:00:00Z");
+    private static final Instant NEW_START = Instant.parse("2027-03-02T09:00:00Z");
+    private static final PatientQuota ROOM_LEFT = new PatientQuota(1, 0);
+
+    @Test
+    void theOwnerCanMoveAConfirmedAppointmentToAFreeTimeInTheWindow() {
+        TimeSlot newSlot = ModificationPolicy.requirePatientCanReschedule(
+                PATIENT, PATIENT, AppointmentStatus.CONFIRMED, START, NEW_START, ROOM_LEFT, NOW);
+
+        assertThat(newSlot).isEqualTo(TimeSlot.startingAt(NEW_START));
+    }
+
+    @Test
+    void exactlyThirtyMinutesBeforeTheOriginalStartIsStillAllowed() {
+        assertThatCode(() -> reschedule(AppointmentStatus.CONFIRMED, NEW_START, ROOM_LEFT, THIRTY_MINUTES_BEFORE))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void oneSecondAfterTheRescheduleDeadlineIsRejected() {
+        assertThatThrownBy(() -> reschedule(
+                AppointmentStatus.CONFIRMED, NEW_START, ROOM_LEFT, THIRTY_MINUTES_BEFORE.plusSeconds(1)))
+                .isInstanceOf(RescheduleDeadlinePassedException.class);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = AppointmentStatus.class, names = {"PENDING", "ATTENDED", "NO_SHOW", "CANCELLED"})
+    void onlyAConfirmedAppointmentCanBeRescheduled(AppointmentStatus status) {
+        assertThatThrownBy(() -> reschedule(status, NEW_START, ROOM_LEFT, NOW))
+                .isInstanceOf(AppointmentNotConfirmedException.class);
+    }
+
+    @Test
+    void anotherPatientCannotRescheduleAndLearnsNothingAboutTheAppointment() {
+        assertThatThrownBy(() -> ModificationPolicy.requirePatientCanReschedule(
+                OTHER_PATIENT, PATIENT, AppointmentStatus.CANCELLED, START, NEW_START, ROOM_LEFT, START))
+                .isInstanceOf(AppointmentNotOwnedException.class);
+    }
+
+    @Test
+    void theNewStartMustBeOnTheFifteenMinuteGrid() {
+        assertThatThrownBy(() -> reschedule(
+                AppointmentStatus.CONFIRMED, NEW_START.plusSeconds(7 * 60), ROOM_LEFT, NOW))
+                .isInstanceOf(SlotOffGridException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(longs = {60, 24 * 60})
+    void theWindowLimitsOfOneAndTwentyFourHoursAreIncluded(long minutesAhead) {
+        assertThatCode(() -> reschedule(
+                AppointmentStatus.CONFIRMED, NOW.plus(Duration.ofMinutes(minutesAhead)), ROOM_LEFT, NOW))
+                .doesNotThrowAnyException();
+    }
+
+    @ParameterizedTest
+    @ValueSource(longs = {45, 24 * 60 + 15})
+    void aNewStartOutsideTheWindowIsRejected(long minutesAhead) {
+        assertThatThrownBy(() -> reschedule(
+                AppointmentStatus.CONFIRMED, NOW.plus(Duration.ofMinutes(minutesAhead)), ROOM_LEFT, NOW))
+                .isInstanceOf(ReplacementOutsideBookingWindowException.class);
+    }
+
+    @Test
+    void theNewTimeMustRespectThePatientLimitsWithoutCountingThisAppointment() {
+        // The quota is read without this appointment: 1 other active appointment leaves room for it.
+        assertThatCode(() -> reschedule(AppointmentStatus.CONFIRMED, NEW_START, new PatientQuota(1, 0), NOW))
+                .doesNotThrowAnyException();
+        assertThatThrownBy(() -> reschedule(AppointmentStatus.CONFIRMED, NEW_START, new PatientQuota(1, 1), NOW))
+                .isInstanceOf(PatientQuotaExceededException.class);
+    }
+
+    private static TimeSlot reschedule(AppointmentStatus status, Instant newStart, PatientQuota quota, Instant now) {
+        return ModificationPolicy.requirePatientCanReschedule(PATIENT, PATIENT, status, START, newStart, quota, now);
     }
 }
