@@ -1,5 +1,6 @@
 package ec.edu.uce.hospitaldia.backend.config;
 
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasItems;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -28,6 +29,7 @@ class OpenApiConfigTests {
     private static final String BOOKING = "$.paths['/api/v1/appointments'].post";
     private static final String CHECKOUT = "$.paths['/api/v1/payments/checkout'].post";
     private static final String CANCELLATION = "$.paths['/api/v1/appointments/{appointmentId}/cancel'].patch";
+    private static final String STRIPE_WEBHOOK = "$.paths['/api/v1/webhooks/stripe'].post";
 
     private static final String ADMIN_UNITS = "$.paths['/api/v1/admin/units']";
     private static final String ADMIN_UNIT = "$.paths['/api/v1/admin/units/{careUnitId}']";
@@ -83,6 +85,10 @@ class OpenApiConfigTests {
                 .andExpect(jsonPath("$.components.schemas.UpdateCareUnitRequest.properties.tariff.description")
                         .isNotEmpty())
                 .andExpect(jsonPath("$.components.schemas.TariffRequest.properties.amountMinor.type").value("integer"))
+                // An empty list overrides the global bearer token: Stripe signs the request instead.
+                .andExpect(jsonPath(STRIPE_WEBHOOK + ".security").isEmpty())
+                .andExpect(jsonPath(STRIPE_WEBHOOK + ".parameters[*].name", contains("Stripe-Signature")))
+                .andExpect(jsonPath(STRIPE_WEBHOOK + ".responses.keys()", hasItems("200", "400", "503")))
                 .andExpect(jsonPath("$.paths['/api/v1/auth/me'].get.responses['422']").doesNotExist())
                 .andExpect(jsonPath("$.components.schemas.ApiErrorResponse").exists())
                 .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"))
