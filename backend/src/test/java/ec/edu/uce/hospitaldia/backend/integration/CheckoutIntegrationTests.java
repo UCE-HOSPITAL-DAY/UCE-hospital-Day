@@ -183,6 +183,10 @@ class CheckoutIntegrationTests {
     }
 
     private UUID bookPaidAppointment() throws Exception {
+        return book("PENDING");
+    }
+    
+    private UUID book(String expectedStatus) throws Exception {
         signIn(PATIENT);
         String booked = mockMvc.perform(post("/api/v1/appointments")
                         .with(patient(PATIENT))
@@ -191,7 +195,7 @@ class CheckoutIntegrationTests {
                                 {"professionalId": "%s", "careUnitId": "%s", "slotStart": "2027-03-01T14:00:00Z"}
                                 """.formatted(professional, careUnit)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.status").value("PENDING"))
+                .andExpect(jsonPath("$.status").value(expectedStatus))
                 .andReturn().getResponse().getContentAsString();
         return UUID.fromString(JsonPath.read(booked, "$.appointmentId"));
     }
