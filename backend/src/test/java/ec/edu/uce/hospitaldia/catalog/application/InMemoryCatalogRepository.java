@@ -38,6 +38,35 @@ class InMemoryCatalogRepository implements CatalogRepository {
     }
 
     @Override
+    public void insertCareUnit(CareUnit careUnit) {
+        requireUniqueName(careUnit);
+        careUnits.add(careUnit);
+    }
+
+    @Override
+    public void updateCareUnitDetails(CareUnit careUnit) {
+        requireUniqueName(careUnit);
+        careUnits.replaceAll(unit -> unit.id().equals(careUnit.id())
+                ? new CareUnit(unit.id(), careUnit.name(), careUnit.description(), careUnit.type(),
+                        unit.active(), careUnit.tariff())
+                : unit);
+    }
+
+    @Override
+    public boolean deactivateCareUnit(UUID careUnitId) {
+        boolean exists = findCareUnitById(careUnitId).isPresent();
+        careUnits.replaceAll(unit -> unit.id().equals(careUnitId) ? unit.deactivate() : unit);
+        return exists;
+    }
+
+    private void requireUniqueName(CareUnit careUnit) {
+        if (careUnits.stream().anyMatch(
+                unit -> unit.name().equals(careUnit.name()) && !unit.id().equals(careUnit.id()))) {
+            throw new DuplicateCareUnitNameException(careUnit.name(), null);
+        }
+    }
+
+    @Override
     public List<Professional> findActiveProfessionalsByCareUnit(UUID careUnitId) {
         return professionals.stream()
                 .filter(professional -> professional.careUnitId().equals(careUnitId) && professional.active())

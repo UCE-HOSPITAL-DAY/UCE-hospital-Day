@@ -5,9 +5,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ec.edu.uce.hospitaldia.catalog.domain.CareUnit;
 import ec.edu.uce.hospitaldia.catalog.domain.Professional;
+import ec.edu.uce.hospitaldia.catalog.domain.ServiceTariff;
 import ec.edu.uce.hospitaldia.shared.error.ResourceNotFoundException;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -49,6 +51,25 @@ class CatalogQueriesTests {
 
         assertThat(queries.activeProfessionalsOf(general.id()))
                 .containsExactly(new ProfessionalSummary(ana.id(), general.id(), "Dra. Ana Torres"));
+    }
+
+    @Test
+    void serviceTariffIsReturnedOnlyWhenConfigured() {
+        CareUnit priced = repository.add(pricedUnit("Medicina General"));
+        CareUnit unpriced = repository.add(unit("Psicología"));
+
+        assertThat(queries.serviceTariffOf(priced.id())).contains(new ConfiguredTariff(1500, "USD"));
+        assertThat(queries.serviceTariffOf(unpriced.id())).isEmpty();
+    }
+
+    @Test
+    void serviceTariffOfAnUnknownOrInactiveCareUnitIsNotFound() {
+        CareUnit inactive = repository.add(pricedUnit("Nutrición").deactivate());
+
+        assertThatThrownBy(() -> queries.serviceTariffOf(UUID.randomUUID()))
+                .isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> queries.serviceTariffOf(inactive.id()))
+                .isInstanceOf(ResourceNotFoundException.class);
     }
 
     @Test
@@ -129,6 +150,11 @@ class CatalogQueriesTests {
     }
         private static CareUnit unit(String name) {
         return new CareUnit(UUID.randomUUID(), name, "Consulta", "CONSULTATION", true);
+    }
+
+    private static CareUnit pricedUnit(String name) {
+        return new CareUnit(UUID.randomUUID(), name, "Consulta", "CONSULTATION", true,
+                Optional.of(new ServiceTariff(1500, "USD")));
     }
 
     private static Professional professional(CareUnit unit, String displayName) {

@@ -5,14 +5,17 @@ import static ec.edu.uce.hospitaldia.catalog.infrastructure.CatalogFixtures.inse
 import static ec.edu.uce.hospitaldia.catalog.infrastructure.CatalogFixtures.insertSchedule;
 import static ec.edu.uce.hospitaldia.catalog.infrastructure.CatalogFixtures.setTariff;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ec.edu.uce.hospitaldia.backend.BackendApplication;
+import ec.edu.uce.hospitaldia.catalog.application.DuplicateCareUnitNameException;
 import ec.edu.uce.hospitaldia.catalog.application.WeeklyScheduleEntry;
 import ec.edu.uce.hospitaldia.catalog.domain.CareUnit;
 import ec.edu.uce.hospitaldia.catalog.domain.Professional;
 import ec.edu.uce.hospitaldia.catalog.domain.ServiceTariff;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -82,6 +85,73 @@ class JdbcCatalogRepositoryTests {
                 .filteredOn(unit -> unit.id().equals(priced) || unit.id().equals(unpriced))
                 .extracting(CareUnit::tariff)
                 .containsExactly(Optional.of(tariff), Optional.empty());
+    }
+
+    @Test
+    void insertedCareUnitsAreReadBackWithAndWithoutTariff() {
+        CareUnit priced = careUnit("Zz Medicina General", Optional.of(new ServiceTariff(1500, "USD")));
+        CareUnit unpriced = careUnit("Zz Psicología", Optional.empty());
+
+        repository.insertCareUnit(priced);
+        repository.insertCareUnit(unpriced);
+
+        assertThat(repository.findCareUnitById(priced.id())).contains(priced);
+        assertThat(repository.findCareUnitById(unpriced.id())).contains(unpriced);
+    }
+
+    @Test
+    void updateSavesTheDetailsAndSetsChangesOrRemovesTheTariff() {
+        CareUnit original = careUnit("Zz Medicina General", Optional.empty());
+        CareUnit other = careUnit("Zz Psicología", Optional.of(new ServiceTariff(900, "USD")));
+        repository.insertCareUnit(original);
+        repository.insertCareUnit(other);
+
+        for (Optional<ServiceTariff> tariff : List.of(
+                Optional.of(new ServiceTariff(1500, "USD")),
+                Optional.of(new ServiceTariff(2500, "USD")),
+                Optional.<ServiceTariff>empty())) {
+            CareUnit updated =
+                    new CareUnit(original.id(), "Zz Odontología", "Consulta dental", "DENTAL", true, tariff);
+            repository.updateCareUnitDetails(updated);
+            assertThat(repository.findCareUnitById(original.id())).contains(updated);
+        }
+        assertThat(repository.findCareUnitById(other.id())).contains(other);
+    }
+
+    @Test
+    void deactivationKeepsTheRowAndALaterUpdateDoesNotReactivateIt() {
+        CareUnit unit = careUnit("Zz Medicina General", Optional.of(new ServiceTariff(1500, "USD")));
+        repository.insertCareUnit(unit);
+
+        assertThat(repository.deactivateCareUnit(unit.id())).isTrue();
+        assertThat(repository.deactivateCareUnit(unit.id())).isTrue();
+        repository.updateCareUnitDetails(unit); // read as active before the deactivation
+
+        assertThat(repository.findCareUnitById(unit.id())).contains(unit.deactivate());
+        assertThat(repository.deactivateCareUnit(UUID.randomUUID())).isFalse();
+    }
+
+    @Test
+    void insertingARepeatedNameIsReportedAsADuplicate() {
+        repository.insertCareUnit(careUnit("Zz Medicina General", Optional.empty()));
+
+        assertThatThrownBy(() -> repository.insertCareUnit(careUnit("Zz Medicina General", Optional.empty())))
+                .isInstanceOf(DuplicateCareUnitNameException.class);
+    }
+
+    @Test
+    void renamingToARepeatedNameIsReportedAsADuplicate() {
+        repository.insertCareUnit(careUnit("Zz Medicina General", Optional.empty()));
+        CareUnit dental = careUnit("Zz Odontología", Optional.empty());
+        repository.insertCareUnit(dental);
+
+        assertThatThrownBy(() -> repository.updateCareUnitDetails(
+                        new CareUnit(dental.id(), "Zz Medicina General", "", "DENTAL", true)))
+                .isInstanceOf(DuplicateCareUnitNameException.class);
+    }
+
+    private static CareUnit careUnit(String name, Optional<ServiceTariff> tariff) {
+        return new CareUnit(UUID.randomUUID(), name, "Consulta", "CONSULTATION", true, tariff);
     }
 
     @Test
