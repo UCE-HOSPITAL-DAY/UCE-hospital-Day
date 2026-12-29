@@ -5,6 +5,7 @@ import ec.edu.uce.hospitaldia.scheduling.application.LockedAppointment;
 import ec.edu.uce.hospitaldia.scheduling.application.SlotUnavailableException;
 import ec.edu.uce.hospitaldia.scheduling.domain.Appointment;
 import ec.edu.uce.hospitaldia.scheduling.domain.AppointmentStatus;
+import ec.edu.uce.hospitaldia.scheduling.domain.AttendanceOutcome;
 import ec.edu.uce.hospitaldia.scheduling.domain.TimeSlot;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -37,6 +38,12 @@ class JdbcAppointmentRepository implements AppointmentRepository {
     private static final String MARK_CANCELLED = """
             UPDATE scheduling.appointments
             SET status = 'CANCELLED', cancellation_reason = :reason, updated_at = now()
+            WHERE id = :id
+            """;
+
+    private static final String MARK_ATTENDANCE = """
+            UPDATE scheduling.appointments
+            SET status = :status, updated_at = now()
             WHERE id = :id
             """;
 
@@ -86,6 +93,14 @@ class JdbcAppointmentRepository implements AppointmentRepository {
         jdbcClient.sql(MARK_CANCELLED)
                 .param("id", appointmentId)
                 .param("reason", reason)
+                .update();
+    }
+
+    @Override
+    public void markAttendance(UUID appointmentId, AttendanceOutcome outcome) {
+        jdbcClient.sql(MARK_ATTENDANCE)
+                .param("id", appointmentId)
+                .param("status", outcome.status().name())
                 .update();
     }
 
