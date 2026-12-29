@@ -174,6 +174,7 @@ class AdminCareUnitControllerTests {
                 "\"tariff\": {\"amountMinor\": -1, \"currency\": \"USD\"}",
                 "\"tariff\": {\"amountMinor\": 15.5, \"currency\": \"USD\"}",
                 "\"tariff\": {\"amountMinor\": 99999999999999999999, \"currency\": \"USD\"}",
+                "\"tariff\": {\"amountMinor\": \"1500\", \"currency\": \"USD\"}",
                 "\"tariff\": {\"amountMinor\": 1500, \"currency\": \"EUR\"}",
                 "\"tariff\": {\"amountMinor\": 1500}",
                 "\"tariff\": {\"currency\": \"USD\"}",
