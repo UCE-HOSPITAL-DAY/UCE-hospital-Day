@@ -84,3 +84,22 @@ describe('booking API client', () => {
     expect(JSON.parse(sent.data as string)).toEqual(request)
   })
 })
+describe('appointment cancellation API client', () => {
+  it('cancels an appointment with PATCH /api/v1/appointments/{appointmentId}/cancel', async () => {
+    const adapter = respondWith(undefined)
+
+    await expect(createClient().cancelAppointment('appointment-1')).resolves.toBeUndefined()
+
+    const sent = adapter.mock.calls[0][0]
+    expect(sent.method).toBe('patch')
+    expect(sent.url).toBe('/api/v1/appointments/appointment-1/cancel')
+  })
+
+  it('encodes the appointment id in the path', async () => {
+    const adapter = respondWith(undefined)
+
+    await createClient().cancelAppointment('a/b?c')
+
+    expect(adapter.mock.calls[0][0].url).toBe('/api/v1/appointments/a%2Fb%3Fc/cancel')
+  })
+})

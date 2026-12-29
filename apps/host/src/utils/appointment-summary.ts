@@ -13,3 +13,7 @@ export function nextAppointment(appointments: AppointmentSummary[], now: Date): 
     .filter((appointment) => new Date(appointment.start) > now)
     .sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime())[0]
 }
+
+export function canTryToCancel(appointment: AppointmentSummary, now: Date): boolean {
+  return activeStatuses.includes(appointment.status) && new Date(appointment.start) > now
+}

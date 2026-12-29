@@ -1,15 +1,21 @@
+import { useState } from 'react'
 import { Paper, Stack, Typography } from '@mui/material'
 import type { AppointmentSummary } from '@uce/shared'
 import { billingModeLabels, cancellationReasonLabels } from '../../config/appointments'
+import { canTryToCancel } from '../../utils/appointment-summary'
 import { formatSlotDate, formatSlotTime } from '../../utils/slot-format'
 import StatusBadge from '../ui/StatusBadge'
+import CancelAppointmentAction from './CancelAppointmentAction'
 
 interface AppointmentHistoryListProps {
   appointments: AppointmentSummary[]
   timeZone: string
+  onCancelled: () => void
 }
 
-export default function AppointmentHistoryList({ appointments, timeZone }: AppointmentHistoryListProps) {
+export default function AppointmentHistoryList({ appointments, timeZone, onCancelled }: AppointmentHistoryListProps) {
+  const [now] = useState(() => new Date())
+
   return (
     <Stack component="ul" spacing={2} sx={{ listStyle: 'none', m: 0, p: 0 }}>
       {appointments.map((appointment) => {
@@ -40,7 +46,12 @@ export default function AppointmentHistoryList({ appointments, timeZone }: Appoi
               </Typography>
               {reason && <Typography variant="body2">{reason}</Typography>}
             </Stack>
-            <StatusBadge status={appointment.status} />
+            <Stack spacing={1} sx={{ alignItems: 'flex-end' }}>
+              <StatusBadge status={appointment.status} />
+              {canTryToCancel(appointment, now) && (
+                <CancelAppointmentAction appointment={appointment} onCancelled={onCancelled} />
+              )}
+            </Stack>
           </Paper>
         )
       })}

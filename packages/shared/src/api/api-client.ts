@@ -60,6 +60,9 @@ export function createApiClient(options: ApiClientOptions) {
       })
       return response.data
     },
+    async cancelAppointment(appointmentId: string): Promise<void> {
+      await http.patch(`/api/v1/appointments/${encodeURIComponent(appointmentId)}/cancel`)
+    },
   }
 }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AppointmentStatus, AppointmentSummary } from '@uce/shared'
-import { activeAppointments, nextAppointment } from '../utils/appointment-summary'
+import { activeAppointments, nextAppointment, canTryToCancel } from '../utils/appointment-summary'
 
 function appointment(start: string, status: AppointmentStatus = 'CONFIRMED'): AppointmentSummary {
   return {
@@ -41,5 +41,14 @@ describe('appointment summary', () => {
     const appointments = [appointment('2027-03-01T10:00:00Z'), appointment('2027-03-02T14:00:00Z', 'CANCELLED')]
 
     expect(nextAppointment(appointments, now)).toBeUndefined()
+  })
+})
+describe('canTryToCancel', () => {
+  it('offers cancelling only for an active appointment that has not started', () => {
+    expect(canTryToCancel(appointment('2027-03-01T14:00:00Z'), now)).toBe(true)
+    expect(canTryToCancel(appointment('2027-03-01T14:00:00Z', 'PENDING'), now)).toBe(true)
+    expect(canTryToCancel(appointment('2027-03-01T14:00:00Z', 'CANCELLED'), now)).toBe(false)
+    expect(canTryToCancel(appointment('2027-03-01T14:00:00Z', 'ATTENDED'), now)).toBe(false)
+    expect(canTryToCancel(appointment('2027-03-01T11:00:00Z'), now)).toBe(false)
   })
 })
