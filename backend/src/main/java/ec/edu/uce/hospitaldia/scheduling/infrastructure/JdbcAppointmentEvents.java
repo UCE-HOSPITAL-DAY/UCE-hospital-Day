@@ -1,6 +1,7 @@
 package ec.edu.uce.hospitaldia.scheduling.infrastructure;
 
 import ec.edu.uce.hospitaldia.scheduling.application.AppointmentEvents;
+import ec.edu.uce.hospitaldia.scheduling.domain.AppointmentAttendanceRecorded;
 import ec.edu.uce.hospitaldia.scheduling.domain.AppointmentCancelled;
 import ec.edu.uce.hospitaldia.scheduling.domain.AppointmentRescheduled;
 import java.time.Instant;
@@ -35,6 +36,12 @@ class JdbcAppointmentEvents implements AppointmentEvents {
     @Override
     public void record(AppointmentRescheduled event) {
         insert("APPOINTMENT_RESCHEDULED", event.appointmentId(), event.actorId(), null, event.occurredAt());
+    }
+
+    /** The event type already says which result was recorded, so attendance has no reason. */
+    @Override
+    public void record(AppointmentAttendanceRecorded event) {
+        insert("APPOINTMENT_" + event.outcome().name(), event.appointmentId(), event.actorId(), null, event.occurredAt());
     }
 
     private void insert(String eventType, UUID appointmentId, UUID actorId, String reason, Instant occurredAt) {
