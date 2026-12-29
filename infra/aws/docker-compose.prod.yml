@@ -45,6 +45,9 @@ services:
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-${PUBLIC_URL},http://localhost:5173,tauri://localhost,http://tauri.localhost,capacitor://localhost,http://localhost,https://localhost}
       # Swagger UI and the OpenAPI spec stay off unless SWAGGER_ENABLED=true in .env (DP-180).
       SWAGGER_ENABLED: ${SWAGGER_ENABLED:-false}
+      # Stripe Sandbox keys (DP-348), never live ones. Empty until they are set in .env.
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
     expose:
       - "8080"
     deploy:

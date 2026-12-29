@@ -148,7 +148,7 @@ git switch test              # QA: deploys the test branch
 # git switch main            # PROD: deploys the main branch (use this instead on PROD)
 cd infra/aws
 cp .env.example .env
-nano .env            # set PUBLIC_URL and long random passwords
+nano .env            # set PUBLIC_URL, long random passwords and the Stripe Sandbox key
 
 # 3. Every deployment (take the backups in the runbook first):
 git pull
@@ -157,6 +157,8 @@ docker compose -f docker-compose.prod.yml ps
 ```
 
 The passwords in `.env` must match the GitHub Secrets of the environment; see [SECRETS.md](../SECRETS.md) for the names, who rotates them and the extra step some of them need. Never paste the values in chat, issues or commits.
+
+Set `STRIPE_SECRET_KEY` to the Stripe Sandbox key of the environment; leave `STRIPE_WEBHOOK_SECRET` empty until DP-235.
 
 Keep `POSTGRES_DB=uce_day_hospital` in `.env`: the backend connects to that database and runs the Flyway migrations on startup. The backend receives `DB_URL`, `DB_USERNAME` and `DB_PASSWORD` from the compose file and waits for PostgreSQL to be healthy.
 
