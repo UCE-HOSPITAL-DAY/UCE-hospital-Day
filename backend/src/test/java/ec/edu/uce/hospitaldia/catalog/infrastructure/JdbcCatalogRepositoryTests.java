@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ec.edu.uce.hospitaldia.backend.BackendApplication;
 import ec.edu.uce.hospitaldia.catalog.application.DuplicateCareUnitNameException;
+import ec.edu.uce.hospitaldia.catalog.application.ProfessionalUserTakenException;
 import ec.edu.uce.hospitaldia.catalog.application.WeeklyScheduleEntry;
 import ec.edu.uce.hospitaldia.catalog.domain.CareUnit;
 import ec.edu.uce.hospitaldia.catalog.domain.Professional;
@@ -173,6 +174,88 @@ class JdbcCatalogRepositoryTests {
         assertThatThrownBy(() -> repository.updateCareUnitDetails(
                         new CareUnit(dental.id(), "Zz Medicina General", "", "DENTAL", true)))
                 .isInstanceOf(DuplicateCareUnitNameException.class);
+    }
+
+    @Test
+    void insertedProfessionalIsReadBackAndLocked() {
+        Professional ana = professional(insertCareUnit(jdbc, "Zz Medicina General", true), "Ana Torres");
+
+        repository.insertProfessional(ana);
+
+        assertThat(repository.findProfessionalById(ana.id())).contains(ana);
+        assertThat(repository.findProfessionalForUpdate(ana.id())).contains(ana);
+        assertThat(repository.findProfessionalForUpdate(UUID.randomUUID())).isEmpty();
+    }
+
+    @Test
+    void insertingAUserLinkedToAnotherProfessionalIsReportedAsTaken() {
+        UUID general = insertCareUnit(jdbc, "Zz Medicina General", true);
+        Professional ana = professional(general, "Ana Torres");
+        repository.insertProfessional(ana);
+        repository.deactivateProfessional(ana.id()); // an inactive professional still keeps the user
+
+        assertThatThrownBy(() -> repository.insertProfessional(
+                        new Professional(UUID.randomUUID(), ana.userId(), general, "Luis Vera", true)))
+                .isInstanceOf(ProfessionalUserTakenException.class);
+    }
+
+    @Test
+    void updateSavesTheUnitAndNameWithoutReactivatingTheProfessional() {
+        UUID general = insertCareUnit(jdbc, "Zz Medicina General", true);
+        UUID dental = insertCareUnit(jdbc, "Zz Odontología", true);
+        Professional ana = professional(general, "Ana Torres");
+        Professional luis = professional(general, "Luis Vera");
+        repository.insertProfessional(ana);
+        repository.insertProfessional(luis);
+        repository.deactivateProfessional(ana.id());
+
+        // Built from the data read before the deactivation, so it still says active.
+        Professional changed = new Professional(ana.id(), ana.userId(), dental, "Ana Torres Vega", true);
+        repository.updateProfessionalDetails(changed);
+
+        assertThat(repository.findProfessionalById(ana.id())).contains(changed.deactivate());
+        assertThat(repository.findProfessionalById(luis.id())).contains(luis);
+    }
+
+    @Test
+    void professionalCanBeDeactivatedAndActivatedAgain() {
+        Professional ana = professional(insertCareUnit(jdbc, "Zz Medicina General", true), "Ana Torres");
+        repository.insertProfessional(ana);
+
+        assertThat(repository.deactivateProfessional(ana.id())).isTrue();
+        assertThat(repository.findProfessionalById(ana.id())).contains(ana.deactivate());
+
+        assertThat(repository.activateProfessional(ana.id())).isTrue();
+        assertThat(repository.findProfessionalById(ana.id())).contains(ana);
+
+        assertThat(repository.deactivateProfessional(UUID.randomUUID())).isFalse();
+        assertThat(repository.activateProfessional(UUID.randomUUID())).isFalse();
+    }
+
+    @Test
+    void pagesListActiveAndInactiveProfessionalsByNameWithoutRepeatingAny() {
+        UUID general = insertCareUnit(jdbc, "Zz Medicina General", true);
+        long before = repository.countProfessionals();
+        UUID last = insertProfessional(jdbc, general, "Zz C", true);
+        UUID first = insertProfessional(jdbc, general, "Zz A", false);
+        UUID sameName = insertProfessional(jdbc, general, "Zz B", true);
+        UUID otherSameName = insertProfessional(jdbc, general, "Zz B", true);
+
+        assertThat(repository.countProfessionals()).isEqualTo(before + 4);
+        List<UUID> firstPage = ids(repository.findProfessionals(2, before));
+        List<UUID> secondPage = ids(repository.findProfessionals(2, before + 2));
+        assertThat(firstPage).hasSize(2).startsWith(first);
+        assertThat(secondPage).hasSize(2).endsWith(last);
+        assertThat(List.of(firstPage.get(1), secondPage.get(0)))
+                .containsExactlyInAnyOrder(sameName, otherSameName);
+    }
+
+    private static Professional professional(UUID careUnitId, String displayName) {
+        return new Professional(UUID.randomUUID(), UUID.randomUUID(), careUnitId, displayName, true);
+    }
+
+    private static List<UUID> ids(List<Professional> professionals) {
+        return professionals.stream().map(Professional::id).toList();
     }
 
     private static CareUnit careUnit(String name, Optional<ServiceTariff> tariff) {

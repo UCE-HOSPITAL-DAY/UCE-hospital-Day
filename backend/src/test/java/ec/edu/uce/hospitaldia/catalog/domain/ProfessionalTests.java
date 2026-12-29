@@ -31,6 +31,14 @@ class ProfessionalTests {
     }
 
     @Test
+    void displayNameLongerThanItsColumnIsRejected() {
+        assertThatThrownBy(() -> professional("a".repeat(201)))
+                .isInstanceOf(InvalidCatalogDataException.class)
+                .hasMessage("displayName must have at most 200 characters");
+        assertThat(professional("a".repeat(200)).displayName()).hasSize(200);
+    }
+
+    @Test
     void referencesAreRequired() {
         assertThatThrownBy(() -> new Professional(UUID.randomUUID(), null, UUID.randomUUID(), "Dr. Luis Vera", true))
                 .isInstanceOf(NullPointerException.class)
