@@ -63,6 +63,9 @@ export function createApiClient(options: ApiClientOptions) {
     async cancelAppointment(appointmentId: string): Promise<void> {
       await http.patch(`/api/v1/appointments/${encodeURIComponent(appointmentId)}/cancel`)
     },
+    async rescheduleAppointment(appointmentId: string, slotStart: string): Promise<void> {
+      await http.patch(`/api/v1/appointments/${encodeURIComponent(appointmentId)}/reschedule`, { slotStart })
+    },
   }
 }
 
