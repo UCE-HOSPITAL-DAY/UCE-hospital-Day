@@ -31,6 +31,7 @@ export default function MyAppointmentsPage() {
           appointments={state.history.items}
           timeZone={clinicTimeZone}
           onCancelled={retry}
+          onRescheduled={retry}
         />
       )}
       {pageCount > 1 && (
