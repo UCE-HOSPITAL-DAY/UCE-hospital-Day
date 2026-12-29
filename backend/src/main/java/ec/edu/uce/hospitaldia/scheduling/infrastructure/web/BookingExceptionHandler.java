@@ -24,10 +24,10 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  * GlobalExceptionHandler, whose catch-all would answer 500, and leaves every other error to it.
  *
  * <p>It is hidden from OpenAPI because springdoc would add these errors to every endpoint;
- * {@link AppointmentController} documents them.
+ * {@link AppointmentController} and {@link AppointmentReschedulingController} document them.
  */
 @Hidden
-@RestControllerAdvice(assignableTypes = AppointmentController.class)
+@RestControllerAdvice(assignableTypes = {AppointmentController.class, AppointmentReschedulingController.class})
 @Order(Ordered.HIGHEST_PRECEDENCE)
 class BookingExceptionHandler {
 
