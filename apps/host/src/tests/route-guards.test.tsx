@@ -52,7 +52,7 @@ describe('ProtectedRoute with a role', () => {
 
     expect(screen.queryByText('Contenido administración')).toBeNull()
     expect(screen.getByRole('heading', { name: 'Sin acceso' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Ir a mi inicio' }).getAttribute('href')).toBe('/patient')
+    expect(screen.getByRole('link', { name: 'Ir a mi inicio' }).getAttribute('href')).toBe('/inicio')
   })
 
   it('explains to a user without roles why the page is closed', () => {
@@ -86,14 +86,14 @@ describe('application routes by role (DP-330)', () => {
   })
 
   const ownMenus = {
-    PATIENT: [['/patient', 'Agendar cita'], ['/appointments', 'Mis citas']],
+    PATIENT: [['/inicio', 'Inicio'], ['/patient', 'Agendar cita'], ['/appointments', 'Mis citas']],
     PROFESSIONAL: [['/professional', 'Agenda diaria']],
     ADMIN: [['/admin', 'Resumen']],
   }
 
   it.each([
-    ['PATIENT', '/professional', '/patient'],
-    ['PATIENT', '/admin', '/patient'],
+    ['PATIENT', '/professional', '/inicio'],
+    ['PATIENT', '/admin', '/inicio'],
     ['PROFESSIONAL', '/patient', '/professional'],
     ['PROFESSIONAL', '/appointments', '/professional'],
     ['PROFESSIONAL', '/admin', '/professional'],
