@@ -10,6 +10,7 @@ import AuthCallbackPage from './pages/AuthCallbackPage'
 import HomePage from './pages/HomePage'
 import MyAppointmentsPage from './pages/MyAppointmentsPage'
 import PatientPage from './pages/PatientPage'
+import PaymentReturnPage from './pages/PaymentReturnPage'
 import ProfessionalPage from './pages/ProfessionalPage'
 
 export default function App() {
@@ -26,6 +27,8 @@ export default function App() {
               <Route path="/inicio" element={<PatientHomePage />} />
               <Route path="/patient" element={<PatientPage />} />
               <Route path="/appointments" element={<MyAppointmentsPage />} />
+              <Route path="/payments/success" element={<PaymentReturnPage outcome="success" />} />
+              <Route path="/payments/cancel" element={<PaymentReturnPage outcome="cancel" />} />
             </Route>
             <Route element={<ProtectedRoute role="PROFESSIONAL" />}>
               <Route path="/professional" element={<ProfessionalPage />} />
