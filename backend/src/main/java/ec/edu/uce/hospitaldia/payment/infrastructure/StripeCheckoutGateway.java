@@ -21,8 +21,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
- * Anti-corruption layer for Stripe Checkout in Sandbox mode (DP-232). It is the only class that knows
- * the Stripe SDK. Without a secret key the application still starts and only the checkout fails.
+ * Anti-corruption layer for Stripe Checkout in Sandbox mode (DP-232). It is the only class that calls
+ * the Stripe API. Without a secret key the application still starts and only the checkout fails.
  *
  * <p>The idempotency key is the payment id: Stripe answers a repeated request with the first session
  * as long as every parameter is the same, so nothing that changes between calls may be sent.
