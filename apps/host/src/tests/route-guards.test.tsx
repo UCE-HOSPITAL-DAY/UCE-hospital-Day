@@ -92,6 +92,17 @@ describe('application routes by role (DP-330)', () => {
   }
 
   it.each([
+    ['/payments/success', 'Recibimos tu pago'],
+    ['/payments/cancel', 'No completaste el pago'],
+  ])('opens %s for a PATIENT, where Stripe sends the patient back', (path, title) => {
+    signedInWith(['PATIENT'])
+    window.history.pushState({}, '', path)
+    render(<App />)
+
+    expect(screen.getByText(title)).toBeTruthy()
+  })
+
+  it.each([
     ['PATIENT', '/professional', '/inicio'],
     ['PATIENT', '/admin', '/inicio'],
     ['PATIENT', '/admin/units', '/inicio'],
@@ -104,6 +115,8 @@ describe('application routes by role (DP-330)', () => {
     ['ADMIN', '/patient', '/admin'],
     ['ADMIN', '/appointments', '/admin'],
     ['ADMIN', '/professional', '/admin'],
+    ['PROFESSIONAL', '/payments/success', '/professional'],
+    ['ADMIN', '/payments/cancel', '/admin'],
   ] as const)('keeps a %s out of %s and offers its own home', (role, foreignPath, home) => {
     signedInWith([role])
     window.history.pushState({}, '', foreignPath)

@@ -15,7 +15,9 @@ export type { AvailabilitySlot, ProfessionalAvailability } from './availability'
 export type {
   AppointmentHistory,
   AppointmentSummary,
+  AttendanceOutcome,
   BillingMode,
   BookAppointmentRequest,
   BookedAppointment,
 } from './appointment'
+export type { CheckoutSession } from './payment'

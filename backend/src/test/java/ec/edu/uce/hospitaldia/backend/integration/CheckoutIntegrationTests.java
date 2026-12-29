@@ -151,6 +151,19 @@ class CheckoutIntegrationTests {
     }
 
     @Test
+    void aStudentWithTheExemptionHasNothingToPay() throws Exception {
+        jdbc.sql("INSERT INTO identity.student_roster (email, active) VALUES (?, TRUE)")
+                .param(PATIENT + "@uce-demo.test").update();
+        UUID appointment = book("CONFIRMED");
+
+        checkout(appointment, PATIENT)
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CHECKOUT_NOT_ALLOWED"));
+
+        verifyNoInteractions(gateway);
+        assertThat(jdbc.sql("SELECT count(*) FROM payment.payments").query(Long.class).single()).isZero();
+    }
+
+    @Test
     void aGatewayErrorLeavesThePaymentWithoutASession() throws Exception {
         UUID appointment = bookPaidAppointment();
         doThrow(new PaymentGatewayException()).when(gateway).openSession(any());
@@ -183,6 +196,10 @@ class CheckoutIntegrationTests {
     }
 
     private UUID bookPaidAppointment() throws Exception {
+        return book("PENDING");
+    }
+
+    private UUID book(String expectedStatus) throws Exception {
         signIn(PATIENT);
         String booked = mockMvc.perform(post("/api/v1/appointments")
                         .with(patient(PATIENT))
@@ -191,7 +208,7 @@ class CheckoutIntegrationTests {
                                 {"professionalId": "%s", "careUnitId": "%s", "slotStart": "2027-03-01T14:00:00Z"}
                                 """.formatted(professional, careUnit)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.status").value("PENDING"))
+                .andExpect(jsonPath("$.status").value(expectedStatus))
                 .andReturn().getResponse().getContentAsString();
         return UUID.fromString(JsonPath.read(booked, "$.appointmentId"));
     }

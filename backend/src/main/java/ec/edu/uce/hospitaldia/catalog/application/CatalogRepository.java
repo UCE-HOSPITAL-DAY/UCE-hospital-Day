@@ -2,6 +2,7 @@ package ec.edu.uce.hospitaldia.catalog.application;
 
 import ec.edu.uce.hospitaldia.catalog.domain.CareUnit;
 import ec.edu.uce.hospitaldia.catalog.domain.Professional;
+import ec.edu.uce.hospitaldia.catalog.domain.WorkingSchedule;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -95,6 +96,21 @@ public interface CatalogRepository {
 
     /** Returns the weekly schedule of the given professional, ordered by day and start time. */
     List<WeeklyScheduleEntry> findWeeklySchedule(UUID professionalId);
+
+    /** Returns the active and inactive blocks of the professional's weekly schedule, ordered by day and start. */
+    List<WorkingSchedule> findSchedulesOfProfessional(UUID professionalId);
+
+    /**
+     * Returns the block and locks it until the end of the transaction, so that a change based on its
+     * current values does not overwrite another one.
+     */
+    Optional<WorkingSchedule> findScheduleForUpdate(UUID scheduleId);
+
+    /** Inserts a new block of a weekly schedule. */
+    void insertSchedule(WorkingSchedule schedule);
+
+    /** Saves the day, start, end and active flag of an existing block. */
+    void updateSchedule(WorkingSchedule schedule);
 
     /** Returns the institutional closed dates between {@code from} and {@code to}, both included. */
     Set<LocalDate> findClosedDates(LocalDate from, LocalDate to);
