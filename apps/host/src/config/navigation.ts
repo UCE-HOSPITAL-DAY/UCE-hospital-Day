@@ -17,6 +17,7 @@ export const mainMenu: RoleNavItem[] = [
   { to: '/appointments', label: 'Mis citas', icon: ClockIcon, role: 'PATIENT' },
   { to: '/professional', label: 'Agenda diaria', icon: AgendaIcon, role: 'PROFESSIONAL' },
   { to: '/admin', label: 'Resumen', icon: DashboardIcon, role: 'ADMIN' },
+  { to: '/admin/units', label: 'Servicios y médicos', icon: CrossIcon, role: 'ADMIN' },
 ]
 
 /** Menu entries that a user with these roles can see, in menu order. */
@@ -39,7 +40,6 @@ export interface RoleUpcomingItem extends UpcomingNavItem {
 
 /** Entries of the approved design whose screens are not built yet: shown as "Pronto". */
 export const upcomingMenu: RoleUpcomingItem[] = [
-  { label: 'Servicios y médicos', icon: CrossIcon, role: 'ADMIN' },
   { label: 'Reportes', icon: ReportIcon, role: 'ADMIN' },
 ]
 
