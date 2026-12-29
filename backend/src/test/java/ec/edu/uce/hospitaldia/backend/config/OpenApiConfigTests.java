@@ -1,6 +1,7 @@
 package ec.edu.uce.hospitaldia.backend.config;
 
 import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.hasItems;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -25,6 +26,7 @@ import org.springframework.test.web.servlet.MockMvc;
 class OpenApiConfigTests {
 
     private static final String BOOKING = "$.paths['/api/v1/appointments'].post";
+    private static final String CANCELLATION = "$.paths['/api/v1/appointments/{appointmentId}/cancel'].patch";
 
     @Autowired
     private MockMvc mockMvc;
@@ -46,6 +48,10 @@ class OpenApiConfigTests {
                 .andExpect(jsonPath(BOOKING + ".responses['201'].content['application/json'].examples.keys()",
                         containsInAnyOrder("FREE_STUDENT", "SANDBOX_PAYMENT_REQUIRED")))
                 .andExpect(jsonPath(BOOKING + ".responses['422'].content['application/json'].schema['$ref']")
+                        .value("#/components/schemas/ApiErrorResponse"))
+                .andExpect(jsonPath(CANCELLATION + ".responses.keys()", hasItems(
+                        "204", "401", "403", "404", "409", "422")))
+                .andExpect(jsonPath(CANCELLATION + ".responses['409'].content['application/json'].schema['$ref']")
                         .value("#/components/schemas/ApiErrorResponse"))
                 .andExpect(jsonPath("$.paths['/api/v1/auth/me'].get.responses['422']").doesNotExist())
                 .andExpect(jsonPath("$.components.schemas.ApiErrorResponse").exists())
