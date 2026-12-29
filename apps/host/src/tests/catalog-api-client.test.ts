@@ -103,3 +103,46 @@ describe('appointment cancellation API client', () => {
     expect(adapter.mock.calls[0][0].url).toBe('/api/v1/appointments/a%2Fb%3Fc/cancel')
   })
 })
+
+describe('care unit administration API client', () => {
+  const unit = {
+    id: 'unit-1',
+    name: 'Medicina General',
+    description: 'Consulta de medicina general',
+    type: 'MEDICAL',
+    active: true,
+    tariff: { amountMinor: 1500, currency: 'USD' },
+  }
+
+  it('reads one page of care units from GET /api/v1/admin/units', async () => {
+    const page = { items: [unit], page: 1, size: 10, totalItems: 11 }
+    const adapter = respondWith(page)
+
+    await expect(createClient().getAdminCareUnits(1, 10)).resolves.toEqual(page)
+
+    const sent = adapter.mock.calls[0][0]
+    expect(sent.method).toBe('get')
+    expect(sent.url).toBe('/api/v1/admin/units')
+    expect(sent.params).toEqual({ page: 1, size: 10 })
+  })
+
+  it('changes only the sent fields with PATCH /api/v1/admin/units/{careUnitId}', async () => {
+    const adapter = respondWith({ ...unit, active: false, tariff: null })
+    const changes = { active: false, tariff: null }
+
+    await expect(createClient().updateCareUnit('unit-1', changes)).resolves.toEqual({ ...unit, active: false, tariff: null })
+
+    const sent = adapter.mock.calls[0][0]
+    expect(sent.method).toBe('patch')
+    expect(sent.url).toBe('/api/v1/admin/units/unit-1')
+    expect(JSON.parse(sent.data as string)).toEqual(changes)
+  })
+
+  it('encodes the care unit id in the path', async () => {
+    const adapter = respondWith(unit)
+
+    await createClient().updateCareUnit('a/b?c', { name: 'Odontología' })
+
+    expect(adapter.mock.calls[0][0].url).toBe('/api/v1/admin/units/a%2Fb%3Fc')
+  })
+})
