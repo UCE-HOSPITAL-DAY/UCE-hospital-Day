@@ -63,11 +63,13 @@
       "redirectUris": [
         "http://localhost:5173/*",
         "https://grupo4qa.programacionwebuce.net/*",
+        "https://grupo4qa-web.programacionwebuce.net/*",
         "https://grupo4prod.programacionwebuce.net/*"
       ],
       "webOrigins": [
         "http://localhost:5173",
         "https://grupo4qa.programacionwebuce.net",
+        "https://grupo4qa-web.programacionwebuce.net",
         "https://grupo4prod.programacionwebuce.net"
       ],
       "attributes": {
