@@ -26,6 +26,7 @@ import org.springframework.test.web.servlet.MockMvc;
 class OpenApiConfigTests {
 
     private static final String BOOKING = "$.paths['/api/v1/appointments'].post";
+    private static final String CHECKOUT = "$.paths['/api/v1/payments/checkout'].post";
     private static final String CANCELLATION = "$.paths['/api/v1/appointments/{appointmentId}/cancel'].patch";
 
     @Autowired
@@ -53,6 +54,10 @@ class OpenApiConfigTests {
                         "204", "401", "403", "404", "409", "422")))
                 .andExpect(jsonPath(CANCELLATION + ".responses['409'].content['application/json'].schema['$ref']")
                         .value("#/components/schemas/ApiErrorResponse"))
+                .andExpect(jsonPath(CHECKOUT + ".requestBody.content['application/json'].schema['$ref']")
+                        .value("#/components/schemas/CreateCheckoutRequest"))
+                .andExpect(jsonPath(CHECKOUT + ".responses.keys()", containsInAnyOrder(
+                        "201", "400", "401", "403", "404", "409", "422", "500", "502", "503")))
                 .andExpect(jsonPath("$.paths['/api/v1/auth/me'].get.responses['422']").doesNotExist())
                 .andExpect(jsonPath("$.components.schemas.ApiErrorResponse").exists())
                 .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"))
