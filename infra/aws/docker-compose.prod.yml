@@ -48,6 +48,9 @@ services:
       # Stripe Sandbox keys (DP-348), never live ones. Empty until they are set in .env.
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      # Pages of the web app where Stripe Checkout returns (DP-232).
+      CHECKOUT_SUCCESS_URL: ${PUBLIC_URL}/payments/success
+      CHECKOUT_CANCEL_URL: ${PUBLIC_URL}/payments/cancel
     expose:
       - "8080"
     deploy:
