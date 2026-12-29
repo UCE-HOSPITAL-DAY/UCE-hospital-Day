@@ -29,6 +29,10 @@ class OpenApiConfigTests {
     private static final String CHECKOUT = "$.paths['/api/v1/payments/checkout'].post";
     private static final String CANCELLATION = "$.paths['/api/v1/appointments/{appointmentId}/cancel'].patch";
 
+    private static final String ADMIN_UNITS = "$.paths['/api/v1/admin/units']";
+    private static final String ADMIN_UNIT = "$.paths['/api/v1/admin/units/{careUnitId}']";
+    private static final String ERROR_SCHEMA = ".content['application/json'].schema['$ref']";
+
     @Autowired
     private MockMvc mockMvc;
 
@@ -58,6 +62,27 @@ class OpenApiConfigTests {
                         .value("#/components/schemas/CreateCheckoutRequest"))
                 .andExpect(jsonPath(CHECKOUT + ".responses.keys()", containsInAnyOrder(
                         "201", "400", "401", "403", "404", "409", "422", "500", "502", "503")))
+                .andExpect(jsonPath(ADMIN_UNITS + ".get.parameters[*].name", containsInAnyOrder("page", "size")))
+                .andExpect(jsonPath(ADMIN_UNITS + ".get.responses.keys()", hasItems("200", "400", "401", "403")))
+                .andExpect(jsonPath(ADMIN_UNITS + ".get.responses['400']" + ERROR_SCHEMA)
+                        .value("#/components/schemas/ApiErrorResponse"))
+                .andExpect(jsonPath(ADMIN_UNITS + ".post.responses.keys()",
+                        hasItems("201", "400", "401", "403", "409")))
+                .andExpect(jsonPath(ADMIN_UNITS + ".post.responses['409']" + ERROR_SCHEMA)
+                        .value("#/components/schemas/ApiErrorResponse"))
+                .andExpect(jsonPath(ADMIN_UNIT + ".get.responses.keys()",
+                        hasItems("200", "400", "401", "403", "404")))
+                .andExpect(jsonPath(ADMIN_UNIT + ".get.responses['404']" + ERROR_SCHEMA)
+                        .value("#/components/schemas/ApiErrorResponse"))
+                .andExpect(jsonPath(ADMIN_UNIT + ".patch.responses.keys()",
+                        hasItems("200", "400", "401", "403", "404", "409")))
+                .andExpect(jsonPath(ADMIN_UNIT + ".patch.responses['409']" + ERROR_SCHEMA)
+                        .value("#/components/schemas/ApiErrorResponse"))
+                .andExpect(jsonPath("$.components.schemas.UpdateCareUnitRequest.properties.name.type").value("string"))
+                .andExpect(jsonPath("$.components.schemas.UpdateCareUnitRequest.properties.name.maxLength").value(150))
+                .andExpect(jsonPath("$.components.schemas.UpdateCareUnitRequest.properties.tariff.description")
+                        .isNotEmpty())
+                .andExpect(jsonPath("$.components.schemas.TariffRequest.properties.amountMinor.type").value("integer"))
                 .andExpect(jsonPath("$.paths['/api/v1/auth/me'].get.responses['422']").doesNotExist())
                 .andExpect(jsonPath("$.components.schemas.ApiErrorResponse").exists())
                 .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"))

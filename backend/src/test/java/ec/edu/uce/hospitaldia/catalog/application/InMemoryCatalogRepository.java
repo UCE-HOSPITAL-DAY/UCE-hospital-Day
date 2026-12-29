@@ -38,6 +38,21 @@ class InMemoryCatalogRepository implements CatalogRepository {
     }
 
     @Override
+    public Optional<CareUnit> findCareUnitForUpdate(UUID careUnitId) {
+        return findCareUnitById(careUnitId);
+    }
+
+    @Override
+    public List<CareUnit> findCareUnits(int limit, long offset) {
+        return careUnits.stream().sorted(Comparator.comparing(CareUnit::name)).skip(offset).limit(limit).toList();
+    }
+
+    @Override
+    public long countCareUnits() {
+        return careUnits.size();
+    }
+
+    @Override
     public void insertCareUnit(CareUnit careUnit) {
         requireUniqueName(careUnit);
         careUnits.add(careUnit);
@@ -56,6 +71,15 @@ class InMemoryCatalogRepository implements CatalogRepository {
     public boolean deactivateCareUnit(UUID careUnitId) {
         boolean exists = findCareUnitById(careUnitId).isPresent();
         careUnits.replaceAll(unit -> unit.id().equals(careUnitId) ? unit.deactivate() : unit);
+        return exists;
+    }
+
+    @Override
+    public boolean activateCareUnit(UUID careUnitId) {
+        boolean exists = findCareUnitById(careUnitId).isPresent();
+        careUnits.replaceAll(unit -> unit.id().equals(careUnitId)
+                ? new CareUnit(unit.id(), unit.name(), unit.description(), unit.type(), true, unit.tariff())
+                : unit);
         return exists;
     }
 

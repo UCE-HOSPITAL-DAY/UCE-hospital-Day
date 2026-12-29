@@ -18,6 +18,18 @@ public interface CatalogRepository {
     Optional<CareUnit> findCareUnitById(UUID careUnitId);
 
     /**
+     * Returns the care unit and locks it until the end of the transaction, so that a change based on
+     * its current values does not overwrite another one.
+     */
+    Optional<CareUnit> findCareUnitForUpdate(UUID careUnitId);
+
+    /** Returns up to {@code limit} active and inactive care units ordered by name, after skipping {@code offset}. */
+    List<CareUnit> findCareUnits(int limit, long offset);
+
+    /** Returns the number of active and inactive care units. */
+    long countCareUnits();
+
+    /**
      * Inserts a new care unit.
      *
      * @throws DuplicateCareUnitNameException when another care unit has the same name
@@ -34,6 +46,9 @@ public interface CatalogRepository {
 
     /** Marks the care unit as inactive; returns {@code false} when it does not exist. */
     boolean deactivateCareUnit(UUID careUnitId);
+
+    /** Marks the care unit as active; returns {@code false} when it does not exist. */
+    boolean activateCareUnit(UUID careUnitId);
 
     /** Returns the active professionals of the given care unit, ordered by display name. */
     List<Professional> findActiveProfessionalsByCareUnit(UUID careUnitId);

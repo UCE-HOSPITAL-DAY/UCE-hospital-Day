@@ -16,11 +16,11 @@ public record ServiceTariff(long amountMinor, String currency) {
 
     public ServiceTariff {
         if (amountMinor <= 0) {
-            throw new IllegalArgumentException("amountMinor must be greater than zero");
+            throw new InvalidCatalogDataException("amountMinor must be greater than zero");
         }
         Objects.requireNonNull(currency, "currency must not be null");
         if (!SUPPORTED_CURRENCY.equals(currency)) {
-            throw new IllegalArgumentException("currency must be " + SUPPORTED_CURRENCY);
+            throw new InvalidCatalogDataException("currency must be " + SUPPORTED_CURRENCY);
         }
     }
 }

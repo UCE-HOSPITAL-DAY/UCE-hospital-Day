@@ -132,6 +132,31 @@ class JdbcCatalogRepositoryTests {
     }
 
     @Test
+    void activationRestoresAnInactiveUnit() {
+        CareUnit unit = careUnit("Zz Medicina General", Optional.of(new ServiceTariff(1500, "USD")));
+        repository.insertCareUnit(unit);
+        repository.deactivateCareUnit(unit.id());
+
+        assertThat(repository.activateCareUnit(unit.id())).isTrue();
+
+        assertThat(repository.findCareUnitForUpdate(unit.id())).contains(unit);
+        assertThat(repository.activateCareUnit(UUID.randomUUID())).isFalse();
+        assertThat(repository.findCareUnitForUpdate(UUID.randomUUID())).isEmpty();
+    }
+
+    @Test
+    void pagesListActiveAndInactiveUnitsByName() {
+        long before = repository.countCareUnits();
+        UUID third = insertCareUnit(jdbc, "Zz C", true);
+        UUID first = insertCareUnit(jdbc, "Zz A", false);
+        UUID second = insertCareUnit(jdbc, "Zz B", true);
+
+        assertThat(repository.countCareUnits()).isEqualTo(before + 3);
+        assertThat(repository.findCareUnits(2, before)).extracting(CareUnit::id).containsExactly(first, second);
+        assertThat(repository.findCareUnits(2, before + 2)).extracting(CareUnit::id).containsExactly(third);
+    }
+
+    @Test
     void insertingARepeatedNameIsReportedAsADuplicate() {
         repository.insertCareUnit(careUnit("Zz Medicina General", Optional.empty()));
 
