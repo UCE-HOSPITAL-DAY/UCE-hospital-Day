@@ -99,6 +99,33 @@ describe('my appointments page', () => {
     expect(screen.getByRole('button', { name: 'Página 2, actual' })).toBeTruthy()
   })
 
+   it('keeps the page buttons while a page loads and after it fails', async () => {
+    let failPage: (error: Error) => void = () => {}
+    apiClient.getMyAppointments
+      .mockResolvedValueOnce(history([appointment({})], 0, 12))
+      .mockReturnValueOnce(
+        new Promise((_resolve, reject) => {
+          failPage = reject
+        }),
+      )
+      .mockResolvedValueOnce(history([appointment({})], 0, 12))
+    renderPage()
+
+    const secondPage = await screen.findByRole('button', { name: 'Ir a la página 2' })
+    secondPage.focus()
+    fireEvent.click(secondPage)
+
+    expect(screen.getByRole('status').textContent).toContain('Cargando tus citas')
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Página 2, actual' }))
+
+    failPage(new ApiRequestError(500, 'Internal Server Error'))
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Ir a la página 1' }))
+
+    expect(await screen.findByText('lunes, 1 de marzo de 2027')).toBeTruthy()
+    expect(apiClient.getMyAppointments).toHaveBeenLastCalledWith(0, 10)
+  })
+
   it.each([
     [new UnauthorizedError(null), 'Tu sesión expiró. Vuelve a iniciar sesión.'],
     [new ApiRequestError(403, 'Forbidden'), 'Necesitas el rol de paciente para ver tus citas.'],
