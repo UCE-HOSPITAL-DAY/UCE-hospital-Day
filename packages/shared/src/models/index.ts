@@ -17,3 +17,4 @@ export type {
   BookAppointmentRequest,
   BookedAppointment,
 } from './appointment'
+export type { CheckoutSession } from './payment'

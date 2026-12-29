@@ -169,3 +169,21 @@ describe('care unit administration API client', () => {
     expect(adapter.mock.calls[0][0].url).toBe('/api/v1/admin/units/a%2Fb%3Fc')
   })
 })
+
+describe('payment API client', () => {
+  it('creates the checkout with POST /api/v1/payments/checkout and returns where to pay', async () => {
+    const checkout = {
+      paymentId: 'payment-1',
+      checkoutUrl: 'https://checkout.stripe.com/c/pay/cs_test_example',
+      holdExpiresAt: '2027-03-01T12:30:00Z',
+    }
+    const adapter = respondWith(checkout)
+
+    await expect(createClient().createCheckout('appointment-1')).resolves.toEqual(checkout)
+
+    const sent = adapter.mock.calls[0][0]
+    expect(sent.method).toBe('post')
+    expect(sent.url).toBe('/api/v1/payments/checkout')
+    expect(JSON.parse(sent.data as string)).toEqual({ appointmentId: 'appointment-1' })
+  })
+})
