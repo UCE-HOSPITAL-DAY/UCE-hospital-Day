@@ -4,6 +4,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -25,6 +26,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -163,14 +165,42 @@ class AdminScheduleControllerTests {
         assertNothingWritten();
     }
 
+    @Test
+    void withoutTokenReturns401() throws Exception {
+        for (MockHttpServletRequestBuilder request : everyEndpoint()) {
+            mockMvc.perform(request.contentType(MediaType.APPLICATION_JSON)).andExpect(status().isUnauthorized());
+        }
+
+        verifyNoInteractions(repository);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Role.class, names = {"PATIENT", "PROFESSIONAL"})
+    void otherRolesAreForbidden(Role role) throws Exception {
+        for (MockHttpServletRequestBuilder request : everyEndpoint()) {
+            perform(role, request).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("FORBIDDEN"));
+        }
+
+        verifyNoInteractions(repository);
+    }
+
+    private static List<MockHttpServletRequestBuilder> everyEndpoint() {
+        return List.of(get(SCHEDULES_PATH), post(SCHEDULES_PATH).content(VALID_BODY),
+                patch(SCHEDULE_PATH).content("{\"active\": false}"));
+    }
+
     private void assertNothingWritten() {
         verify(repository, never()).insertSchedule(any());
         verify(repository, never()).updateSchedule(any());
     }
 
     private ResultActions perform(MockHttpServletRequestBuilder request) throws Exception {
+        return perform(Role.ADMIN, request);
+    }
+
+    private ResultActions perform(Role role, MockHttpServletRequestBuilder request) throws Exception {
         return mockMvc.perform(request
-                .with(jwt().authorities(new SimpleGrantedAuthority(Role.ADMIN.authority())))
+                .with(jwt().authorities(new SimpleGrantedAuthority(role.authority())))
                 .contentType(MediaType.APPLICATION_JSON));
     }
 
