@@ -1,6 +1,7 @@
 package ec.edu.uce.hospitaldia.payment.application;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -25,4 +26,10 @@ public interface PaidReservationHolds {
      * nothing when there is no pending payment; it never refunds.
      */
     void expire(UUID appointmentId);
+
+    /**
+     * Returns the appointments whose payment is still PENDING and whose hold ended at or before
+     * {@code now} (BR-19), oldest first and at most {@code limit}. It changes nothing.
+     */
+    List<UUID> appointmentsWithExpiredHold(Instant now, int limit);
 }
