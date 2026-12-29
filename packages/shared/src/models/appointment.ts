@@ -2,6 +2,9 @@ import type { AppointmentStatus } from '../styles/colors'
 
 export type BillingMode = 'FREE_STUDENT' | 'SANDBOX_PAYMENT_REQUIRED'
 
+/** Result a professional records for a CONFIRMED appointment; both are final (BR-17). */
+export type AttendanceOutcome = 'ATTENDED' | 'NO_SHOW'
+
 export interface BookAppointmentRequest {
   professionalId: string
   careUnitId: string

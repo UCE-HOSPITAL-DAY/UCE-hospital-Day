@@ -7,6 +7,7 @@ import ec.edu.uce.hospitaldia.catalog.application.WeeklyScheduleEntry;
 import ec.edu.uce.hospitaldia.catalog.domain.CareUnit;
 import ec.edu.uce.hospitaldia.catalog.domain.Professional;
 import ec.edu.uce.hospitaldia.catalog.domain.ServiceTariff;
+import ec.edu.uce.hospitaldia.catalog.domain.WorkingSchedule;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
@@ -91,6 +92,21 @@ class JdbcCatalogRepository implements CatalogRepository {
     private static final String FIND_WEEKLY_SCHEDULE = "SELECT day_of_week, start_time, end_time"
             + " FROM catalog.working_schedules WHERE professional_id = :professionalId AND active"
             + " ORDER BY day_of_week, start_time";
+
+    private static final String SCHEDULE_COLUMNS = "id, professional_id, day_of_week, start_time, end_time, active";
+
+    private static final String FIND_SCHEDULES_OF_PROFESSIONAL = "SELECT " + SCHEDULE_COLUMNS
+            + " FROM catalog.working_schedules WHERE professional_id = :professionalId"
+            + " ORDER BY day_of_week, start_time, id";
+
+    private static final String FIND_SCHEDULE_FOR_UPDATE =
+            "SELECT " + SCHEDULE_COLUMNS + " FROM catalog.working_schedules WHERE id = :id FOR UPDATE";
+
+    private static final String INSERT_SCHEDULE = "INSERT INTO catalog.working_schedules (" + SCHEDULE_COLUMNS + ")"
+            + " VALUES (:id, :professionalId, :day, :start, :end, :active)";
+
+    private static final String UPDATE_SCHEDULE = "UPDATE catalog.working_schedules"
+            + " SET day_of_week = :day, start_time = :start, end_time = :end, active = :active WHERE id = :id";
 
     private static final String FIND_CLOSED_DATES =
             "SELECT closed_date FROM catalog.closed_days WHERE closed_date BETWEEN :from AND :to";
@@ -266,6 +282,52 @@ class JdbcCatalogRepository implements CatalogRepository {
                         rs.getObject("start_time", LocalTime.class),
                         rs.getObject("end_time", LocalTime.class)))
                 .list();
+    }
+
+    @Override
+    public List<WorkingSchedule> findSchedulesOfProfessional(UUID professionalId) {
+        return jdbcClient.sql(FIND_SCHEDULES_OF_PROFESSIONAL)
+                .param("professionalId", professionalId)
+                .query(JdbcCatalogRepository::mapSchedule)
+                .list();
+    }
+
+    @Override
+    public Optional<WorkingSchedule> findScheduleForUpdate(UUID scheduleId) {
+        return jdbcClient.sql(FIND_SCHEDULE_FOR_UPDATE)
+                .param("id", scheduleId)
+                .query(JdbcCatalogRepository::mapSchedule)
+                .optional();
+    }
+
+    @Override
+    public void insertSchedule(WorkingSchedule schedule) {
+        writeSchedule(jdbcClient.sql(INSERT_SCHEDULE).param("professionalId", schedule.professionalId()), schedule);
+    }
+
+    @Override
+    public void updateSchedule(WorkingSchedule schedule) {
+        writeSchedule(jdbcClient.sql(UPDATE_SCHEDULE), schedule);
+    }
+
+    private static void writeSchedule(JdbcClient.StatementSpec statement, WorkingSchedule schedule) {
+        statement
+                .param("id", schedule.id())
+                .param("day", schedule.day().getValue())
+                .param("start", schedule.start())
+                .param("end", schedule.end())
+                .param("active", schedule.active())
+                .update();
+    }
+
+    private static WorkingSchedule mapSchedule(ResultSet rs, int rowNum) throws SQLException {
+        return new WorkingSchedule(
+                rs.getObject("id", UUID.class),
+                rs.getObject("professional_id", UUID.class),
+                DayOfWeek.of(rs.getInt("day_of_week")),
+                rs.getObject("start_time", LocalTime.class),
+                rs.getObject("end_time", LocalTime.class),
+                rs.getBoolean("active"));
     }
 
     @Override
