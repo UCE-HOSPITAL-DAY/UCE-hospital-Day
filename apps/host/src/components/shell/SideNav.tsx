@@ -22,7 +22,7 @@ export default function SideNav({ items, upcoming = [], onNavigate }: SideNavPro
             key={to}
             component={NavLink}
             to={to}
-            end={to === '/'}
+            end
             onClick={onNavigate}
             sx={(theme) => ({
               minHeight: 48,
