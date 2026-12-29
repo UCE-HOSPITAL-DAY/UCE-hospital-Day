@@ -2,18 +2,20 @@ import { useState } from 'react'
 import { Paper, Stack, Typography } from '@mui/material'
 import type { AppointmentSummary } from '@uce/shared'
 import { billingModeLabels, cancellationReasonLabels } from '../../config/appointments'
-import { canTryToCancel } from '../../utils/appointment-summary'
+import { canTryToCancel, canTryToReschedule } from '../../utils/appointment-summary'
 import { formatSlotDate, formatSlotTime } from '../../utils/slot-format'
 import StatusBadge from '../ui/StatusBadge'
 import CancelAppointmentAction from './CancelAppointmentAction'
+import RescheduleAppointmentAction from './RescheduleAppointmentAction'
 
 interface AppointmentHistoryListProps {
   appointments: AppointmentSummary[]
   timeZone: string
   onCancelled: () => void
+  onRescheduled: () => void
 }
 
-export default function AppointmentHistoryList({ appointments, timeZone, onCancelled }: AppointmentHistoryListProps) {
+export default function AppointmentHistoryList({ appointments, timeZone, onCancelled, onRescheduled }: AppointmentHistoryListProps) {
   const [now] = useState(() => new Date())
 
   return (
@@ -48,6 +50,9 @@ export default function AppointmentHistoryList({ appointments, timeZone, onCance
             </Stack>
             <Stack spacing={1} sx={{ alignItems: 'flex-end' }}>
               <StatusBadge status={appointment.status} />
+              {canTryToReschedule(appointment, now) && (
+                <RescheduleAppointmentAction appointment={appointment} onRescheduled={onRescheduled} />
+              )}
               {canTryToCancel(appointment, now) && (
                 <CancelAppointmentAction appointment={appointment} onCancelled={onCancelled} />
               )}

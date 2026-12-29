@@ -66,6 +66,9 @@ export function createApiClient(options: ApiClientOptions) {
     async cancelAppointment(appointmentId: string): Promise<void> {
       await http.patch(`/api/v1/appointments/${encodeURIComponent(appointmentId)}/cancel`)
     },
+    async rescheduleAppointment(appointmentId: string, slotStart: string): Promise<void> {
+      await http.patch(`/api/v1/appointments/${encodeURIComponent(appointmentId)}/reschedule`, { slotStart })
+    },
     /** GET /api/v1/admin/units (ADMIN role): one page of the care units, active or not, with their tariff. */
     async getAdminCareUnits(page: number, size: number): Promise<AdminCareUnitPage> {
       const response = await http.get<AdminCareUnitPage>('/api/v1/admin/units', { params: { page, size } })

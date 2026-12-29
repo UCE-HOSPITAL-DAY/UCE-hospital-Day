@@ -113,6 +113,59 @@ class InMemoryCatalogRepository implements CatalogRepository {
     }
 
     @Override
+    public Optional<Professional> findProfessionalForUpdate(UUID professionalId) {
+        return findProfessionalById(professionalId);
+    }
+
+    @Override
+    public List<Professional> findProfessionals(int limit, long offset) {
+        return professionals.stream()
+                .sorted(Comparator.comparing(Professional::displayName).thenComparing(Professional::id))
+                .skip(offset)
+                .limit(limit)
+                .toList();
+    }
+
+    @Override
+    public long countProfessionals() {
+        return professionals.size();
+    }
+
+    @Override
+    public void insertProfessional(Professional professional) {
+        if (findProfessionalByUserId(professional.userId()).isPresent()) {
+            throw new ProfessionalUserTakenException(professional.userId(), null);
+        }
+        professionals.add(professional);
+    }
+
+    @Override
+    public void updateProfessionalDetails(Professional professional) {
+        professionals.replaceAll(current -> current.id().equals(professional.id())
+                ? new Professional(current.id(), current.userId(), professional.careUnitId(),
+                        professional.displayName(), current.active())
+                : current);
+    }
+
+    @Override
+    public boolean deactivateProfessional(UUID professionalId) {
+        return setActive(professionalId, false);
+    }
+
+    @Override
+    public boolean activateProfessional(UUID professionalId) {
+        return setActive(professionalId, true);
+    }
+
+    private boolean setActive(UUID professionalId, boolean active) {
+        boolean exists = findProfessionalById(professionalId).isPresent();
+        professionals.replaceAll(current -> current.id().equals(professionalId)
+                ? new Professional(current.id(), current.userId(), current.careUnitId(), current.displayName(), active)
+                : current);
+        return exists;
+    }
+
+    @Override
     public List<WeeklyScheduleEntry> findWeeklySchedule(UUID professionalId) {
         return List.copyOf(schedules.getOrDefault(professionalId, List.of()));
     }

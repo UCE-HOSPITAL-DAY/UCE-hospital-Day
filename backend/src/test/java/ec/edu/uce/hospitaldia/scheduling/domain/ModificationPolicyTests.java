@@ -133,4 +133,63 @@ class ModificationPolicyTests {
     private static TimeSlot reschedule(AppointmentStatus status, Instant newStart, PatientQuota quota, Instant now) {
         return ModificationPolicy.requirePatientCanReschedule(PATIENT, PATIENT, status, START, newStart, quota, now);
     }
+
+    // Attendance (BR-17): the appointment of 14:00–14:15 UTC, assigned to one professional.
+    private static final UUID ASSIGNED = UUID.fromString("00000000-0000-0000-0000-000000000201");
+    private static final UUID UNASSIGNED = UUID.fromString("00000000-0000-0000-0000-000000000202");
+    private static final TimeSlot SLOT = TimeSlot.startingAt(START);
+
+    @ParameterizedTest
+    @EnumSource(AttendanceOutcome.class)
+    void theAssignedProfessionalRecordsAConfirmedAppointmentFromTheAllowedTime(AttendanceOutcome outcome) {
+        Instant allowedFrom = outcome == AttendanceOutcome.ATTENDED ? SLOT.start() : SLOT.end();
+
+        assertThatCode(() -> recordAttendance(ASSIGNED, AppointmentStatus.CONFIRMED, outcome, allowedFrom))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void attendedIsRejectedBeforeTheStart() {
+        assertThatThrownBy(() -> recordAttendance(
+                ASSIGNED, AppointmentStatus.CONFIRMED, AttendanceOutcome.ATTENDED, SLOT.start().minusSeconds(1)))
+                .isInstanceOf(AttendanceTooEarlyException.class);
+    }
+
+    @Test
+    void noShowIsRejectedBeforeTheEndEvenAfterTheStart() {
+        assertThatThrownBy(() -> recordAttendance(
+                ASSIGNED, AppointmentStatus.CONFIRMED, AttendanceOutcome.NO_SHOW, SLOT.end().minusSeconds(1)))
+                .isInstanceOf(AttendanceTooEarlyException.class);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = AppointmentStatus.class, names = {"PENDING", "ATTENDED", "NO_SHOW", "CANCELLED"})
+    void onlyAConfirmedAppointmentGetsAnAttendanceResult(AppointmentStatus status) {
+        assertThatThrownBy(() -> recordAttendance(ASSIGNED, status, AttendanceOutcome.ATTENDED, SLOT.end()))
+                .isInstanceOf(AppointmentNotConfirmedException.class);
+    }
+
+    @ParameterizedTest
+    @EnumSource(AttendanceOutcome.class)
+    void anUnassignedProfessionalIsRejectedBeforeAnythingElseIsChecked(AttendanceOutcome outcome) {
+        // Not CONFIRMED and too early as well: the requester is checked first, so nothing else is revealed.
+        assertThatThrownBy(() -> recordAttendance(
+                UNASSIGNED, AppointmentStatus.CANCELLED, outcome, SLOT.start().minus(Duration.ofHours(1))))
+                .isInstanceOf(AttendanceNotAllowedException.class);
+    }
+
+    @Test
+    void theStatusIsCheckedBeforeTheTime() {
+        Instant anHourBeforeTheStart = SLOT.start().minus(Duration.ofHours(1));
+
+        assertThatThrownBy(() -> recordAttendance(
+                ASSIGNED, AppointmentStatus.PENDING, AttendanceOutcome.ATTENDED, anHourBeforeTheStart))
+                .isInstanceOf(AppointmentNotConfirmedException.class);
+    }
+
+    private static void recordAttendance(
+            UUID requester, AppointmentStatus status, AttendanceOutcome outcome, Instant now) {
+        ModificationPolicy.requireAssignedProfessionalCanRecordAttendance(
+                requester, ASSIGNED, status, SLOT, outcome, now);
+    }
 }

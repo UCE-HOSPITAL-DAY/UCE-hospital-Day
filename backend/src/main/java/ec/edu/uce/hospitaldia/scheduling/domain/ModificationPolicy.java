@@ -124,4 +124,53 @@ public final class ModificationPolicy {
         quotaWithoutThisAppointment.requireRoomForOneMore();
         return newSlot;
     }
+
+    /**
+     * Checks that a professional may record the attendance result of an appointment now (BR-17). The
+     * checks run in this order:
+     *
+     * <ol>
+     *   <li>the requester is the professional assigned to the appointment;
+     *   <li>the appointment is CONFIRMED, because ATTENDED and NO_SHOW are final;
+     *   <li>ATTENDED is recorded from the start and NO_SHOW from the end of the appointment.
+     * </ol>
+     *
+     * @param requesterId professional who asks, resolved from the authenticated user
+     * @param assignedId professional assigned to the appointment
+     * @param status current status of the appointment
+     * @param slot start and end of the appointment
+     * @param outcome result to record
+     * @param now current time, from the backend clock
+     * @throws AttendanceNotAllowedException when the requester is not the assigned professional
+     * @throws AppointmentNotConfirmedException when the appointment is not CONFIRMED
+     * @throws AttendanceTooEarlyException when it is still too early to record that result
+     */
+    public static void requireAssignedProfessionalCanRecordAttendance(
+            UUID requesterId,
+            UUID assignedId,
+            AppointmentStatus status,
+            TimeSlot slot,
+            AttendanceOutcome outcome,
+            Instant now) {
+        Objects.requireNonNull(requesterId, "requesterId");
+        Objects.requireNonNull(assignedId, "assignedId");
+        Objects.requireNonNull(status, "status");
+        Objects.requireNonNull(slot, "slot");
+        Objects.requireNonNull(outcome, "outcome");
+        Objects.requireNonNull(now, "now");
+
+        if (!requesterId.equals(assignedId)) {
+            throw new AttendanceNotAllowedException("Only the assigned professional can record the attendance");
+        }
+        if (status != AppointmentStatus.CONFIRMED) {
+            throw new AppointmentNotConfirmedException(
+                    "Attendance can be recorded only for a CONFIRMED appointment, not " + status);
+        }
+        Instant allowedFrom = outcome == AttendanceOutcome.ATTENDED ? slot.start() : slot.end();
+        if (now.isBefore(allowedFrom)) {
+            throw new AttendanceTooEarlyException(outcome == AttendanceOutcome.ATTENDED
+                    ? "ATTENDED can be recorded only from the start of the appointment"
+                    : "NO_SHOW can be recorded only from the end of the appointment");
+        }
+    }
 }

@@ -12,11 +12,14 @@ import java.util.UUID;
  */
 public record Professional(UUID id, UUID userId, UUID careUnitId, String displayName, boolean active) {
 
+    // Same length as the display_name column of catalog.professionals (V4).
+    private static final int MAX_DISPLAY_NAME_LENGTH = 200;
+
     public Professional {
         Objects.requireNonNull(id, "id must not be null");
         Objects.requireNonNull(userId, "userId must not be null");
         Objects.requireNonNull(careUnitId, "careUnitId must not be null");
-        RequiredText.of(displayName, "displayName");
+        RequiredText.atMost(MAX_DISPLAY_NAME_LENGTH, RequiredText.of(displayName, "displayName"), "displayName");
     }
 
     public Professional deactivate() {

@@ -2,6 +2,7 @@ package ec.edu.uce.hospitaldia.catalog.infrastructure;
 
 import ec.edu.uce.hospitaldia.catalog.application.CatalogRepository;
 import ec.edu.uce.hospitaldia.catalog.application.DuplicateCareUnitNameException;
+import ec.edu.uce.hospitaldia.catalog.application.ProfessionalUserTakenException;
 import ec.edu.uce.hospitaldia.catalog.application.WeeklyScheduleEntry;
 import ec.edu.uce.hospitaldia.catalog.domain.CareUnit;
 import ec.edu.uce.hospitaldia.catalog.domain.Professional;
@@ -64,6 +65,28 @@ class JdbcCatalogRepository implements CatalogRepository {
 
     private static final String FIND_PROFESSIONAL_BY_USER_ID =
             "SELECT " + PROFESSIONAL_COLUMNS + " FROM catalog.professionals WHERE user_id = :userId";
+
+    private static final String FIND_PROFESSIONAL_FOR_UPDATE = FIND_PROFESSIONAL_BY_ID + " FOR UPDATE";
+
+    // The id breaks ties between equal names, so a professional never appears in two pages.
+    private static final String FIND_PROFESSIONALS_PAGE = "SELECT " + PROFESSIONAL_COLUMNS
+            + " FROM catalog.professionals ORDER BY display_name, id LIMIT :limit OFFSET :offset";
+
+    private static final String COUNT_PROFESSIONALS = "SELECT count(*) FROM catalog.professionals";
+
+    private static final String INSERT_PROFESSIONAL = "INSERT INTO catalog.professionals ("
+            + PROFESSIONAL_COLUMNS + ") VALUES (:id, :userId, :careUnitId, :displayName, :active)";
+
+    private static final String UPDATE_PROFESSIONAL_DETAILS = "UPDATE catalog.professionals"
+            + " SET care_unit_id = :careUnitId, display_name = :displayName WHERE id = :id";
+
+    private static final String DEACTIVATE_PROFESSIONAL =
+            "UPDATE catalog.professionals SET active = FALSE WHERE id = :id";
+
+    private static final String ACTIVATE_PROFESSIONAL =
+            "UPDATE catalog.professionals SET active = TRUE WHERE id = :id";
+
+    private static final String PROFESSIONAL_USER_CONSTRAINT = "uk_professionals_user_id";
 
     private static final String FIND_WEEKLY_SCHEDULE = "SELECT day_of_week, start_time, end_time"
             + " FROM catalog.working_schedules WHERE professional_id = :professionalId AND active"
@@ -173,6 +196,65 @@ class JdbcCatalogRepository implements CatalogRepository {
                 .param("userId", userId)
                 .query(JdbcCatalogRepository::mapProfessional)
                 .optional();
+    }
+
+    @Override
+    public Optional<Professional> findProfessionalForUpdate(UUID professionalId) {
+        return jdbcClient.sql(FIND_PROFESSIONAL_FOR_UPDATE)
+                .param("id", professionalId)
+                .query(JdbcCatalogRepository::mapProfessional)
+                .optional();
+    }
+
+    @Override
+    public List<Professional> findProfessionals(int limit, long offset) {
+        return jdbcClient.sql(FIND_PROFESSIONALS_PAGE)
+                .param("limit", limit)
+                .param("offset", offset)
+                .query(JdbcCatalogRepository::mapProfessional)
+                .list();
+    }
+
+    @Override
+    public long countProfessionals() {
+        return jdbcClient.sql(COUNT_PROFESSIONALS).query(Long.class).single();
+    }
+
+    @Override
+    public void insertProfessional(Professional professional) {
+        try {
+            jdbcClient.sql(INSERT_PROFESSIONAL)
+                    .param("id", professional.id())
+                    .param("userId", professional.userId())
+                    .param("careUnitId", professional.careUnitId())
+                    .param("displayName", professional.displayName())
+                    .param("active", professional.active())
+                    .update();
+        } catch (DuplicateKeyException duplicate) {
+            if (String.valueOf(duplicate.getMostSpecificCause().getMessage()).contains(PROFESSIONAL_USER_CONSTRAINT)) {
+                throw new ProfessionalUserTakenException(professional.userId(), duplicate);
+            }
+            throw duplicate;
+        }
+    }
+
+    @Override
+    public void updateProfessionalDetails(Professional professional) {
+        jdbcClient.sql(UPDATE_PROFESSIONAL_DETAILS)
+                .param("id", professional.id())
+                .param("careUnitId", professional.careUnitId())
+                .param("displayName", professional.displayName())
+                .update();
+    }
+
+    @Override
+    public boolean deactivateProfessional(UUID professionalId) {
+        return jdbcClient.sql(DEACTIVATE_PROFESSIONAL).param("id", professionalId).update() > 0;
+    }
+
+    @Override
+    public boolean activateProfessional(UUID professionalId) {
+        return jdbcClient.sql(ACTIVATE_PROFESSIONAL).param("id", professionalId).update() > 0;
     }
 
     @Override

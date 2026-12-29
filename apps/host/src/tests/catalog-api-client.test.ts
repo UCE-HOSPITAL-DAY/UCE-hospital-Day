@@ -104,6 +104,29 @@ describe('appointment cancellation API client', () => {
   })
 })
 
+describe('appointment rescheduling API client', () => {
+  it('reschedules an appointment with PATCH /api/v1/appointments/{appointmentId}/reschedule', async () => {
+    const adapter = respondWith(undefined)
+
+    await expect(
+      createClient().rescheduleAppointment('appointment-1', '2027-03-01T15:00:00Z'),
+    ).resolves.toBeUndefined()
+
+    const sent = adapter.mock.calls[0][0]
+    expect(sent.method).toBe('patch')
+    expect(sent.url).toBe('/api/v1/appointments/appointment-1/reschedule')
+    expect(JSON.parse(sent.data as string)).toEqual({ slotStart: '2027-03-01T15:00:00Z' })
+  })
+
+  it('encodes the appointment id in the path', async () => {
+    const adapter = respondWith(undefined)
+
+    await createClient().rescheduleAppointment('a/b?c', '2027-03-01T15:00:00Z')
+
+    expect(adapter.mock.calls[0][0].url).toBe('/api/v1/appointments/a%2Fb%3Fc/reschedule')
+  })
+})
+
 describe('care unit administration API client', () => {
   const unit = {
     id: 'unit-1',

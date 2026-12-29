@@ -4,8 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ec.edu.uce.hospitaldia.backend.BackendApplication;
+import ec.edu.uce.hospitaldia.scheduling.application.AppointmentEvents;
 import ec.edu.uce.hospitaldia.scheduling.application.AppointmentRepository;
 import ec.edu.uce.hospitaldia.scheduling.application.SlotUnavailableException;
+import ec.edu.uce.hospitaldia.scheduling.domain.AppointmentAttendanceRecorded;
+import ec.edu.uce.hospitaldia.scheduling.domain.AttendanceOutcome;
 import ec.edu.uce.hospitaldia.scheduling.domain.TimeSlot;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -14,6 +17,8 @@ import java.util.UUID;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.jdbc.test.autoconfigure.JdbcTest;
@@ -32,12 +37,13 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * DP-157: moves an appointment in place on PostgreSQL 15. Each test runs the reschedule in its own
- * transaction, as the use case will, so a rejected move really rolls back.
+ * transaction, as the use case will, so a rejected move really rolls back. It also checks that the
+ * attendance result and its event are saved.
  */
 @JdbcTest(properties = "spring.flyway.enabled=true")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ContextConfiguration(classes = BackendApplication.class)
-@Import(JdbcAppointmentRepository.class)
+@Import({JdbcAppointmentRepository.class, JdbcAppointmentEvents.class})
 @ActiveProfiles("test")
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Testcontainers
@@ -55,6 +61,9 @@ class JdbcAppointmentRepositoryTests {
 
     @Autowired
     private AppointmentRepository appointments;
+
+    @Autowired
+    private AppointmentEvents events;
 
     @Autowired
     private JdbcClient jdbc;
@@ -124,6 +133,38 @@ class JdbcAppointmentRepositoryTests {
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(row(appointment)).contains(ORIGINAL.toString()).endsWith("CANCELLED FREE_STUDENT 0");
+    }
+
+    @ParameterizedTest
+    @EnumSource(AttendanceOutcome.class)
+    void attendanceChangesOnlyTheStatusOfThatAppointment(AttendanceOutcome outcome) {
+        UUID other = insert(UUID.randomUUID(), UUID.randomUUID(), ORIGINAL, "CONFIRMED");
+
+        appointments.markAttendance(appointment, outcome);
+
+        assertThat(row(appointment)).isEqualTo(
+                PATIENT + " " + PROFESSIONAL + " " + UNIT + " " + ORIGINAL + " " + ORIGINAL.plusSeconds(900)
+                        + " " + outcome.name() + " FREE_STUDENT 0");
+        assertThat(row(other)).endsWith("CONFIRMED FREE_STUDENT 0");
+    }
+
+    @ParameterizedTest
+    @EnumSource(AttendanceOutcome.class)
+    void theAttendanceEventIsStoredWithItsTypeActorAndTime(AttendanceOutcome outcome) {
+        UUID actor = UUID.randomUUID();
+        Instant occurredAt = ORIGINAL.plusSeconds(1200);
+
+        events.record(new AppointmentAttendanceRecorded(appointment, actor, outcome, occurredAt));
+
+        assertThat(jdbc.sql("SELECT * FROM scheduling.appointment_events WHERE appointment_id = :id")
+                .param("id", appointment)
+                .query((rs, rowNum) -> rs.getString("event_type")
+                        + " " + rs.getObject("actor_id", UUID.class)
+                        + " " + rs.getString("reason")
+                        + " " + rs.getObject("occurred_at", OffsetDateTime.class).toInstant()
+                        + " " + rs.getObject("processed_at"))
+                .list())
+                .containsExactly("APPOINTMENT_" + outcome.name() + " " + actor + " null " + occurredAt + " null");
     }
 
     private void assertOriginalKept() {
