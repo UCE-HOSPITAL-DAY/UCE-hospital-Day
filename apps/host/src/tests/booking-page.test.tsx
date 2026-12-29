@@ -206,6 +206,7 @@ describe('book appointment submission', () => {
     expect(screen.getByText('Cardiología')).toBeTruthy()
     expect(screen.getByText('miércoles, 16 de diciembre, 07:30 a 07:45')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Confirmar cita' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Pagar ahora' })).toBeNull()
   })
 
   it('shows the amount and the hold of a booking that must be paid', async () => {
@@ -228,6 +229,21 @@ describe('book appointment submission', () => {
     ).toBeTruthy()
   })
 
+  it('offers to pay a booking that is still on hold', async () => {
+    apiClient.bookAppointment.mockResolvedValue({
+      ...booked,
+      status: 'PENDING',
+      billingMode: 'SANDBOX_PAYMENT_REQUIRED',
+      amountMinor: 1500,
+      currency: 'USD',
+      holdExpiresAt: new Date(Date.now() + 30 * 60_000).toISOString(),
+    })
+    await chooseSlot()
+
+    fireEvent.click(confirmButton())
+
+    expect(await screen.findByRole('button', { name: 'Pagar ahora' })).toBeTruthy()
+  })
   it('starts again from "Agendar otra cita"', async () => {
     apiClient.bookAppointment.mockResolvedValue({
       ...booked,
