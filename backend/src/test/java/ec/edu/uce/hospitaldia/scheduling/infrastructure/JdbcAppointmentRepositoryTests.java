@@ -80,6 +80,21 @@ class JdbcAppointmentRepositoryTests {
     }
 
     @Test
+    void onlyAPendingAppointmentIsConfirmedAndOnlyOnce() {
+        UUID patient = UUID.randomUUID();
+        UUID pending = insert(patient, UUID.randomUUID(), NEW_START, "PENDING");
+        UUID cancelled = insert(UUID.randomUUID(), UUID.randomUUID(), NEW_START, "CANCELLED");
+
+        assertThat(appointments.markConfirmed(pending)).contains(patient);
+        assertThat(appointments.markConfirmed(pending)).isEmpty();
+        assertThat(appointments.markConfirmed(cancelled)).isEmpty();
+        assertThat(appointments.markConfirmed(UUID.randomUUID())).isEmpty();
+
+        assertThat(jdbc.sql("SELECT status FROM scheduling.appointments WHERE id IN (?, ?) ORDER BY status")
+                .params(pending, cancelled).query(String.class).list()).containsExactly("CANCELLED", "CONFIRMED");
+    }
+
+    @Test
     void theSameAppointmentMovesAndItsRevisionGoesUp() {
         long revision = inTransaction(() -> appointments.reschedule(appointment, TimeSlot.startingAt(NEW_START)));
 
