@@ -18,6 +18,12 @@ class JdbcPaidReservationHolds implements PaidReservationHolds {
                 (:id, :appointmentId, :amountMinor, :currency, 'PENDING', :expiresAt)
             """;
 
+    private static final String EXPIRE_PENDING = """
+            UPDATE payment.payments
+            SET status = 'EXPIRED'
+            WHERE appointment_id = :appointmentId AND status = 'PENDING'
+            """;
+
     private final JdbcClient jdbcClient;
 
     JdbcPaidReservationHolds(JdbcClient jdbcClient) {
@@ -32,6 +38,13 @@ class JdbcPaidReservationHolds implements PaidReservationHolds {
                 .param("amountMinor", amountMinor)
                 .param("currency", currency)
                 .param("expiresAt", expiresAt.atOffset(ZoneOffset.UTC))
+                .update();
+    }
+
+    @Override
+    public void expire(UUID appointmentId) {
+        jdbcClient.sql(EXPIRE_PENDING)
+                .param("appointmentId", appointmentId)
                 .update();
     }
 }
