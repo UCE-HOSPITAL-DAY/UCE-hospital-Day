@@ -1,4 +1,5 @@
 import { Alert, Button, Stack, Typography } from '@mui/material'
+import { useNow } from '../../hooks/useNow'
 import { usePayAppointment } from '../../hooks/usePayAppointment'
 import { minutesLeft } from '../../utils/hold-time'
 import { holdExpiredMessage } from './payment-errors'
@@ -10,7 +11,8 @@ export interface PaymentActionProps {
 
 export default function PaymentAction({ appointmentId, holdExpiresAt }: PaymentActionProps) {
   const { state, pay } = usePayAppointment()
-  const minutes = minutesLeft(holdExpiresAt, new Date())
+  const now = useNow()
+  const minutes = minutesLeft(holdExpiresAt, now)
   const holdEnded = minutes === 0 || (state.status === 'error' && state.holdExpired)
 
   if (holdEnded) return <Alert severity="error">{holdExpiredMessage}</Alert>
