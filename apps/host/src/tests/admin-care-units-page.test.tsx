@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { ThemeProvider } from '@mui/material'
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiRequestError } from '@uce/shared'
 import type { AdminCareUnit, AdminCareUnitPage } from '@uce/shared'
@@ -28,9 +29,11 @@ function pageOf(items: AdminCareUnit[], page = 0, totalItems = items.length): Ad
 
 function renderPage() {
   render(
-    <ThemeProvider theme={theme}>
-      <AdminCareUnitsPage />
-    </ThemeProvider>,
+    <MemoryRouter>
+      <ThemeProvider theme={theme}>
+        <AdminCareUnitsPage />
+      </ThemeProvider>
+    </MemoryRouter>,
   )
 }
 
@@ -119,5 +122,13 @@ describe('care unit administration page', () => {
     expect(apiClient.updateCareUnit).toHaveBeenCalledWith('unit-1', { name: 'Medicina Familiar' })
     expect(await screen.findByText('Medicina Familiar')).toBeTruthy()
     expect(apiClient.getAdminCareUnits).toHaveBeenCalledTimes(2)
+  })
+
+  it('links to the administration of the professionals', async () => {
+    apiClient.getAdminCareUnits.mockResolvedValue(pageOf([unitOf()]))
+    renderPage()
+
+    expect(screen.getByRole('link', { name: 'Administrar profesionales' }).getAttribute('href')).toBe('/admin/professionals')
+    await screen.findByRole('table', { name: 'Unidades de atención' })
   })
 })
