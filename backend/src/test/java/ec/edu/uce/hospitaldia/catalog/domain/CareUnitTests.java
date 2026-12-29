@@ -53,6 +53,21 @@ class CareUnitTests {
     }
 
     @Test
+    void textsLongerThanTheirColumnAreRejected() {
+        assertThatThrownBy(() -> unit("a".repeat(151), "CONSULTATION"))
+                .isInstanceOf(InvalidCatalogDataException.class)
+                .hasMessage("name must have at most 150 characters");
+        assertThatThrownBy(() -> unit("Medicina General", "a".repeat(51)))
+                .isInstanceOf(InvalidCatalogDataException.class)
+                .hasMessage("type must have at most 50 characters");
+        assertThatThrownBy(() ->
+                        new CareUnit(UUID.randomUUID(), "Odontología", "a".repeat(501), "CONSULTATION", true))
+                .isInstanceOf(InvalidCatalogDataException.class)
+                .hasMessage("description must have at most 500 characters");
+        assertThat(unit("a".repeat(150), "a".repeat(50)).active()).isTrue();
+    }
+
+    @Test
     void missingValuesAreRejected() {
         assertThatThrownBy(() -> new CareUnit(null, "Odontología", "", "CONSULTATION", true))
                 .isInstanceOf(NullPointerException.class)

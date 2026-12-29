@@ -15,11 +15,17 @@ import java.util.UUID;
 public record CareUnit(
         UUID id, String name, String description, String type, boolean active, Optional<ServiceTariff> tariff) {
 
+    // Same lengths as the columns of catalog.care_units (V4).
+    private static final int MAX_NAME_LENGTH = 150;
+    private static final int MAX_DESCRIPTION_LENGTH = 500;
+    private static final int MAX_TYPE_LENGTH = 50;
+
     public CareUnit {
         Objects.requireNonNull(id, "id must not be null");
-        RequiredText.of(name, "name");
+        RequiredText.atMost(MAX_NAME_LENGTH, RequiredText.of(name, "name"), "name");
         Objects.requireNonNull(description, "description must not be null");
-        RequiredText.of(type, "type");
+        RequiredText.atMost(MAX_DESCRIPTION_LENGTH, description, "description");
+        RequiredText.atMost(MAX_TYPE_LENGTH, RequiredText.of(type, "type"), "type");
         Objects.requireNonNull(tariff, "tariff must not be null");
     }
 

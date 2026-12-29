@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Creates, updates and deactivates care units with their uniform tariff (DP-164).
+ * Creates, updates, activates and deactivates care units with their uniform tariff (DP-164).
  *
  * <p>Invalid values are rejected by the domain before anything is written. Appointments and payments
  * keep the price captured at booking, so changing or removing a tariff only affects new bookings
@@ -63,6 +63,44 @@ public class ManageCareUnit {
                 command.type(),
                 current.active(),
                 command.tariff().map(ConfiguredTariff::toDomain)));
+    }
+
+    /**
+     * Changes only the given values of a care unit, in one transaction: either every change is saved or
+     * none (DP-165).
+     *
+     * @throws ResourceNotFoundException when the care unit does not exist
+     * @throws DuplicateCareUnitNameException when another care unit has the same name
+     */
+    @Transactional
+    public void change(UUID careUnitId, CareUnitChanges changes) {
+        Objects.requireNonNull(careUnitId, "careUnitId must not be null");
+        Objects.requireNonNull(changes, "changes must not be null");
+        CareUnit current = catalogRepository.findCareUnitForUpdate(careUnitId).orElseThrow(() -> notFound(careUnitId));
+        update(careUnitId, new CareUnitCommand(
+                Objects.requireNonNullElse(changes.name(), current.name()),
+                Objects.requireNonNullElse(changes.description(), current.description()),
+                Objects.requireNonNullElse(changes.type(), current.type()),
+                changes.tariff() == null ? current.tariff().map(ConfiguredTariff::from) : changes.tariff().value()));
+        if (Boolean.TRUE.equals(changes.active())) {
+            activate(careUnitId);
+        } else if (Boolean.FALSE.equals(changes.active())) {
+            deactivate(careUnitId);
+        }
+    }
+
+    /**
+     * Activates a care unit, which accepts new reservations again. Activating an active unit changes
+     * nothing.
+     *
+     * @throws ResourceNotFoundException when the care unit does not exist
+     */
+    @Transactional
+    public void activate(UUID careUnitId) {
+        Objects.requireNonNull(careUnitId, "careUnitId must not be null");
+        if (!catalogRepository.activateCareUnit(careUnitId)) {
+            throw notFound(careUnitId);
+        }
     }
 
     /**

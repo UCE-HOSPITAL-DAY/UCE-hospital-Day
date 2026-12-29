@@ -2,7 +2,8 @@ package ec.edu.uce.hospitaldia.catalog.infrastructure;
 
 import ec.edu.uce.hospitaldia.catalog.application.CatalogRepository;
 import ec.edu.uce.hospitaldia.catalog.application.DuplicateCareUnitNameException;
-import ec.edu.uce.hospitaldia.catalog.application.WeeklyScheduleEntry;import ec.edu.uce.hospitaldia.catalog.domain.CareUnit;
+import ec.edu.uce.hospitaldia.catalog.application.WeeklyScheduleEntry;
+import ec.edu.uce.hospitaldia.catalog.domain.CareUnit;
 import ec.edu.uce.hospitaldia.catalog.domain.Professional;
 import ec.edu.uce.hospitaldia.catalog.domain.ServiceTariff;
 import java.sql.ResultSet;
@@ -33,6 +34,13 @@ class JdbcCatalogRepository implements CatalogRepository {
     private static final String FIND_CARE_UNIT_BY_ID =
             "SELECT " + CARE_UNIT_COLUMNS + " FROM catalog.care_units WHERE id = :id";
 
+    private static final String FIND_CARE_UNIT_FOR_UPDATE = FIND_CARE_UNIT_BY_ID + " FOR UPDATE";
+
+    private static final String FIND_CARE_UNITS_PAGE = "SELECT " + CARE_UNIT_COLUMNS
+            + " FROM catalog.care_units ORDER BY name LIMIT :limit OFFSET :offset";
+
+    private static final String COUNT_CARE_UNITS = "SELECT count(*) FROM catalog.care_units";
+
     private static final String INSERT_CARE_UNIT = "INSERT INTO catalog.care_units (" + CARE_UNIT_COLUMNS + ")"
             + " VALUES (:id, :name, :description, :type, :active, :tariffMinor, :tariffCurrency)";
 
@@ -42,6 +50,9 @@ class JdbcCatalogRepository implements CatalogRepository {
 
     private static final String DEACTIVATE_CARE_UNIT =
             "UPDATE catalog.care_units SET active = FALSE WHERE id = :id";
+
+    private static final String ACTIVATE_CARE_UNIT =
+            "UPDATE catalog.care_units SET active = TRUE WHERE id = :id";
 
     private static final String CARE_UNIT_NAME_CONSTRAINT = "uk_care_units_name";
 
@@ -80,6 +91,28 @@ class JdbcCatalogRepository implements CatalogRepository {
     }
 
     @Override
+    public Optional<CareUnit> findCareUnitForUpdate(UUID careUnitId) {
+        return jdbcClient.sql(FIND_CARE_UNIT_FOR_UPDATE)
+                .param("id", careUnitId)
+                .query(JdbcCatalogRepository::mapCareUnit)
+                .optional();
+    }
+
+    @Override
+    public List<CareUnit> findCareUnits(int limit, long offset) {
+        return jdbcClient.sql(FIND_CARE_UNITS_PAGE)
+                .param("limit", limit)
+                .param("offset", offset)
+                .query(JdbcCatalogRepository::mapCareUnit)
+                .list();
+    }
+
+    @Override
+    public long countCareUnits() {
+        return jdbcClient.sql(COUNT_CARE_UNITS).query(Long.class).single();
+    }
+
+    @Override
     public void insertCareUnit(CareUnit careUnit) {
         writeCareUnit(jdbcClient.sql(INSERT_CARE_UNIT).param("active", careUnit.active()), careUnit);
     }
@@ -92,6 +125,11 @@ class JdbcCatalogRepository implements CatalogRepository {
     @Override
     public boolean deactivateCareUnit(UUID careUnitId) {
         return jdbcClient.sql(DEACTIVATE_CARE_UNIT).param("id", careUnitId).update() > 0;
+    }
+
+    @Override
+    public boolean activateCareUnit(UUID careUnitId) {
+        return jdbcClient.sql(ACTIVATE_CARE_UNIT).param("id", careUnitId).update() > 0;
     }
 
     private static void writeCareUnit(JdbcClient.StatementSpec statement, CareUnit careUnit) {

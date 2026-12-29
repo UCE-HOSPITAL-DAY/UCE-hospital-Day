@@ -78,7 +78,40 @@ class ManageCareUnitTests {
     }
 
     @Test
+    void activationRestoresTheUnitAndCanBeRepeated() {
+        UUID id = manageCareUnit.create(command("Medicina General", 1500));
+        CareUnit before = saved(id);
+        manageCareUnit.deactivate(id);
+
+        manageCareUnit.activate(id);
+        manageCareUnit.activate(id);
+
+        assertThat(saved(id)).isEqualTo(before);
+    }
+
+    @Test
+    void changeKeepsEveryValueThatIsNotGiven() {
+        UUID id = manageCareUnit.create(command("Medicina General", 1500));
+        CareUnit before = saved(id);
+
+        manageCareUnit.change(id, new CareUnitChanges(null, null, null, null, null));
+        assertThat(saved(id)).isEqualTo(before);
+
+        manageCareUnit.change(id, new CareUnitChanges(
+                "Odontología", null, null, false, new CareUnitChanges.TariffChange(Optional.empty())));
+        assertThat(saved(id)).isEqualTo(new CareUnit(id, "Odontología", "Consulta", "MEDICAL", false));
+
+        manageCareUnit.change(id, new CareUnitChanges(null, null, null, true, null));
+        assertThat(saved(id).active()).isTrue();
+    }
+
+    @Test
     void unknownCareUnitIsNotFound() {
+        assertThatThrownBy(() -> manageCareUnit.activate(UUID.randomUUID()))
+                .isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> manageCareUnit.change(
+                        UUID.randomUUID(), new CareUnitChanges(null, null, null, null, null)))
+                .isInstanceOf(ResourceNotFoundException.class);
         assertThatThrownBy(() -> manageCareUnit.update(UUID.randomUUID(), command("Medicina General")))
                 .isInstanceOf(ResourceNotFoundException.class);
         assertThatThrownBy(() -> manageCareUnit.deactivate(UUID.randomUUID()))
