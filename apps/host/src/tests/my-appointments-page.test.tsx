@@ -72,7 +72,7 @@ describe('my appointments page', () => {
     expect(apiClient.getMyAppointments).toHaveBeenCalledWith(0, 10)
   })
 
-    it('offers to cancel only the active appointments that have not started', async () => {
+  it('offers to cancel only the active appointments that have not started', async () => {
     apiClient.getMyAppointments.mockResolvedValue(
       history([
         appointment({ appointmentId: 'a', start: '2099-03-01T14:00:00Z', end: '2099-03-01T14:15:00Z' }),
@@ -115,7 +115,7 @@ describe('my appointments page', () => {
     expect(apiClient.getMyAppointments).toHaveBeenCalledTimes(2)
     expect(screen.queryByRole('button', { name: 'Cancelar cita' })).toBeNull()
   })
-  
+
   it('explains that there are no appointments yet', async () => {
     apiClient.getMyAppointments.mockResolvedValue(history([]))
     renderPage()

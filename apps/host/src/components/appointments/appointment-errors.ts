@@ -16,6 +16,7 @@ export function describeAppointmentsError(error: unknown): string {
   }
   return 'Error inesperado al consultar tus citas.'
 }
+
 /** Readable message for each way cancelling an appointment can fail. */
 export function describeCancellationError(error: unknown): string {
   if (!(error instanceof ApiRequestError)) return 'Error inesperado al cancelar la cita.'
