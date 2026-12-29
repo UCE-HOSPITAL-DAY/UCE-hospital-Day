@@ -40,12 +40,22 @@ public class CatalogQueries {
     @Transactional(readOnly = true)
     public List<ProfessionalSummary> activeProfessionalsOf(UUID careUnitId) {
         Objects.requireNonNull(careUnitId, "careUnitId must not be null");
-        CareUnit unit = catalogRepository.findCareUnitById(careUnitId)
-                .filter(CareUnit::active)
-                .orElseThrow(() -> new ResourceNotFoundException("Care unit " + careUnitId + " not found"));
+        CareUnit unit = requireActiveCareUnit(careUnitId);
         return catalogRepository.findActiveProfessionalsByCareUnit(unit.id()).stream()
                 .map(ProfessionalSummary::from)
                 .toList();
+    }
+
+    /**
+     * Returns the uniform tariff configured for an active care unit (BR-34), or empty when the unit
+     * has no tariff.
+     *
+     * @throws ResourceNotFoundException when the unit does not exist or is inactive
+     */
+    @Transactional(readOnly = true)
+    public Optional<ConfiguredTariff> serviceTariffOf(UUID careUnitId) {
+        Objects.requireNonNull(careUnitId, "careUnitId must not be null");
+        return requireActiveCareUnit(careUnitId).tariff().map(ConfiguredTariff::from);
     }
 
     /**
@@ -97,5 +107,11 @@ public class CatalogQueries {
     public Optional<UUID> professionalIdOfUser(UUID userId) {
         Objects.requireNonNull(userId, "userId must not be null");
         return catalogRepository.findProfessionalByUserId(userId).map(Professional::id);
+    }
+
+    private CareUnit requireActiveCareUnit(UUID careUnitId) {
+        return catalogRepository.findCareUnitById(careUnitId)
+                .filter(CareUnit::active)
+                .orElseThrow(() -> new ResourceNotFoundException("Care unit " + careUnitId + " not found"));
     }
 }
