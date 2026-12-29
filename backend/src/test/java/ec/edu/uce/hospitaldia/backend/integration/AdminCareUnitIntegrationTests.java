@@ -13,8 +13,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.jayway.jsonpath.JsonPath;
 import ec.edu.uce.hospitaldia.backend.BackendApplication;
 import ec.edu.uce.hospitaldia.shared.security.Role;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
@@ -98,6 +101,36 @@ class AdminCareUnitIntegrationTests {
                 .query(String.class).list()).containsExactly("Medicina General", "Odontología");
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "{\"amountMinor\": 2500, \"currency\": \"usd\"}",
+        "{\"amountMinor\": 2500, \"currency\": \"US\"}",
+        "{\"amountMinor\": 2500, \"currency\": \"USDT\"}",
+        "{\"amountMinor\": 2500, \"currency\": \"\"}",
+        "{\"amountMinor\": 2500, \"currency\": 840}",
+        "{\"amountMinor\": 2500, \"currency\": [\"USD\"]}",
+        "{\"amountMinor\": \"2500\", \"currency\": \"USD\"}",
+        "{\"amountMinor\": \"abc\", \"currency\": \"USD\"}",
+        "{\"amountMinor\": true, \"currency\": \"USD\"}",
+        "{\"amountMinor\": [2500], \"currency\": \"USD\"}",
+        "\"\"",
+        "\"2500 USD\"",
+        "[]",
+        "false"
+    })
+    void aMalformedTariffChangesNothing(String tariff) throws Exception {
+        String unit = PATH + "/" + create("Medicina General");
+        change(unit, "{\"tariff\": {\"amountMinor\": 1500, \"currency\": \"USD\"}}");
+        List<String> before = rows("catalog.care_units");
+
+        asAdmin(post(PATH).content(body("Odontología").replace("}", ", \"tariff\": " + tariff + "}")))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("MALFORMED_REQUEST"));
+        asAdmin(patch(unit).content("{\"name\": \"Odontología\", \"tariff\": " + tariff + "}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("MALFORMED_REQUEST"));
+
+        assertThat(rows("catalog.care_units")).isEqualTo(before);
+    }
+
     @Test
     void theLongestTextsAreAccepted() throws Exception {
         // PostgreSQL counts characters, so a character outside the basic plane counts as one.
@@ -105,6 +138,11 @@ class AdminCareUnitIntegrationTests {
                 {"name": "%s", "description": "%s", "type": "%s"}
                 """.formatted("😀".repeat(150), "ñ".repeat(500), "T".repeat(50))))
                 .andExpect(status().isCreated());
+    }
+
+    /** Every column of every row, to check that nothing changed. */
+    private List<String> rows(String table) {
+        return jdbc.sql("SELECT t::text FROM " + table + " t ORDER BY id").query(String.class).list();
     }
 
     private String create(String name) throws Exception {
