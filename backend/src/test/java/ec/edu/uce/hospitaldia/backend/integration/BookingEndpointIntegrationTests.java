@@ -92,7 +92,10 @@ class BookingEndpointIntegrationTests {
         book("2027-03-01T09:00:00-05:00")
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("CONFIRMED"))
-                .andExpect(jsonPath("$.start").value("2027-03-01T14:00:00Z"));
+                .andExpect(jsonPath("$.start").value("2027-03-01T14:00:00Z"))
+                .andExpect(jsonPath("$.billingMode").value("FREE_STUDENT"))
+                .andExpect(jsonPath("$.amountMinor").doesNotExist())
+                .andExpect(jsonPath("$.holdExpiresAt").doesNotExist());
 
         assertThat(jdbc.sql("""
                 SELECT count(*) FROM scheduling.appointments a JOIN identity.users u ON u.id = a.patient_id
