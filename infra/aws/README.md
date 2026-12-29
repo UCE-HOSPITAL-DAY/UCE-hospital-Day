@@ -218,9 +218,56 @@ The imported realm has no users, and email verification is on while the server h
 
 Do not use the admin account to sign in to the application: it belongs to the `master` realm.
 
-## Web host and CloudFront
+## Web host on S3 (DP-346)
 
-AWS Academy Learner Lab does not allow creating CloudFront distributions (`CreateOriginAccessControl` is denied), so the S3 + CloudFront plan of DP-21 cannot be applied there. The web app (`apps/host`) is served from this instance instead, behind Caddy at `<PUBLIC_URL>`.
+AWS Academy Learner Lab does not allow creating CloudFront distributions (`CreateOriginAccessControl` is denied), but S3 static website hosting works. The web app (`apps/host`) is served from an S3 bucket behind Cloudflare; the API and Keycloak stay on the instance, behind Caddy at `PUBLIC_URL`.
+
+```text
+User -HTTPS-> Cloudflare -HTTP 80-> S3 website endpoint            (web app)
+User -HTTPS-> Cloudflare -HTTP 80-> Caddy on the instance           (/api, /keycloak)
+```
+
+| Item | QA |
+| --- | --- |
+| Web origin | `https://grupo4qa-web.programacionwebuce.net` |
+| Bucket | `grupo4qa-web.programacionwebuce.net`, region `us-east-1`. It must have the same name as the origin: Cloudflare sends it as the `Host` header and S3 uses it to find the bucket |
+| Block Public Access | Off for this bucket |
+| Bucket policy | Allows `s3:GetObject` on `arn:aws:s3:::<bucket>/*` to everyone, and nothing else |
+| Static website hosting | On. Index document and error document: `index.html` |
+| Website endpoint | `http://<bucket>.s3-website-us-east-1.amazonaws.com` |
+| Cloudflare | Proxied CNAME `grupo4qa-web` to the website endpoint, SSL mode Flexible. The zone belongs to the instructor: ask for the record |
+
+The origin has one label before the zone name on purpose: the free Cloudflare certificate covers `*.programacionwebuce.net`, not a second level such as `web.grupo4qa.programacionwebuce.net`.
+
+### Build and upload
+
+Vite fixes the URLs at build time. Build with the URLs of the environment; the API and Keycloak stay on `PUBLIC_URL`:
+
+```powershell
+$env:VITE_API_BASE_URL = "https://grupo4qa.programacionwebuce.net"
+$env:VITE_OIDC_AUTHORITY = "https://grupo4qa.programacionwebuce.net/keycloak/realms/uce-day-hospital"
+npm run build -w host
+```
+
+In the S3 console, open the bucket > **Objects** > **Upload**, add the files of `apps/host/dist` (`index.html`, `favicon.svg`, `icons.svg`) and the folder `assets`, and upload. Upload the contents of `dist`, not the folder itself, so `index.html` is at the root of the bucket. With the AWS CLI: `aws s3 sync apps/host/dist s3://<bucket> --delete`.
+
+### Allow the new origin
+
+1. Backend: in `.env` of the instance set `CORS_ALLOWED_ORIGINS` with the new origin and the default list (`PUBLIC_URL`, localhost, Tauri and Capacitor; see [Deploy](#deploy)), then run `docker compose -f docker-compose.prod.yml up -d backend`.
+2. Keycloak: add the redirect URI `<origin>/*` and the web origin `<origin>` to the `hospital-web` client, as in [Add the domain to the `hospital-web` client](#add-the-domain-to-the-hospital-web-client). `realm-uce-day-hospital.json` already has the QA origin, but an existing database ignores the file.
+
+### Limits
+
+- S3 answers a route such as `/patient` with status **404** and the body of `index.html`. The browser shows the app, but a monitor sees a 404.
+- The website endpoint is HTTP only and its domain is not allowed in Keycloak. Always use the Cloudflare domain; sign-in does not work on the S3 endpoint.
+
+### Rollback
+
+The web container on the instance keeps serving the app at `PUBLIC_URL`, so going back needs no change: stop using the S3 origin. To return to an earlier build, build it again and upload it over the current one.
+
+### PROD
+
+PROD uses the account of its owner (see [Environments](#environments-qa-and-prod)): repeat these steps with its own bucket, domain and `PUBLIC_URL`.
 
 ## Backups (DP-261)
 
