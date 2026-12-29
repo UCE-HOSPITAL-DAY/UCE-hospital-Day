@@ -1,6 +1,7 @@
 package ec.edu.uce.hospitaldia.scheduling.application;
 
 import ec.edu.uce.hospitaldia.scheduling.domain.Appointment;
+import ec.edu.uce.hospitaldia.scheduling.domain.AttendanceOutcome;
 import ec.edu.uce.hospitaldia.scheduling.domain.TimeSlot;
 import java.util.Optional;
 import java.util.UUID;
@@ -28,6 +29,12 @@ public interface AppointmentRepository {
      * this change alone, because both only count PENDING and CONFIRMED appointments.
      */
     void markCancelled(UUID appointmentId, String reason);
+
+    /**
+     * Sets the appointment to the status of the attendance result. Both results are final, and neither
+     * occupies the slot any more, because only PENDING and CONFIRMED appointments do.
+     */
+    void markAttendance(UUID appointmentId, AttendanceOutcome outcome);
 
     /**
      * Moves a CONFIRMED appointment to a new slot in place (DP-157): the same row keeps its id, patient,
