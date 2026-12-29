@@ -17,3 +17,7 @@ export function nextAppointment(appointments: AppointmentSummary[], now: Date): 
 export function canTryToCancel(appointment: AppointmentSummary, now: Date): boolean {
   return activeStatuses.includes(appointment.status) && new Date(appointment.start) > now
 }
+
+export function canTryToReschedule(appointment: AppointmentSummary, now: Date): boolean {
+  return appointment.status === 'CONFIRMED' && new Date(appointment.start) > now
+}
