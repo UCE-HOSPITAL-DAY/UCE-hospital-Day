@@ -12,6 +12,7 @@ export type { AvailabilitySlot, ProfessionalAvailability } from './availability'
 export type {
   AppointmentHistory,
   AppointmentSummary,
+  AttendanceOutcome,
   BillingMode,
   BookAppointmentRequest,
   BookedAppointment,

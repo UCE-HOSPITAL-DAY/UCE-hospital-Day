@@ -2,6 +2,8 @@ import type {
   AdminCareUnit,
   AdminCareUnitPage,
   AppointmentHistory,
+  AppointmentSummary,
+  AttendanceOutcome,
   BookAppointmentRequest,
   BookedAppointment,
   CareUnit,
@@ -68,6 +70,27 @@ export function createApiClient(options: ApiClientOptions) {
     },
     async rescheduleAppointment(appointmentId: string, slotStart: string): Promise<void> {
       await http.patch(`/api/v1/appointments/${encodeURIComponent(appointmentId)}/reschedule`, { slotStart })
+    },
+    /**
+     * GET /api/v1/professionals/me/appointments (PROFESSIONAL role): the signed-in professional's
+     * appointments of an America/Guayaquil day (yyyy-MM-dd), in start order.
+     */
+    async getMyAgenda(date: string): Promise<AppointmentSummary[]> {
+      const response = await http.get<AppointmentSummary[]>('/api/v1/professionals/me/appointments', {
+        params: { date },
+      })
+      return response.data
+    },
+    /**
+     * PATCH /api/v1/appointments/{appointmentId}/status (PROFESSIONAL role): records a final attendance
+     * result; only the assigned professional may do it, and the server checks the time (BR-17).
+     */
+    async recordAttendance(appointmentId: string, status: AttendanceOutcome): Promise<AppointmentSummary> {
+      const response = await http.patch<AppointmentSummary>(
+        `/api/v1/appointments/${encodeURIComponent(appointmentId)}/status`,
+        { status },
+      )
+      return response.data
     },
     /** GET /api/v1/admin/units (ADMIN role): one page of the care units, active or not, with their tariff. */
     async getAdminCareUnits(page: number, size: number): Promise<AdminCareUnitPage> {
