@@ -15,6 +15,11 @@ import com.jayway.jsonpath.JsonPath;
 import ec.edu.uce.hospitaldia.backend.BackendApplication;
 import ec.edu.uce.hospitaldia.catalog.application.CatalogQueries;
 import ec.edu.uce.hospitaldia.catalog.application.ConfiguredTariff;
+import ec.edu.uce.hospitaldia.scheduling.application.BillingDecision;
+import ec.edu.uce.hospitaldia.scheduling.application.BillingResolver;
+import ec.edu.uce.hospitaldia.scheduling.application.PatientEmail;
+import ec.edu.uce.hospitaldia.scheduling.domain.BillingMode;
+import ec.edu.uce.hospitaldia.scheduling.domain.PriceSnapshot;
 import ec.edu.uce.hospitaldia.shared.error.ResourceNotFoundException;
 import ec.edu.uce.hospitaldia.shared.security.Role;
 import java.time.OffsetDateTime;
@@ -67,10 +72,13 @@ class AdminCareUnitIntegrationTests {
     @Autowired
     private CatalogQueries catalogQueries;
 
+    @Autowired
+    private BillingResolver billingResolver;
+
     @BeforeEach
     void emptyCatalog() {
         jdbc.sql("""
-                TRUNCATE scheduling.appointments, payment.payments,
+                TRUNCATE scheduling.appointments, payment.payments, identity.student_roster,
                     catalog.working_schedules, catalog.professionals, catalog.care_units
                 """).update();
     }
@@ -168,6 +176,30 @@ class AdminCareUnitIntegrationTests {
         assertThat(catalogQueries.serviceTariffOf(id)).contains(new ConfiguredTariff(1500, "USD"));
         assertThat(rows("catalog.care_units")).isEqualTo(unitBefore);
         assertThat(history()).isEqualTo(historyBefore);
+    }
+
+    /** BR-34: whoever has no verified student exemption pays the same, whatever their relation to UCE. */
+    @Test
+    void everyPatientWithoutTheExemptionGetsTheConfiguredTariff() throws Exception {
+        UUID id = UUID.fromString(create("Medicina General"));
+        change(PATH + "/" + id, "{\"tariff\": {\"amountMinor\": 1500, \"currency\": \"USD\"}}");
+        jdbc.sql("""
+                INSERT INTO identity.student_roster (email, active)
+                VALUES ('sofia.student@uce-demo.test', TRUE), ('former.student@uce-demo.test', FALSE)
+                """).update();
+
+        List<PatientEmail> patients = List.of(
+                new PatientEmail("carla.faculty@uce-demo.test", true),
+                new PatientEmail("mateo.employee@uce-demo.test", true),
+                new PatientEmail("patient@example.test", true),
+                new PatientEmail("former.student@uce-demo.test", true),
+                new PatientEmail("sofia.student@uce-demo.test", false)); // active student, email not verified
+
+        assertThat(patients).allSatisfy(patient -> {
+            BillingDecision decision = billingResolver.resolve(id, patient);
+            assertThat(decision.mode()).isEqualTo(BillingMode.SANDBOX_PAYMENT_REQUIRED);
+            assertThat(decision.price()).contains(new PriceSnapshot(1500, "USD"));
+        });
     }
 
     @Test
