@@ -37,6 +37,13 @@ public interface AppointmentRepository {
     void markAttendance(UUID appointmentId, AttendanceOutcome outcome);
 
     /**
+     * Sets a PENDING appointment to CONFIRMED (DP-236).
+     *
+     * @return its patient, or empty when nothing changed because it does not exist or is not PENDING
+     */
+    Optional<UUID> markConfirmed(UUID appointmentId);
+
+    /**
      * Moves a CONFIRMED appointment to a new slot in place (DP-157): the same row keeps its id, patient,
      * professional, care unit, status and billing mode, and its schedule revision goes up by one. Call
      * it inside the transaction that locked the appointment; if the transaction rolls back, the

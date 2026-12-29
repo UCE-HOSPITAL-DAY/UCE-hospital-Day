@@ -47,6 +47,13 @@ class JdbcAppointmentRepository implements AppointmentRepository {
             WHERE id = :id
             """;
 
+    private static final String MARK_CONFIRMED = """
+            UPDATE scheduling.appointments
+            SET status = 'CONFIRMED', updated_at = now()
+            WHERE id = :id AND status = 'PENDING'
+            RETURNING patient_id
+            """;
+
     // Only a CONFIRMED appointment moves. The unique indexes never compare the row with itself.
     private static final String RESCHEDULE = """
             UPDATE scheduling.appointments
@@ -102,6 +109,11 @@ class JdbcAppointmentRepository implements AppointmentRepository {
                 .param("id", appointmentId)
                 .param("status", outcome.status().name())
                 .update();
+    }
+
+    @Override
+    public Optional<UUID> markConfirmed(UUID appointmentId) {
+        return jdbcClient.sql(MARK_CONFIRMED).param("id", appointmentId).query(UUID.class).optional();
     }
 
     @Override

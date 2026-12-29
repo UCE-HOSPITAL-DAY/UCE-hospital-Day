@@ -2,6 +2,7 @@ package ec.edu.uce.hospitaldia.scheduling.application;
 
 import ec.edu.uce.hospitaldia.scheduling.domain.AppointmentAttendanceRecorded;
 import ec.edu.uce.hospitaldia.scheduling.domain.AppointmentCancelled;
+import ec.edu.uce.hospitaldia.scheduling.domain.AppointmentConfirmed;
 import ec.edu.uce.hospitaldia.scheduling.domain.AppointmentRescheduled;
 
 /**
@@ -16,4 +17,6 @@ public interface AppointmentEvents {
     void record(AppointmentRescheduled event);
 
     void record(AppointmentAttendanceRecorded event);
+
+    void record(AppointmentConfirmed event);
 }
