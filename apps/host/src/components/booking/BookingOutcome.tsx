@@ -2,6 +2,7 @@ import { Alert, AlertTitle, Button, Stack, Typography } from '@mui/material'
 import type { BookedAppointment, CareUnit, Professional } from '@uce/shared'
 import { formatMinorAmount } from '../../utils/money-format'
 import { formatSlotDay, formatSlotTime } from '../../utils/slot-format'
+import PaymentAction from './PaymentAction'
 
 export interface BookingOutcomeProps {
   appointment: BookedAppointment
@@ -44,6 +45,9 @@ export default function BookingOutcome({
           <AlertTitle>Cita confirmada</AlertTitle>
           <Typography>Sin costo: verificamos que eres estudiante activo de la UCE.</Typography>
         </Alert>
+      )}
+      {requiresPayment && holdExpiresAt && (
+        <PaymentAction appointmentId={appointment.appointmentId} holdExpiresAt={holdExpiresAt} />
       )}
       <Stack component="dl" spacing={1} sx={{ m: 0 }}>
         <Typography component="dt" variant="body2" sx={{ color: 'text.secondary' }}>
