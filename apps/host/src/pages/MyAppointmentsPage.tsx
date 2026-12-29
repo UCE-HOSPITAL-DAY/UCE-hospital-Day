@@ -15,8 +15,8 @@ function pageButtonLabel(type: string, page: number | null, selected: boolean): 
 export default function MyAppointmentsPage() {
   // Zero-based, like the API; the pagination control counts from 1.
   const [page, setPage] = useState(0)
-  const [state, retry] = usePersonalAppointments(page)
-  const pageCount = state.status === 'success' ? Math.ceil(state.history.totalItems / historyPageSize) : 0
+  const [state, totalItems, retry] = usePersonalAppointments(page)
+  const pageCount = Math.ceil(totalItems / historyPageSize)
 
   return (
     <Stack spacing={3} sx={{ maxWidth: 1120 }}>
