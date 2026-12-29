@@ -4,13 +4,7 @@ import AppointmentHistoryList from '../components/appointments/AppointmentHistor
 import { EmptyState, ErrorState, LoadingState } from '../components/ui/RequestStates'
 import { clinicTimeZone, historyPageSize } from '../config/appointments'
 import { usePersonalAppointments } from '../hooks/usePersonalAppointments'
-
-/** Spanish names of the pagination buttons, read by screen readers. */
-function pageButtonLabel(type: string, page: number | null, selected: boolean): string {
-  if (type === 'previous') return 'Página anterior'
-  if (type === 'next') return 'Página siguiente'
-  return selected ? `Página ${page}, actual` : `Ir a la página ${page}`
-}
+import { pageButtonLabel } from '../utils/pagination-labels'
 
 export default function MyAppointmentsPage() {
   // Zero-based, like the API; the pagination control counts from 1.
