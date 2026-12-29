@@ -72,3 +72,31 @@ export interface UpdateProfessionalRequest {
   displayName?: string
   active?: boolean
 }
+
+/** Weekdays of the institutional hours, named as the API names them: Monday to Friday (BR-01). */
+export type ScheduleDay = 'MONDAY' | 'TUESDAY' | 'WEDNESDAY' | 'THURSDAY' | 'FRIDAY'
+
+/** Block of a professional's weekly schedule, active or not, in America/Guayaquil local time ("HH:mm"). */
+export interface ScheduleBlock {
+  id: string
+  professionalId: string
+  day: ScheduleDay
+  start: string
+  end: string
+  active: boolean
+}
+
+/** Body of POST /api/v1/admin/professionals/{id}/schedules: the block starts active. */
+export interface NewScheduleBlockRequest {
+  day: ScheduleDay
+  start: string
+  end: string
+}
+
+/** Fields to change with PATCH /api/v1/admin/schedules/{id}: a missing field stays as it is. */
+export interface UpdateScheduleBlockRequest {
+  day?: ScheduleDay
+  start?: string
+  end?: string
+  active?: boolean
+}
