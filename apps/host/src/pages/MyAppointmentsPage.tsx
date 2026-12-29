@@ -27,7 +27,11 @@ export default function MyAppointmentsPage() {
         <EmptyState message="Todavía no tienes citas." />
       )}
       {state.status === 'success' && state.history.totalItems > 0 && (
-        <AppointmentHistoryList appointments={state.history.items} timeZone={clinicTimeZone} />
+        <AppointmentHistoryList
+          appointments={state.history.items}
+          timeZone={clinicTimeZone}
+          onCancelled={retry}
+        />
       )}
       {pageCount > 1 && (
         <Pagination
