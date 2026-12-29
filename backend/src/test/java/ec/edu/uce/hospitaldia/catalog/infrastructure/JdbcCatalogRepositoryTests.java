@@ -14,6 +14,7 @@ import ec.edu.uce.hospitaldia.catalog.application.WeeklyScheduleEntry;
 import ec.edu.uce.hospitaldia.catalog.domain.CareUnit;
 import ec.edu.uce.hospitaldia.catalog.domain.Professional;
 import ec.edu.uce.hospitaldia.catalog.domain.ServiceTariff;
+import ec.edu.uce.hospitaldia.catalog.domain.WorkingSchedule;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.List;
@@ -248,6 +249,69 @@ class JdbcCatalogRepositoryTests {
         assertThat(secondPage).hasSize(2).endsWith(last);
         assertThat(List.of(firstPage.get(1), secondPage.get(0)))
                 .containsExactlyInAnyOrder(sameName, otherSameName);
+    }
+
+    @Test
+    void insertedScheduleIsReadBackAndLocked() {
+        UUID ana = insertProfessional(jdbc, insertCareUnit(jdbc, "Zz Medicina General", true), "Ana Torres", true);
+        WorkingSchedule monday = schedule(ana, DayOfWeek.MONDAY, "07:30", "12:00", true);
+
+        repository.insertSchedule(monday);
+
+        assertThat(repository.findScheduleForUpdate(monday.id())).contains(monday);
+        assertThat(repository.findSchedulesOfProfessional(ana)).containsExactly(monday);
+        assertThat(repository.findScheduleForUpdate(UUID.randomUUID())).isEmpty();
+    }
+
+    @Test
+    void updateSavesTheDayTimesAndActiveFlagOfThatBlockOnly() {
+        UUID ana = insertProfessional(jdbc, insertCareUnit(jdbc, "Zz Medicina General", true), "Ana Torres", true);
+        WorkingSchedule monday = schedule(ana, DayOfWeek.MONDAY, "07:30", "12:00", true);
+        WorkingSchedule friday = schedule(ana, DayOfWeek.FRIDAY, "12:00", "16:00", true);
+        repository.insertSchedule(monday);
+        repository.insertSchedule(friday);
+
+        WorkingSchedule changed = new WorkingSchedule(
+                monday.id(), ana, DayOfWeek.TUESDAY, LocalTime.of(8, 0), LocalTime.of(10, 30), false);
+        repository.updateSchedule(changed);
+
+        assertThat(repository.findScheduleForUpdate(monday.id())).contains(changed);
+        assertThat(repository.findScheduleForUpdate(friday.id())).contains(friday);
+    }
+
+    @Test
+    void schedulesOfAProfessionalIncludeInactiveBlocksByDayAndStart() {
+        UUID general = insertCareUnit(jdbc, "Zz Medicina General", true);
+        UUID ana = insertProfessional(jdbc, general, "Ana Torres", true);
+        UUID luis = insertProfessional(jdbc, general, "Luis Vera", true);
+        WorkingSchedule wednesday = schedule(ana, DayOfWeek.WEDNESDAY, "07:30", "12:00", true);
+        WorkingSchedule mondayAfternoon = schedule(ana, DayOfWeek.MONDAY, "12:00", "16:00", false);
+        WorkingSchedule mondayMorning = schedule(ana, DayOfWeek.MONDAY, "07:30", "12:00", true);
+        for (WorkingSchedule block : List.of(wednesday, mondayAfternoon, mondayMorning,
+                schedule(luis, DayOfWeek.MONDAY, "07:30", "12:00", true))) {
+            repository.insertSchedule(block);
+        }
+
+        assertThat(repository.findSchedulesOfProfessional(ana))
+                .containsExactly(mondayMorning, mondayAfternoon, wednesday);
+    }
+
+    @Test
+    void aDeactivatedBlockIsNoLongerPartOfTheAvailableSchedule() {
+        UUID ana = insertProfessional(jdbc, insertCareUnit(jdbc, "Zz Medicina General", true), "Ana Torres", true);
+        WorkingSchedule monday = schedule(ana, DayOfWeek.MONDAY, "07:30", "12:00", true);
+        repository.insertSchedule(monday);
+
+        repository.updateSchedule(monday.deactivate());
+
+        assertThat(repository.findWeeklySchedule(ana)).isEmpty();
+        assertThat(repository.findSchedulesOfProfessional(ana)).containsExactly(monday.deactivate());
+    }
+
+    private static WorkingSchedule schedule(
+            UUID professionalId, DayOfWeek day, String start, String end, boolean active) {
+        return new WorkingSchedule(
+                UUID.randomUUID(), professionalId, day, LocalTime.parse(start), LocalTime.parse(end), active);
     }
 
     private static Professional professional(UUID careUnitId, String displayName) {

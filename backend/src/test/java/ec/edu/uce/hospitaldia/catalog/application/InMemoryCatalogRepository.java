@@ -2,6 +2,7 @@ package ec.edu.uce.hospitaldia.catalog.application;
 
 import ec.edu.uce.hospitaldia.catalog.domain.CareUnit;
 import ec.edu.uce.hospitaldia.catalog.domain.Professional;
+import ec.edu.uce.hospitaldia.catalog.domain.WorkingSchedule;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -17,6 +18,7 @@ class InMemoryCatalogRepository implements CatalogRepository {
     private final List<CareUnit> careUnits = new ArrayList<>();
     private final List<Professional> professionals = new ArrayList<>();
     private final Map<UUID, List<WeeklyScheduleEntry>> schedules = new HashMap<>();
+    private final List<WorkingSchedule> workingSchedules = new ArrayList<>();
     CareUnit add(CareUnit careUnit) {
         careUnits.add(careUnit);
         return careUnit;
@@ -168,6 +170,31 @@ class InMemoryCatalogRepository implements CatalogRepository {
     @Override
     public List<WeeklyScheduleEntry> findWeeklySchedule(UUID professionalId) {
         return List.copyOf(schedules.getOrDefault(professionalId, List.of()));
+    }
+
+    @Override
+    public List<WorkingSchedule> findSchedulesOfProfessional(UUID professionalId) {
+        return workingSchedules.stream()
+                .filter(schedule -> schedule.professionalId().equals(professionalId))
+                .sorted(Comparator.comparing(WorkingSchedule::day)
+                        .thenComparing(WorkingSchedule::start)
+                        .thenComparing(WorkingSchedule::id))
+                .toList();
+    }
+
+    @Override
+    public Optional<WorkingSchedule> findScheduleForUpdate(UUID scheduleId) {
+        return workingSchedules.stream().filter(schedule -> schedule.id().equals(scheduleId)).findFirst();
+    }
+
+    @Override
+    public void insertSchedule(WorkingSchedule schedule) {
+        workingSchedules.add(schedule);
+    }
+
+    @Override
+    public void updateSchedule(WorkingSchedule schedule) {
+        workingSchedules.replaceAll(current -> current.id().equals(schedule.id()) ? schedule : current);
     }
 
     @Override
