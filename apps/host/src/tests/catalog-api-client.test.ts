@@ -170,6 +170,51 @@ describe('care unit administration API client', () => {
   })
 })
 
+describe('professional administration API client', () => {
+  const professional = {
+    id: 'professional-1',
+    userId: 'user-1',
+    careUnitId: 'unit-1',
+    displayName: 'Dra. Andrea Salazar',
+    active: true,
+  }
+
+  it('reads one page of professionals from GET /api/v1/admin/professionals', async () => {
+    const page = { items: [professional], page: 1, size: 10, totalItems: 11 }
+    const adapter = respondWith(page)
+
+    await expect(createClient().getAdminProfessionals(1, 10)).resolves.toEqual(page)
+
+    const sent = adapter.mock.calls[0][0]
+    expect(sent.method).toBe('get')
+    expect(sent.url).toBe('/api/v1/admin/professionals')
+    expect(sent.params).toEqual({ page: 1, size: 10 })
+  })
+
+  it('changes only the sent fields with PATCH /api/v1/admin/professionals/{professionalId}', async () => {
+    const adapter = respondWith({ ...professional, active: false })
+    const changes = { active: false }
+
+    await expect(createClient().updateProfessional('professional-1', changes)).resolves.toEqual({
+      ...professional,
+      active: false,
+    })
+
+    const sent = adapter.mock.calls[0][0]
+    expect(sent.method).toBe('patch')
+    expect(sent.url).toBe('/api/v1/admin/professionals/professional-1')
+    expect(JSON.parse(sent.data as string)).toEqual(changes)
+  })
+
+  it('encodes the professional id in the path', async () => {
+    const adapter = respondWith(professional)
+
+    await createClient().updateProfessional('a/b?c', { displayName: 'Dr. Mateo Ruiz' })
+
+    expect(adapter.mock.calls[0][0].url).toBe('/api/v1/admin/professionals/a%2Fb%3Fc')
+  })
+})
+
 describe('payment API client', () => {
   it('creates the checkout with POST /api/v1/payments/checkout and returns where to pay', async () => {
     const checkout = {

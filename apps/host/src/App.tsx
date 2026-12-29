@@ -6,6 +6,7 @@ import ProtectedRoute from './components/ProtectedRoute'
 import PublicLayout from './components/landing/PublicLayout'
 import AdminCareUnitsPage from './pages/AdminCareUnitsPage'
 import AdminPage from './pages/AdminPage'
+import AdminProfessionalsPage from './pages/AdminProfessionalsPage'
 import AuthCallbackPage from './pages/AuthCallbackPage'
 import HomePage from './pages/HomePage'
 import MyAppointmentsPage from './pages/MyAppointmentsPage'
@@ -36,6 +37,7 @@ export default function App() {
             <Route element={<ProtectedRoute role="ADMIN" />}>
               <Route path="/admin" element={<AdminPage />} />
               <Route path="/admin/units" element={<AdminCareUnitsPage />} />
+              <Route path="/admin/professionals" element={<AdminProfessionalsPage />} />
             </Route>
           </Route>
         </Route>

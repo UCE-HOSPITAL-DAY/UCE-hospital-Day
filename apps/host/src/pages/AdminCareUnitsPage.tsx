@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Box, Pagination, Stack, Typography } from '@mui/material'
+import { Box, Button, Pagination, Stack, Typography } from '@mui/material'
+import { Link as RouterLink } from 'react-router-dom'
 import type { AdminCareUnit } from '@uce/shared'
 import CareUnitEditDialog from '../components/admin/CareUnitEditDialog'
 import CareUnitsTable from '../components/admin/CareUnitsTable'
@@ -21,6 +22,14 @@ export default function AdminCareUnitsPage() {
         <Typography variant="h1">Unidades de atención</Typography>
         <Typography color="text.secondary">Servicios, estado y tarifa sintética en dólares</Typography>
       </Box>
+      <Button
+        component={RouterLink}
+        to="/admin/professionals"
+        variant="outlined"
+        sx={{ alignSelf: 'flex-start', minHeight: 44 }}
+      >
+        Administrar profesionales
+      </Button>
       {state.status === 'loading' && <LoadingState label="Cargando unidades…" />}
       {state.status === 'error' && <ErrorState message={state.message} onRetry={retry} />}
       {state.status === 'success' && state.units.totalItems === 0 && (
