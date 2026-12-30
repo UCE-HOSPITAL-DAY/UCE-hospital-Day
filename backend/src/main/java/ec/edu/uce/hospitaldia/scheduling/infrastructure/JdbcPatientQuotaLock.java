@@ -2,7 +2,9 @@ package ec.edu.uce.hospitaldia.scheduling.infrastructure;
 
 import ec.edu.uce.hospitaldia.scheduling.application.PatientQuotaLock;
 import ec.edu.uce.hospitaldia.scheduling.domain.PatientQuota;
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.Objects;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -14,6 +16,10 @@ import org.springframework.transaction.annotation.Transactional;
  * PostgreSQL adapter of {@link PatientQuotaLock}. The per-patient lock is a transaction-level advisory
  * lock: PostgreSQL releases it on commit or rollback, so a failed booking never keeps it. The patient
  * is identified only by id, without reading Identity tables.
+ *
+ * <p>Only PENDING and CONFIRMED appointments that have not ended by the backend clock count (DP-352): a
+ * past appointment that was never marked as attended does not block new bookings. One that ends
+ * exactly now does not count; one in progress does.
  */
 @Repository
 class JdbcPatientQuotaLock implements PatientQuotaLock {
@@ -32,13 +38,16 @@ class JdbcPatientQuotaLock implements PatientQuotaLock {
             FROM scheduling.appointments
             WHERE patient_id = :patientId
               AND status IN ('PENDING', 'CONFIRMED')
+              AND end_time > :now
               AND id IS DISTINCT FROM :excludedId
             """;
 
     private final JdbcClient jdbc;
+    private final Clock clock;
 
-    JdbcPatientQuotaLock(JdbcClient jdbc) {
+    JdbcPatientQuotaLock(JdbcClient jdbc, Clock clock) {
         this.jdbc = jdbc;
+        this.clock = clock;
     }
 
     @Override
@@ -60,6 +69,7 @@ class JdbcPatientQuotaLock implements PatientQuotaLock {
                 .param("careUnitId", careUnitId)
                 .param("localDay", localDay)
                 .param("excludedId", excludedAppointmentId)
+                .param("now", clock.instant().atOffset(ZoneOffset.UTC))
                 .query((row, rowNumber) -> new PatientQuota(
                         row.getInt("active_total"), row.getInt("active_same_unit_and_day")))
                 .single();

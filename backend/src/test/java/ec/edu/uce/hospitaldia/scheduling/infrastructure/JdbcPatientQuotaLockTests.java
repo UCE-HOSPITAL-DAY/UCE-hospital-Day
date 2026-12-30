@@ -8,6 +8,7 @@ import ec.edu.uce.hospitaldia.backend.BackendApplication;
 import ec.edu.uce.hospitaldia.scheduling.application.PatientQuotaLock;
 import ec.edu.uce.hospitaldia.scheduling.domain.PatientQuota;
 import ec.edu.uce.hospitaldia.scheduling.domain.PatientQuotaExceededException;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -22,8 +23,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.jdbc.test.autoconfigure.JdbcTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.ContextConfiguration;
@@ -39,12 +43,14 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @JdbcTest(properties = "spring.flyway.enabled=true")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ContextConfiguration(classes = BackendApplication.class)
-@Import(JdbcPatientQuotaLock.class)
+@Import({JdbcPatientQuotaLock.class, JdbcPatientQuotaLockTests.FixedClock.class})
 @ActiveProfiles("test")
 @Testcontainers
 class JdbcPatientQuotaLockTests {
 
     private static final ZoneId GUAYAQUIL = ZoneId.of("America/Guayaquil");
+    /** Before every appointment below, so all of them have not ended yet (DP-352). */
+    private static final Instant NOW = Instant.parse("2026-12-27T12:00:00Z");
     private static final UUID UNIT = UUID.randomUUID();
     private static final Instant MONDAY_EIGHT = Instant.parse("2026-12-28T13:00:00Z");
     private static final Instant TUESDAY_EIGHT = Instant.parse("2026-12-29T13:00:00Z");
@@ -173,5 +179,15 @@ class JdbcPatientQuotaLockTests {
                 .param("status", status)
                 .update();
         return id;
+    }
+
+    @TestConfiguration
+    static class FixedClock {
+
+        @Bean
+        @Primary
+        Clock fixedClock() {
+            return Clock.fixed(NOW, ZoneOffset.UTC);
+        }
     }
 }
