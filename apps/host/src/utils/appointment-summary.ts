@@ -4,12 +4,18 @@ export const activeAppointmentLimit = 2
 
 const activeStatuses: AppointmentStatus[] = ['PENDING', 'CONFIRMED']
 
-export function activeAppointments(appointments: AppointmentSummary[]): AppointmentSummary[] {
-  return appointments.filter((appointment) => activeStatuses.includes(appointment.status))
+/**
+ * Appointments that still use a place of the patient quota: PENDING or CONFIRMED and not ended yet, the
+ * same rule as the backend (BR-04). One that ends exactly now no longer counts; one in progress does.
+ */
+export function activeAppointments(appointments: AppointmentSummary[], now: Date): AppointmentSummary[] {
+  return appointments.filter(
+    (appointment) => activeStatuses.includes(appointment.status) && new Date(appointment.end) > now,
+  )
 }
 
 export function nextAppointment(appointments: AppointmentSummary[], now: Date): AppointmentSummary | undefined {
-  return activeAppointments(appointments)
+  return activeAppointments(appointments, now)
     .filter((appointment) => new Date(appointment.start) > now)
     .sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime())[0]
 }
