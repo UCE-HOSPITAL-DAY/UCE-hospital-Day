@@ -1,7 +1,10 @@
 package ec.edu.uce.hospitaldia.identity.application;
 
 import ec.edu.uce.hospitaldia.identity.domain.UserProfile;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 /** Output port for storing and loading local user profiles. */
 public interface UserProfileRepository {
@@ -14,4 +17,7 @@ public interface UserProfileRepository {
      * Keycloak subject and creation time of an existing profile are not changed.
      */
     void save(UserProfile userProfile);
+
+    /** Returns the profiles with the given ids; unknown ids are skipped. */
+    List<UserProfile> findByIds(Collection<UUID> ids);
 }

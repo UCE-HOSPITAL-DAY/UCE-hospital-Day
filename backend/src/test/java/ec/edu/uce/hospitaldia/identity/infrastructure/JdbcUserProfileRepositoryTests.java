@@ -7,6 +7,7 @@ import ec.edu.uce.hospitaldia.backend.BackendApplication;
 import ec.edu.uce.hospitaldia.identity.domain.UserProfile;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -61,6 +62,18 @@ class JdbcUserProfileRepositoryTests {
         assertThatThrownBy(() -> repository.save(profile("kc-subject-dup")))
                 .isInstanceOf(DuplicateKeyException.class)
                 .hasMessageContaining("uk_users_keycloak_subject");
+    }
+
+    @Test
+    void findsProfilesByIdAndSkipsUnknownIds() {
+        UserProfile ana = profile("kc-subject-ids-1");
+        UserProfile luis = profile("kc-subject-ids-2");
+        repository.save(ana);
+        repository.save(luis);
+
+        assertThat(repository.findByIds(List.of(ana.id(), luis.id(), UUID.randomUUID())))
+                .containsExactlyInAnyOrder(ana, luis);
+        assertThat(repository.findByIds(List.of())).isEmpty();
     }
 
     private static UserProfile profile(String keycloakSubject) {

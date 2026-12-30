@@ -6,6 +6,8 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -19,6 +21,12 @@ class JdbcUserProfileRepository implements UserProfileRepository {
             SELECT id, keycloak_subject, first_name, last_name, email, active, created_at
             FROM identity.users
             WHERE keycloak_subject = :keycloakSubject
+            """;
+
+    private static final String FIND_BY_IDS = """
+            SELECT id, keycloak_subject, first_name, last_name, email, active, created_at
+            FROM identity.users
+            WHERE id IN (:ids)
             """;
 
     private static final String UPSERT = """
@@ -45,6 +53,17 @@ class JdbcUserProfileRepository implements UserProfileRepository {
                 .param("keycloakSubject", keycloakSubject)
                 .query(JdbcUserProfileRepository::mapRow)
                 .optional();
+    }
+
+    @Override
+    public List<UserProfile> findByIds(Collection<UUID> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return jdbcClient.sql(FIND_BY_IDS)
+                .param("ids", List.copyOf(ids))
+                .query(JdbcUserProfileRepository::mapRow)
+                .list();
     }
 
     @Override
