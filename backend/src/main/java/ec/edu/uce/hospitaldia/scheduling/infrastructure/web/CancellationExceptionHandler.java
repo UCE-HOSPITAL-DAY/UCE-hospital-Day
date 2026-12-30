@@ -4,6 +4,7 @@ import ec.edu.uce.hospitaldia.scheduling.application.PatientProfileRequiredExcep
 import ec.edu.uce.hospitaldia.scheduling.domain.AppointmentNotActiveException;
 import ec.edu.uce.hospitaldia.scheduling.domain.AppointmentNotOwnedException;
 import ec.edu.uce.hospitaldia.scheduling.domain.CancellationDeadlinePassedException;
+import ec.edu.uce.hospitaldia.scheduling.domain.CancellationReasonRequiredException;
 import ec.edu.uce.hospitaldia.shared.error.ResourceNotFoundException;
 import ec.edu.uce.hospitaldia.shared.web.ApiErrorResponse;
 import io.swagger.v3.oas.annotations.Hidden;
@@ -55,6 +56,12 @@ class CancellationExceptionHandler {
     ResponseEntity<ApiErrorResponse> handle(
             CancellationDeadlinePassedException exception, HttpServletRequest request) {
         return build(HttpStatus.UNPROCESSABLE_CONTENT, "CANCELLATION_DEADLINE_PASSED", exception.getMessage(), request);
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ApiErrorResponse> handle(
+            CancellationReasonRequiredException exception, HttpServletRequest request) {
+        return build(HttpStatus.UNPROCESSABLE_CONTENT, "CANCELLATION_REASON_REQUIRED", exception.getMessage(), request);
     }
 
     @ExceptionHandler

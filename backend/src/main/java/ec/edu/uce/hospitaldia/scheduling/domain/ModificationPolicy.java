@@ -9,15 +9,17 @@ import java.util.UUID;
  * Domain service with the rules for changing an existing appointment ("ModificationPolicy" in
  * Confluence "Domain-Driven Design").
  *
- * <p>DP-151 adds the patient cancellation rule (BR-06, BR-16) and DP-156 the rescheduling rule. The
- * administrative cancellation of BR-06 for N18 (any active appointment strictly before start, with a
- * mandatory reason) is a different rule: it will get its own method here, and a patient must never
- * reach it.
+ * <p>DP-151 adds the patient cancellation rule (BR-06, BR-16), DP-156 the rescheduling rule and DP-224
+ * the administrative cancellation. The administrative rule is a different method that a patient never
+ * reaches.
  */
 public final class ModificationPolicy {
 
     /** A patient may cancel up to and including 30 minutes before the start (BR-06). */
     public static final Duration PATIENT_CANCELLATION_DEADLINE = Duration.ofMinutes(30);
+
+    /** Longest note of an administrative cancellation, as stored with its event. */
+    public static final int MAX_ADMIN_NOTE_LENGTH = 500;
 
     /** A patient may reschedule up to and including 30 minutes before the original start. */
     public static final Duration RESCHEDULE_DEADLINE = Duration.ofMinutes(30);
@@ -172,5 +174,29 @@ public final class ModificationPolicy {
                     ? "ATTENDED can be recorded only from the start of the appointment"
                     : "NO_SHOW can be recorded only from the end of the appointment");
         }
+    }
+
+    /**
+     * Checks that an administrator may cancel the appointment and returns the note to save (DP-224, N18).
+     * Team decision: unlike the patient rule, there is no time limit while the appointment is still
+     * active, so the hospital can cancel it even after its start, for example when the professional did
+     * not come. This replaces "strictly before start" of BR-06 for the administrator.
+     *
+     * @param note why the hospital cancels it, in the administrator's own words; required
+     * @return the note without surrounding blanks
+     * @throws AppointmentNotActiveException when the appointment is ATTENDED, NO_SHOW or CANCELLED
+     * @throws CancellationReasonRequiredException when the note is missing, blank or longer than 500
+     */
+    public static String requireAdminCanCancel(AppointmentStatus status, String note) {
+        Objects.requireNonNull(status, "status");
+        if (status != AppointmentStatus.PENDING && status != AppointmentStatus.CONFIRMED) {
+            throw new AppointmentNotActiveException("A " + status + " appointment cannot be cancelled");
+        }
+        String stripped = note == null ? "" : note.strip();
+        if (stripped.isEmpty() || stripped.codePointCount(0, stripped.length()) > MAX_ADMIN_NOTE_LENGTH) {
+            throw new CancellationReasonRequiredException(
+                    "An administrative cancellation needs a reason of 1 to " + MAX_ADMIN_NOTE_LENGTH + " characters");
+        }
+        return stripped;
     }
 }

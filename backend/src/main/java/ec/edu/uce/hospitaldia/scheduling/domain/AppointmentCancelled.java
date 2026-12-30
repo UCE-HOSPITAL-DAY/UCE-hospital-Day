@@ -9,10 +9,16 @@ import java.util.UUID;
  * Notifications consume it; it records who cancelled, why and when (BR-06).
  *
  * @param actorId user who cancelled the appointment
- * @param reason why it was cancelled, the same value saved with the appointment
+ * @param reason why it was cancelled, the same code saved with the appointment
+ * @param note the administrator's own words for an administrative cancellation (DP-224); null otherwise
  * @param occurredAt time of the cancellation, from the backend clock
  */
-public record AppointmentCancelled(UUID appointmentId, UUID actorId, String reason, Instant occurredAt) {
+public record AppointmentCancelled(UUID appointmentId, UUID actorId, String reason, String note, Instant occurredAt) {
+
+    /** A cancellation without a note, such as one requested by the patient. */
+    public AppointmentCancelled(UUID appointmentId, UUID actorId, String reason, Instant occurredAt) {
+        this(appointmentId, actorId, reason, null, occurredAt);
+    }
 
     public AppointmentCancelled {
         Objects.requireNonNull(appointmentId, "appointmentId");
