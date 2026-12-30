@@ -19,6 +19,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
@@ -43,7 +44,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @JdbcTest(properties = "spring.flyway.enabled=true")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ContextConfiguration(classes = BackendApplication.class)
-@Import({JdbcPatientQuotaLock.class, JdbcPatientQuotaLockTests.FixedClock.class})
+@Import({JdbcPatientQuotaLock.class, JdbcPatientQuotaLockTests.TestClockConfig.class})
 @ActiveProfiles("test")
 @Testcontainers
 class JdbcPatientQuotaLockTests {
@@ -68,6 +69,72 @@ class JdbcPatientQuotaLockTests {
 
     @Autowired
     private PlatformTransactionManager transactionManager;
+
+    @Autowired
+    private MovableClock clock;
+
+    @BeforeEach
+    void startBeforeEveryAppointment() {
+        clock.set(NOW);
+    }
+
+    // DP-353: only appointments that have not ended by the backend clock count (DP-352).
+
+    @Test
+    void finishedPendingAndConfirmedAppointmentsAreNotCounted() {
+        UUID patient = UUID.randomUUID();
+        insert(patient, MONDAY_EIGHT, "CONFIRMED");
+        insert(patient, MONDAY_EIGHT.plusSeconds(900), "PENDING");
+        clock.set(MONDAY_EIGHT.plusSeconds(3600));
+
+        assertThat(quotaLock.lockAndRead(patient, UNIT, localDay(MONDAY_EIGHT), null))
+                .isEqualTo(new PatientQuota(0, 0));
+    }
+
+    @Test
+    void anAppointmentEndingExactlyNowIsNotCounted() {
+        UUID patient = UUID.randomUUID();
+        insert(patient, MONDAY_EIGHT, "CONFIRMED");
+        clock.set(MONDAY_EIGHT.plusSeconds(900));
+
+        assertThat(quotaLock.lockAndRead(patient, UNIT, localDay(MONDAY_EIGHT), null))
+                .isEqualTo(new PatientQuota(0, 0));
+    }
+
+    @Test
+    void anAppointmentInProgressIsCounted() {
+        UUID patient = UUID.randomUUID();
+        insert(patient, MONDAY_EIGHT, "CONFIRMED");
+        clock.set(MONDAY_EIGHT.plusSeconds(300));
+
+        assertThat(quotaLock.lockAndRead(patient, UNIT, localDay(MONDAY_EIGHT), null))
+                .isEqualTo(new PatientQuota(1, 1));
+    }
+
+    @Test
+    void aFutureAppointmentIsCountedNextToAFinishedOne() {
+        UUID patient = UUID.randomUUID();
+        insert(patient, MONDAY_EIGHT, "CONFIRMED");
+        insert(patient, TUESDAY_EIGHT, "CONFIRMED");
+        clock.set(MONDAY_EIGHT.plusSeconds(3600));
+
+        // The total counts only Tuesday; Monday's unit and day count is empty because it has ended.
+        assertThat(quotaLock.lockAndRead(patient, UNIT, localDay(MONDAY_EIGHT), null))
+                .isEqualTo(new PatientQuota(1, 0));
+        assertThat(quotaLock.lockAndRead(patient, UNIT, localDay(TUESDAY_EIGHT), null))
+                .isEqualTo(new PatientQuota(1, 1));
+    }
+
+    @Test
+    void theExcludedAppointmentIsStillLeftOutWithFinishedOnes() {
+        UUID patient = UUID.randomUUID();
+        insert(patient, MONDAY_EIGHT, "CONFIRMED");
+        UUID moved = insert(patient, TUESDAY_EIGHT, "CONFIRMED");
+        clock.set(MONDAY_EIGHT.plusSeconds(3600));
+
+        assertThat(quotaLock.lockAndRead(patient, UNIT, localDay(TUESDAY_EIGHT), moved))
+                .isEqualTo(new PatientQuota(0, 0));
+    }
 
     @Test
     void countsOnlyPendingAndConfirmedAppointments() {
@@ -182,12 +249,41 @@ class JdbcPatientQuotaLockTests {
     }
 
     @TestConfiguration
-    static class FixedClock {
+    static class TestClockConfig {
 
         @Bean
         @Primary
-        Clock fixedClock() {
-            return Clock.fixed(NOW, ZoneOffset.UTC);
+        MovableClock movableClock() {
+            return new MovableClock(NOW);
+        }
+    }
+
+    /** A clock the tests can move; JdbcPatientQuotaLock reads it on every call. */
+    static final class MovableClock extends Clock {
+
+        private volatile Instant now;
+
+        MovableClock(Instant now) {
+            this.now = now;
+        }
+
+        void set(Instant instant) {
+            now = instant;
+        }
+
+        @Override
+        public Instant instant() {
+            return now;
+        }
+
+        @Override
+        public ZoneId getZone() {
+            return ZoneOffset.UTC;
+        }
+
+        @Override
+        public Clock withZone(ZoneId zone) {
+            return this;
         }
     }
 }
