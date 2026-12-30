@@ -26,7 +26,18 @@ describe('appointment summary', () => {
     const statuses = ['PENDING', 'CONFIRMED', 'ATTENDED', 'NO_SHOW', 'CANCELLED'] as const
     const appointments = statuses.map((status) => appointment('2027-03-02T14:00:00Z', status))
 
-    expect(activeAppointments(appointments).map((item) => item.status)).toEqual(['PENDING', 'CONFIRMED'])
+    expect(activeAppointments(appointments, now).map((item) => item.status)).toEqual(['PENDING', 'CONFIRMED'])
+  })
+
+  it.each([
+    { name: 'one that ended before now', start: '2027-03-01T11:30:00Z', end: '2027-03-01T11:45:00Z', counts: false },
+    { name: 'one that ends exactly now', start: '2027-03-01T11:45:00Z', end: '2027-03-01T12:00:00Z', counts: false },
+    { name: 'one in progress', start: '2027-03-01T11:55:00Z', end: '2027-03-01T12:10:00Z', counts: true },
+    { name: 'one in the future', start: '2027-03-01T13:00:00Z', end: '2027-03-01T13:15:00Z', counts: true },
+  ])('uses the quota with $name: $counts', ({ start, end, counts }) => {
+    const appointments = [{ ...appointment(start), end }, { ...appointment(start, 'PENDING'), end }]
+
+    expect(activeAppointments(appointments, now)).toHaveLength(counts ? 2 : 0)
   })
 
   it('picks the earliest active appointment that has not started', () => {
