@@ -1,10 +1,12 @@
 package ec.edu.uce.hospitaldia.catalog.infrastructure;
 
 import ec.edu.uce.hospitaldia.catalog.application.CatalogRepository;
+import ec.edu.uce.hospitaldia.catalog.application.ClosedDayAlreadyExistsException;
 import ec.edu.uce.hospitaldia.catalog.application.DuplicateCareUnitNameException;
 import ec.edu.uce.hospitaldia.catalog.application.ProfessionalUserTakenException;
 import ec.edu.uce.hospitaldia.catalog.application.WeeklyScheduleEntry;
 import ec.edu.uce.hospitaldia.catalog.domain.CareUnit;
+import ec.edu.uce.hospitaldia.catalog.domain.ClosedDay;
 import ec.edu.uce.hospitaldia.catalog.domain.Professional;
 import ec.edu.uce.hospitaldia.catalog.domain.ServiceTariff;
 import ec.edu.uce.hospitaldia.catalog.domain.WorkingSchedule;
@@ -110,6 +112,18 @@ class JdbcCatalogRepository implements CatalogRepository {
 
     private static final String FIND_CLOSED_DATES =
             "SELECT closed_date FROM catalog.closed_days WHERE closed_date BETWEEN :from AND :to";
+
+    private static final String FIND_ALL_CLOSED_DAYS =
+            "SELECT id, closed_date, description FROM catalog.closed_days ORDER BY closed_date";
+
+    private static final String FIND_CLOSED_DAY =
+            "SELECT id, closed_date, description FROM catalog.closed_days WHERE id = :id";
+
+    private static final String INSERT_CLOSED_DAY =
+            "INSERT INTO catalog.closed_days (id, closed_date, description) VALUES (:id, :date, :description)";
+
+    private static final String DELETE_CLOSED_DAY = "DELETE FROM catalog.closed_days WHERE id = :id";
+
     private final JdbcClient jdbcClient;
 
     JdbcCatalogRepository(JdbcClient jdbcClient) {
@@ -337,6 +351,45 @@ class JdbcCatalogRepository implements CatalogRepository {
                 .param("to", to)
                 .query((rs, rowNum) -> rs.getObject("closed_date", LocalDate.class))
                 .set();
+    }
+
+    @Override
+    public List<ClosedDay> findAllClosedDays() {
+        return jdbcClient.sql(FIND_ALL_CLOSED_DAYS).query(JdbcCatalogRepository::mapClosedDay).list();
+    }
+
+    @Override
+    public Optional<ClosedDay> findClosedDay(UUID closedDayId) {
+        return jdbcClient.sql(FIND_CLOSED_DAY)
+                .param("id", closedDayId)
+                .query(JdbcCatalogRepository::mapClosedDay)
+                .optional();
+    }
+
+    @Override
+    public void insertClosedDay(ClosedDay closedDay) {
+        try {
+            jdbcClient.sql(INSERT_CLOSED_DAY)
+                    .param("id", closedDay.id())
+                    .param("date", closedDay.date())
+                    .param("description", closedDay.description())
+                    .update();
+        } catch (DuplicateKeyException duplicate) {
+            // closed_date is the only unique column besides the generated id.
+            throw new ClosedDayAlreadyExistsException(closedDay.date(), duplicate);
+        }
+    }
+
+    @Override
+    public void deleteClosedDay(UUID closedDayId) {
+        jdbcClient.sql(DELETE_CLOSED_DAY).param("id", closedDayId).update();
+    }
+
+    private static ClosedDay mapClosedDay(ResultSet rs, int rowNum) throws SQLException {
+        return new ClosedDay(
+                rs.getObject("id", UUID.class),
+                rs.getObject("closed_date", LocalDate.class),
+                rs.getString("description"));
     }
 
     private static CareUnit mapCareUnit(ResultSet rs, int rowNum) throws SQLException {
