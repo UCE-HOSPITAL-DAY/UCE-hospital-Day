@@ -1,7 +1,6 @@
 import { Paper, Stack, Typography } from '@mui/material'
 import type { AppointmentSummary } from '@uce/shared'
 import { billingModeLabels, cancellationReasonLabels } from '../../config/appointments'
-import { useNow } from '../../hooks/useNow'
 import { formatSlotDate, formatSlotTime } from '../../utils/slot-format'
 import StatusBadge from '../ui/StatusBadge'
 import AppointmentActions from './AppointmentActions'
@@ -9,13 +8,18 @@ import AppointmentActions from './AppointmentActions'
 interface AppointmentHistoryListProps {
   appointments: AppointmentSummary[]
   timeZone: string
+  now: Date
   onCancelled: () => void
   onRescheduled: () => void
 }
 
-export default function AppointmentHistoryList({ appointments, timeZone, onCancelled, onRescheduled }: AppointmentHistoryListProps) {
-  const now = useNow()
-
+export default function AppointmentHistoryList({
+  appointments,
+  timeZone,
+  now,
+  onCancelled,
+  onRescheduled,
+}: AppointmentHistoryListProps) {
   return (
     <Stack component="ul" spacing={2} sx={{ listStyle: 'none', m: 0, p: 0 }}>
       {appointments.map((appointment) => {

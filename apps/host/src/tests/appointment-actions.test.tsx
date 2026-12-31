@@ -3,6 +3,7 @@ import { ThemeProvider } from '@mui/material'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AppointmentStatus, AppointmentSummary } from '@uce/shared'
 import AppointmentHistoryList from '../components/appointments/AppointmentHistoryList'
+import { useNow } from '../hooks/useNow'
 import { theme } from '../styles/theme'
 
 vi.mock('../api/client', () => ({ apiClient: {} }))
@@ -10,6 +11,18 @@ vi.mock('../api/client', () => ({ apiClient: {} }))
 const now = new Date('2027-03-01T12:00:00Z')
 const lateMessage = 'Ya no puedes cancelar ni reprogramar: faltan menos de 30 minutos para el inicio.'
 const deadlineNote = 'Puedes cancelar o reprogramar hasta 30 minutos antes.'
+
+function AppointmentList({ appointment }: { appointment: AppointmentSummary }) {
+  return (
+    <AppointmentHistoryList
+      appointments={[appointment]}
+      timeZone="America/Guayaquil"
+      now={useNow()}
+      onCancelled={() => {}}
+      onRescheduled={() => {}}
+    />
+  )
+}
 
 function renderAppointment(minutesToStart: number, status: AppointmentStatus = 'CONFIRMED') {
   const start = now.getTime() + minutesToStart * 60_000
@@ -24,12 +37,7 @@ function renderAppointment(minutesToStart: number, status: AppointmentStatus = '
   }
   render(
     <ThemeProvider theme={theme}>
-      <AppointmentHistoryList
-        appointments={[appointment]}
-        timeZone="America/Guayaquil"
-        onCancelled={() => {}}
-        onRescheduled={() => {}}
-      />
+      <AppointmentList appointment={appointment} />
     </ThemeProvider>,
   )
 }
