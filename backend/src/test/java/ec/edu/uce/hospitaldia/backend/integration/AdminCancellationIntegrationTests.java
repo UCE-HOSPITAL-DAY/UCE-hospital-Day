@@ -95,6 +95,7 @@ class AdminCancellationIntegrationTests {
             assertThat(rs.getObject("actor_id", UUID.class)).isEqualTo(admin);
             assertThat(rs.getString("reason")).isEqualTo("ADMIN_CANCELLED");
             assertThat(rs.getString("note")).isEqualTo("La profesional no asistió");
+            assertThat(rs.getObject("schedule_revision")).isNull();
             assertThat(rs.getObject("occurred_at", OffsetDateTime.class).toInstant()).isEqualTo(NOW);
             return rowNum;
         }).list()).hasSize(1);

@@ -99,6 +99,7 @@ class RescheduleAppointmentIntegrationTests {
             assertThat(rs.getString("event_type")).isEqualTo("APPOINTMENT_RESCHEDULED");
             assertThat(rs.getObject("actor_id", UUID.class)).isEqualTo(patient);
             assertThat(rs.getString("reason")).isNull();
+            assertThat(rs.getLong("schedule_revision")).isEqualTo(1);
             assertThat(rs.getObject("occurred_at", OffsetDateTime.class).toInstant()).isEqualTo(NOW);
             assertThat(rs.getObject("processed_at")).isNull();
             return rowNum;
