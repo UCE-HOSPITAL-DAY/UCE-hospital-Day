@@ -29,13 +29,19 @@ public class CancelAppointmentAsAdmin {
 
     private final AppointmentRepository appointments;
     private final PaymentHoldCloser paymentHolds;
+    private final PaymentRefundRequester paymentRefunds;
     private final AppointmentEvents events;
     private final Clock clock;
 
     public CancelAppointmentAsAdmin(
-            AppointmentRepository appointments, PaymentHoldCloser paymentHolds, AppointmentEvents events, Clock clock) {
+            AppointmentRepository appointments,
+            PaymentHoldCloser paymentHolds,
+            PaymentRefundRequester paymentRefunds,
+            AppointmentEvents events,
+            Clock clock) {
         this.appointments = appointments;
         this.paymentHolds = paymentHolds;
+        this.paymentRefunds = paymentRefunds;
         this.events = events;
         this.clock = clock;
     }
@@ -65,6 +71,9 @@ public class CancelAppointmentAsAdmin {
         if (appointment.status() == AppointmentStatus.PENDING) {
             // A pending appointment is still waiting for its payment.
             paymentHolds.close(appointmentId);
+        } else {
+            // A confirmed appointment that was paid is refunded after the commit (DP-356).
+            paymentRefunds.requestRefund(appointmentId);
         }
         events.record(new AppointmentCancelled(appointmentId, adminId, ADMIN_CANCELLED, savedNote, now));
     }
