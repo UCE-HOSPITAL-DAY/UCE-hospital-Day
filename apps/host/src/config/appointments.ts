@@ -6,6 +6,12 @@ export const clinicTimeZone = 'America/Guayaquil'
 /** Appointments on each page of "Mis citas". */
 export const historyPageSize = 10
 
+/**
+ * A patient may cancel or reschedule up to and including this many minutes before the start (BR-06,
+ * BR-23). The backend applies the same limit.
+ */
+export const changeDeadlineMinutes = 30
+
 export const billingModeLabels = {
   FREE_STUDENT: 'Sin costo · estudiante UCE',
   SANDBOX_PAYMENT_REQUIRED: 'Pago en línea',
