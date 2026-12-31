@@ -1,6 +1,9 @@
 import type {
+  AdminAppointmentFilter,
+  AdminAppointmentPage,
   AdminCareUnit,
   AdminCareUnitPage,
+  AdminClosedDay,
   AdminProfessional,
   AdminProfessionalPage,
   AppointmentHistory,
@@ -10,6 +13,7 @@ import type {
   BookedAppointment,
   CareUnit,
   CheckoutSession,
+  CreateClosedDayRequest,
   NewScheduleBlockRequest,
   Professional,
   ProfessionalAvailability,
@@ -75,6 +79,13 @@ export function createApiClient(options: ApiClientOptions) {
     async cancelAppointment(appointmentId: string): Promise<void> {
       await http.patch(`/api/v1/appointments/${encodeURIComponent(appointmentId)}/cancel`)
     },
+    /**
+     * PATCH /api/v1/appointments/{appointmentId}/cancel as ADMIN: cancels an active appointment for the
+     * hospital, with the reason the administrator writes (1 to 500 characters).
+     */
+    async cancelAppointmentAsAdmin(appointmentId: string, reason: string): Promise<void> {
+      await http.patch(`/api/v1/appointments/${encodeURIComponent(appointmentId)}/cancel`, { reason })
+    },
     async rescheduleAppointment(appointmentId: string, slotStart: string): Promise<void> {
       await http.patch(`/api/v1/appointments/${encodeURIComponent(appointmentId)}/reschedule`, { slotStart })
     },
@@ -133,6 +144,31 @@ export function createApiClient(options: ApiClientOptions) {
         changes,
       )
       return response.data
+    },
+    /** GET /api/v1/admin/appointments (ADMIN role): one page of the appointments that match the filter. */
+    async getAdminAppointments(
+      filter: AdminAppointmentFilter,
+      page: number,
+      size: number,
+    ): Promise<AdminAppointmentPage> {
+      const response = await http.get<AdminAppointmentPage>('/api/v1/admin/appointments', {
+        params: { ...filter, page, size },
+      })
+      return response.data
+    },
+    /** GET /api/v1/admin/closed-days (ADMIN role): every registered closed day. */
+    async getClosedDays(): Promise<AdminClosedDay[]> {
+      const response = await http.get<AdminClosedDay[]>('/api/v1/admin/closed-days')
+      return response.data
+    },
+    /** POST /api/v1/admin/closed-days (ADMIN role): registers a weekday without attention. */
+    async createClosedDay(request: CreateClosedDayRequest): Promise<AdminClosedDay> {
+      const response = await http.post<AdminClosedDay>('/api/v1/admin/closed-days', request)
+      return response.data
+    },
+    /** DELETE /api/v1/admin/closed-days/{closedDayId} (ADMIN role): only before the day starts. */
+    async removeClosedDay(closedDayId: string): Promise<void> {
+      await http.delete(`/api/v1/admin/closed-days/${encodeURIComponent(closedDayId)}`)
     },
     /** GET /api/v1/admin/professionals/{professionalId}/schedules (ADMIN role): the weekly blocks, active or not. */
     async getProfessionalSchedules(professionalId: string): Promise<ScheduleBlock[]> {
