@@ -117,6 +117,13 @@ class RescheduleAppointmentRulesIntegrationTests {
         assertThat(payments()).isZero();
     }
 
+    @Test
+    void oneSecondAfterTheDeadlineTheOriginalTimeIsKept() {
+        CLOCK.set(DEADLINE.plusSeconds(1));
+
+        assertUnchangedAfter(RescheduleDeadlinePassedException.class, MONDAY_1000);
+    }
+
     /** Asserts the command fails and the appointment, its revision and its events stay as they were. */
     private void assertUnchangedAfter(Class<? extends RuntimeException> rejection, Instant newStart) {
         Stored before = stored();
