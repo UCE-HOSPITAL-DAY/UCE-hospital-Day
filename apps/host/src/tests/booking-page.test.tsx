@@ -129,6 +129,8 @@ describe('book appointment page', () => {
     fireEvent.click(await screen.findByRole('option', { name: 'Dra. Ana Pérez' }))
     expect(currentStep()?.textContent).toContain('Día y hora')
 
+    // The slots of a day open from the calendar (DP-357).
+    fireEvent.click(await screen.findByRole('button', { name: /Citas disponibles/ }))
     fireEvent.click(await screen.findByLabelText('07:30'))
     expect(currentStep()?.textContent).toContain('Resumen')
     const summary = within(screen.getByRole('region', { name: 'Resumen de la cita' }))
@@ -173,6 +175,8 @@ describe('book appointment submission', () => {
       target: { value: 'unit-1' },
     })
     fireEvent.click(await screen.findByRole('option', { name: 'Dra. Ana Pérez' }))
+    // The slots of a day open from the calendar (DP-357).
+    fireEvent.click(await screen.findByRole('button', { name: /Citas disponibles/ }))
     fireEvent.click(await screen.findByLabelText('07:30'))
   }
 
