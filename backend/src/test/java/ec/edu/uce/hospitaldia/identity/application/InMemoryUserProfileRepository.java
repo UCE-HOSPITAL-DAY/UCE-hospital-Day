@@ -3,6 +3,7 @@ package ec.edu.uce.hospitaldia.identity.application;
 import ec.edu.uce.hospitaldia.identity.domain.UserProfile;
 import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -18,6 +19,11 @@ class InMemoryUserProfileRepository implements UserProfileRepository {
         return profiles.values().stream()
                 .filter(profile -> profile.keycloakSubject().equals(keycloakSubject))
                 .findFirst();
+    }
+
+    @Override
+    public List<UserProfile> findByIds(Collection<UUID> ids) {
+        return profiles.values().stream().filter(profile -> ids.contains(profile.id())).toList();
     }
 
     @Override
