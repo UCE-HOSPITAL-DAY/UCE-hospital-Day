@@ -33,6 +33,10 @@ function history(items: AppointmentSummary[], page = 0, totalItems = items.lengt
   return { items, page, size: 10, totalItems }
 }
 
+function openHistory() {
+  fireEvent.click(screen.getByRole('tab', { name: 'Historial' }))
+}
+
 function renderPage() {
   render(
     <ThemeProvider theme={theme}>
@@ -67,11 +71,14 @@ describe('my appointments page', () => {
     renderPage()
 
     expect(screen.getByRole('status').textContent).toContain('Cargando tus citas')
-    const [first, second] = within(await screen.findByRole('list')).getAllByRole('listitem')
+    const [first] = within(await screen.findByRole('list')).getAllByRole('listitem')
     expect(first.textContent).toContain('lunes, 1 de marzo de 2027')
     expect(first.textContent).toContain('09:00 – 09:15')
     expect(within(first).getByText('Confirmada')).toBeTruthy()
     expect(first.textContent).toContain('Sin costo · estudiante UCE')
+
+    openHistory()
+    const [second] = within(screen.getByRole('list')).getAllByRole('listitem')
     expect(second.textContent).toContain('10:30 – 10:45')
     expect(within(second).getByText('Cancelada')).toBeTruthy()
     expect(second.textContent).toContain('Pago en línea')
@@ -85,6 +92,8 @@ describe('my appointments page', () => {
     )
     renderPage()
 
+    await screen.findByRole('tablist')
+    openHistory()
     const [item] = within(await screen.findByRole('list')).getAllByRole('listitem')
     expect(item.textContent).toContain(
       'El hospital canceló esta cita. Comunícate con el Hospital del Día para más información.',
@@ -111,12 +120,16 @@ describe('my appointments page', () => {
     )
     renderPage()
 
-    const items = within(await screen.findByRole('list')).getAllByRole('listitem')
-    expect(within(items[0]).getByRole('button', { name: 'Cancelar cita' })).toBeTruthy()
-    expect(within(items[1]).queryByRole('button')).toBeNull()
-    expect(within(items[2]).queryByRole('button')).toBeNull()
-    expect(within(items[0]).getByRole('button', { name: 'Reprogramar cita' })).toBeTruthy()
-    expect(screen.getAllByRole('button', { name: 'Reprogramar cita' })).toHaveLength(1)
+    const active = within(await screen.findByRole('list')).getAllByRole('listitem')
+    expect(active).toHaveLength(1)
+    expect(within(active[0]).getByRole('button', { name: 'Cancelar cita' })).toBeTruthy()
+    expect(within(active[0]).getByRole('button', { name: 'Reprogramar cita' })).toBeTruthy()
+
+    openHistory()
+    const past = within(screen.getByRole('list')).getAllByRole('listitem')
+    expect(past).toHaveLength(2)
+    expect(within(past[0]).queryByRole('button')).toBeNull()
+    expect(within(past[1]).queryByRole('button')).toBeNull()
   })
 
   it('cancels an appointment and loads the list again from the server', async () => {
@@ -130,7 +143,9 @@ describe('my appointments page', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Cancelar cita' }))
     fireEvent.click(screen.getByRole('button', { name: 'Sí, cancelar cita' }))
 
-    expect(await screen.findByText('Cancelada')).toBeTruthy()
+    expect(await screen.findByText('No tienes citas próximas.')).toBeTruthy()
+    openHistory()
+    expect(screen.getByText('Cancelada')).toBeTruthy()
     expect(apiClient.cancelAppointment).toHaveBeenCalledWith('appt-1')
     expect(apiClient.getMyAppointments).toHaveBeenCalledTimes(2)
     expect(screen.queryByRole('button', { name: 'Cancelar cita' })).toBeNull()

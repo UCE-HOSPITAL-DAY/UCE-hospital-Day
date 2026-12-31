@@ -17,9 +17,17 @@ import { describeCancellationError } from './appointment-errors'
 interface CancelAppointmentActionProps {
   appointment: AppointmentSummary
   onCancelled: () => void
+  disabled?: boolean
+  /** Id of the visible text that explains when the appointment can be changed. */
+  describedBy?: string
 }
 
-export default function CancelAppointmentAction({ appointment, onCancelled }: CancelAppointmentActionProps) {
+export default function CancelAppointmentAction({
+  appointment,
+  onCancelled,
+  disabled,
+  describedBy,
+}: CancelAppointmentActionProps) {
   const titleId = useId()
   const descriptionId = useId()
   const [open, setOpen] = useState(false)
@@ -48,7 +56,14 @@ export default function CancelAppointmentAction({ appointment, onCancelled }: Ca
 
   return (
     <>
-      <Button variant="outlined" color="error" onClick={() => setOpen(true)} sx={{ minHeight: 44 }}>
+      <Button
+        variant="outlined"
+        color="error"
+        onClick={() => setOpen(true)}
+        disabled={disabled}
+        aria-describedby={describedBy}
+        sx={{ minHeight: 44 }}
+      >
         Cancelar cita
       </Button>
       <Dialog open={open} onClose={close} aria-labelledby={titleId} aria-describedby={descriptionId}>

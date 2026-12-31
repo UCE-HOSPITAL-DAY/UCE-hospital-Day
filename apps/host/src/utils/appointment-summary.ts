@@ -1,4 +1,5 @@
 import type { AppointmentStatus, AppointmentSummary } from '@uce/shared'
+import { changeDeadlineMinutes } from '../config/appointments'
 
 export const activeAppointmentLimit = 2
 
@@ -18,6 +19,11 @@ export function nextAppointment(appointments: AppointmentSummary[], now: Date): 
   return activeAppointments(appointments, now)
     .filter((appointment) => new Date(appointment.start) > now)
     .sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime())[0]
+}
+
+/** True when less than 30 minutes remain before the start; at exactly 30 the patient can still change it. */
+export function isChangeDeadlinePassed(appointment: AppointmentSummary, now: Date): boolean {
+  return new Date(appointment.start).getTime() - now.getTime() < changeDeadlineMinutes * 60_000
 }
 
 export function canTryToCancel(appointment: AppointmentSummary, now: Date): boolean {

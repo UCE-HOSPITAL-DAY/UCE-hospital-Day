@@ -22,21 +22,34 @@ import { describeReschedulingError } from './appointment-errors'
 interface RescheduleAppointmentActionProps {
   appointment: AppointmentSummary
   onRescheduled: () => void
+  disabled?: boolean
+  /** Id of the visible text that explains when the appointment can be changed. */
+  describedBy?: string
 }
 
-interface RescheduleDialogProps extends RescheduleAppointmentActionProps {
+interface RescheduleDialogProps {
+  appointment: AppointmentSummary
+  onRescheduled: () => void
   onClose: () => void
 }
 
 export default function RescheduleAppointmentAction({
   appointment,
   onRescheduled,
+  disabled,
+  describedBy,
 }: RescheduleAppointmentActionProps) {
   const [open, setOpen] = useState(false)
 
   return (
     <>
-      <Button variant="outlined" onClick={() => setOpen(true)} sx={{ minHeight: 44 }}>
+      <Button
+        variant="outlined"
+        onClick={() => setOpen(true)}
+        disabled={disabled}
+        aria-describedby={describedBy}
+        sx={{ minHeight: 44 }}
+      >
         Reprogramar cita
       </Button>
       {open && (
