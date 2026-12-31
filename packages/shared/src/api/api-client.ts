@@ -23,6 +23,7 @@ import type {
   UpdateScheduleBlockRequest,
   UserProfile,
 } from '../models'
+import type { ClosedDayNotice } from '../models/closed-day'
 import { createHttpClient } from './http-client'
 import type { ApiClientOptions } from './http-client'
 
@@ -62,6 +63,14 @@ export function createApiClient(options: ApiClientOptions) {
       const response = await http.get<ProfessionalAvailability>(
         `/api/v1/professionals/${encodeURIComponent(professionalId)}/availability`,
       )
+      return response.data
+    },
+    /**
+     * GET /api/v1/closed-days (PATIENT role): date and description of the closed days between two
+     * America/Guayaquil dates (yyyy-MM-dd), both included.
+     */
+    async getClosedDayNotices(from: string, to: string): Promise<ClosedDayNotice[]> {
+      const response = await http.get<ClosedDayNotice[]>('/api/v1/closed-days', { params: { from, to } })
       return response.data
     },
     /** POST /api/v1/appointments (PATIENT role): books a slot; the server decides the billing. */

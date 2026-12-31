@@ -4,10 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ec.edu.uce.hospitaldia.catalog.domain.CareUnit;
+import ec.edu.uce.hospitaldia.catalog.domain.ClosedDay;
 import ec.edu.uce.hospitaldia.catalog.domain.Professional;
 import ec.edu.uce.hospitaldia.catalog.domain.ServiceTariff;
 import ec.edu.uce.hospitaldia.shared.error.ResourceNotFoundException;
 import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.Optional;
 import java.util.UUID;
@@ -147,6 +149,18 @@ class CatalogQueriesTests {
     @Test
     void professionalIdOfAUserWhoIsNotAProfessionalIsEmpty() {
         assertThat(queries.professionalIdOfUser(UUID.randomUUID())).isEmpty();
+    }
+
+    @Test
+    void closedDaysBetweenReturnsOnlyTheDateAndDescriptionOfTheRangeInDateOrder() {
+        repository.insertClosedDay(new ClosedDay(UUID.randomUUID(), LocalDate.of(2027, 1, 4), ""));
+        repository.insertClosedDay(new ClosedDay(UUID.randomUUID(), LocalDate.of(2027, 1, 1), "Año Nuevo"));
+        repository.insertClosedDay(new ClosedDay(UUID.randomUUID(), LocalDate.of(2027, 2, 1), "Fuera del rango"));
+
+        assertThat(queries.closedDaysBetween(LocalDate.of(2027, 1, 1), LocalDate.of(2027, 1, 31)))
+                .containsExactly(
+                        new ClosedDayNotice(LocalDate.of(2027, 1, 1), "Año Nuevo"),
+                        new ClosedDayNotice(LocalDate.of(2027, 1, 4), ""));
     }
         private static CareUnit unit(String name) {
         return new CareUnit(UUID.randomUUID(), name, "Consulta", "CONSULTATION", true);

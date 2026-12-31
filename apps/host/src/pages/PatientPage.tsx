@@ -7,6 +7,7 @@ import BookingConfirmButton from '../components/booking/BookingConfirmButton'
 import BookingOutcome from '../components/booking/BookingOutcome'
 import BookingStepper from '../components/booking/BookingStepper'
 import BookingSummary from '../components/booking/BookingSummary'
+import ClosedDayNotices from '../components/booking/ClosedDayNotices'
 import CareUnitProfessionalSelector from '../components/catalog/CareUnitProfessionalSelector'
 import type { CatalogSelection } from '../components/catalog/CareUnitProfessionalSelector'
 import { useBookAppointment } from '../hooks/useBookAppointment'
@@ -114,12 +115,15 @@ export default function PatientPage() {
             <CareUnitProfessionalSelector value={selection} onChange={changeSelection} />
           </BookingSection>
           <BookingSection title="Elige el día y la hora">
-            <AvailabilitySlotSelect
-              state={availability}
-              value={slot}
-              onChange={setSlot}
-              onRetry={retryAvailability}
-            />
+            <Stack spacing={2}>
+              <ClosedDayNotices />
+              <AvailabilitySlotSelect
+                state={availability}
+                value={slot}
+                onChange={setSlot}
+                onRetry={retryAvailability}
+              />
+            </Stack>
           </BookingSection>
         </Stack>
         <Stack spacing={3}>

@@ -109,6 +109,17 @@ public class CatalogQueries {
         return catalogRepository.findProfessionalByUserId(userId).map(Professional::id);
     }
 
+    /**
+     * Returns the closed days between {@code from} and {@code to}, both included, ordered by date, so a
+     * patient knows that there is no attention on them (DP-355). Only the date and description are shown.
+     */
+    @Transactional(readOnly = true)
+    public List<ClosedDayNotice> closedDaysBetween(LocalDate from, LocalDate to) {
+        Objects.requireNonNull(from, "from must not be null");
+        Objects.requireNonNull(to, "to must not be null");
+        return catalogRepository.findClosedDaysBetween(from, to).stream().map(ClosedDayNotice::from).toList();
+    }
+
     private CareUnit requireActiveCareUnit(UUID careUnitId) {
         return catalogRepository.findCareUnitById(careUnitId)
                 .filter(CareUnit::active)

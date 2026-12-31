@@ -210,6 +210,13 @@ class InMemoryCatalogRepository implements CatalogRepository {
     }
 
     @Override
+    public List<ClosedDay> findClosedDaysBetween(LocalDate from, LocalDate to) {
+        return findAllClosedDays().stream()
+                .filter(closedDay -> !closedDay.date().isBefore(from) && !closedDay.date().isAfter(to))
+                .toList();
+    }
+
+    @Override
     public Optional<ClosedDay> findClosedDay(UUID closedDayId) {
         return closedDays.stream().filter(closedDay -> closedDay.id().equals(closedDayId)).findFirst();
     }

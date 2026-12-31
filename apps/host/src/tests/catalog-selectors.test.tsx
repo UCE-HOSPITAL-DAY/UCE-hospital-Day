@@ -8,6 +8,8 @@ const apiClient = vi.hoisted(() => ({
   getCareUnits: vi.fn(),
   getProfessionals: vi.fn(),
   getProfessionalAvailability: vi.fn(),
+  // The page also asks for closed days; a plain function keeps answering after vi.resetAllMocks().
+  getClosedDayNotices: async () => [],
 }))
 
 vi.mock('../api/client', () => ({ apiClient }))
