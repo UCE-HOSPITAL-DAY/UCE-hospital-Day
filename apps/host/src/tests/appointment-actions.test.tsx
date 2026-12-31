@@ -75,6 +75,19 @@ describe('appointment actions', () => {
     expect(screen.queryByText(lateMessage)).toBeNull()
   })
 
+  it.each([
+    [29, true, 'Ya no puedes cancelar: faltan menos de 30 minutos para el inicio.'],
+    [30, false, 'Puedes cancelar hasta 30 minutos antes.'],
+  ])('mentions only cancelling for a pending appointment %i minutes before the start', (minutes, disabled, text) => {
+    renderAppointment(minutes, 'PENDING')
+
+    const button = screen.getByRole('button', { name: 'Cancelar cita' })
+    expect(button.hasAttribute('disabled')).toBe(disabled)
+    expect(document.getElementById(button.getAttribute('aria-describedby') ?? '')?.textContent).toBe(text)
+    expect(screen.queryByRole('button', { name: 'Reprogramar cita' })).toBeNull()
+    expect(screen.queryByText(/reprogramar/)).toBeNull()
+  })
+
   it('disables the buttons when the deadline passes while the page is open', () => {
     renderAppointment(30)
 
