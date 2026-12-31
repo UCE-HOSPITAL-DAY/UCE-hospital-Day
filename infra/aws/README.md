@@ -305,6 +305,31 @@ To schedule a daily backup, add this line with `crontab -e` (the instance clock 
 
 The Learner Lab instance only runs while the lab is started, so a scheduled run can be missed: take a backup by hand before every deployment. The copies live on the same instance; copy them elsewhere to survive the loss of the instance.
 
+## Monitoring (DP-259)
+
+### Sentry (application errors)
+
+Two Sentry projects receive the unexpected errors: `uce-backend` (Spring Boot) and `uce-host` (React). Set these values in `.env` on each instance, with the DSN found in Sentry under **Settings > Projects > (project) > Client Keys (DSN)**:
+
+| Variable | QA | PROD |
+| --- | --- | --- |
+| `SENTRY_DSN` | DSN of `uce-backend` | DSN of `uce-backend` |
+| `SENTRY_WEB_DSN` | DSN of `uce-host` | DSN of `uce-host` |
+| `SENTRY_ENVIRONMENT` | `qa` | `production` |
+
+Then run `docker compose -f docker-compose.prod.yml up -d --build`: Vite reads the web values at build time. While a DSN is empty, Sentry is off in that application. Never commit a DSN.
+
+Only errors are sent: no tracing, profiling, session replay or breadcrumbs. Personal data is never collected: no user, IP address, headers, cookies, query strings or request bodies. Both applications also remove the error messages, because some could include patient data: Sentry receives the error type and the stack trace. Read the full backend message in `docker compose -f docker-compose.prod.yml logs backend`; the web app shows rendering errors in the browser console. When you add a log or an error message, do not write patient data in it.
+
+### Site24x7 (availability)
+
+| Monitor | URL | Expected |
+| --- | --- | --- |
+| Web app | `<PUBLIC_URL>/` of QA | `200` |
+| Backend | `<PUBLIC_URL>/health` of QA | `200` with `"status":"UP"` |
+
+Both send an email alert to the team when the check fails. Cloudflare must allow the IP addresses of the Site24x7 locations in use (**Security > WAF**); otherwise it can block the checks and cause false alerts. The monitors also report the site as down while the QA instance is stopped: suspend them during that time.
+
 ## Failover (DP-260)
 
 The backend runs as two replicas (`deploy.replicas: 2`, 768 MiB each) behind Caddy. Caddy finds them through Docker DNS every 5 seconds (`dynamic a`), balances them round robin and retries on the other one for up to 5 seconds when one does not answer. Both replicas share the same PostgreSQL and keep no state of their own, so either one can serve alone.
