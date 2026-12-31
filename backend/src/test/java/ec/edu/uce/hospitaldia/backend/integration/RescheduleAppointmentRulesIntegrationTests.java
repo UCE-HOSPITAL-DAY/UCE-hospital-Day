@@ -167,6 +167,17 @@ class RescheduleAppointmentRulesIntegrationTests {
         assertUnchangedAfter(SlotUnavailableException.class, MONDAY_1000);
     }
 
+    @Test
+    void aNewTimeOnAClosedDayKeepsTheOriginalTime() {
+        CLOCK.set(TUESDAY_0800.minus(Duration.ofHours(24)));
+        jdbc.sql("INSERT INTO catalog.closed_days (id, closed_date) VALUES (:id, :day)")
+                .param("id", UUID.randomUUID())
+                .param("day", TUESDAY_0800.atZone(ZoneId.of("America/Guayaquil")).toLocalDate())
+                .update();
+
+        assertUnchangedAfter(SlotUnavailableException.class, TUESDAY_0800);
+    }
+
     /** Asserts the command fails and the appointment, its revision and its events stay as they were. */
     private void assertUnchangedAfter(Class<? extends RuntimeException> rejection, Instant newStart) {
         Stored before = stored();
