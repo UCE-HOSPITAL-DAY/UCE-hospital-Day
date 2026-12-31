@@ -124,6 +124,16 @@ class RescheduleAppointmentRulesIntegrationTests {
         assertUnchangedAfter(RescheduleDeadlinePassedException.class, MONDAY_1000);
     }
 
+    @Test
+    void aNewTimeExactlyOneHourAheadIsAccepted() {
+        Instant oneHourAhead = MONDAY_0700.plus(Duration.ofHours(1));
+
+        rescheduleAppointment.reschedule(appointment, patient, oneHourAhead);
+
+        assertThat(stored().start()).isEqualTo(oneHourAhead);
+        assertThat(stored().revision()).isEqualTo(1);
+    }
+
     /** Asserts the command fails and the appointment, its revision and its events stay as they were. */
     private void assertUnchangedAfter(Class<? extends RuntimeException> rejection, Instant newStart) {
         Stored before = stored();
