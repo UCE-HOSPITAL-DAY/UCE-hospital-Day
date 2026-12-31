@@ -4,8 +4,8 @@ Every password, key and token of the project lives in GitHub Secrets (**Settings
 
 ## Current state
 
-- No workflow needs a secret today. The PR checks (`ci.yml`, `backend-ci.yml`, `frontend-ci.yml`) only build and test. The Compose health check (`compose-health.yml`) is added in DP-308 and will start the local stack with the placeholder values of `infra/docker/.env.example`.
-- The future deployment workflows read the secrets with `${{ secrets.NAME }}`: image publishing to DockerHub (DP-254) and continuous deployment to the EC2 instance (DP-255).
+- Only `docker-publish.yml` uses secrets today: `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`, already created, to publish the images to DockerHub on a push to `test` or `main` (DP-254). On a pull request it uses none. The other PR checks (`ci.yml`, `backend-ci.yml`, `frontend-ci.yml`) only build and test. The Compose health check (`compose-health.yml`) is added in DP-308 and will start the local stack with the placeholder values of `infra/docker/.env.example`.
+- The future deployment workflow, continuous deployment to the EC2 instance (DP-255), will read the secrets with `${{ secrets.NAME }}`.
 - Until then, the EC2 instance keeps its values in `infra/aws/.env`, created by hand from `infra/aws/.env.example` (see [aws/README.md](aws/README.md)). The values in that file must match the secrets below.
 - Workflows, Compose files and Spring properties read every credential from environment variables. In the `.env.example` files, the credential variables (passwords, keys, tokens) only hold `change_me` or empty values; the rest are non-secret configuration values (ports, usernames, database names, `PUBLIC_URL`). `.gitignore` ignores every real `.env`.
 
@@ -26,12 +26,12 @@ Storing the `QA_*` and `PROD_*` secrets as repository secrets is a temporary wor
 
 ## Secrets in use
 
-These credentials already exist in the deployed stack (`infra/aws/docker-compose.prod.yml`) or are needed by the next deployment tasks. Create them now.
+These credentials already exist in the deployed stack (`infra/aws/docker-compose.prod.yml`) or are needed by the next deployment tasks. `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` are already created; create the others now.
 
 | GitHub secret | What it is for | Scope | Used by | Rotated by |
 | --- | --- | --- | --- | --- |
-| `DOCKERHUB_USERNAME` | DockerHub account that publishes the images | repository | Image publishing workflow (DP-254) | DevOps |
-| `DOCKERHUB_TOKEN` | DockerHub access token (not the account password) with read and write scope | repository | Image publishing workflow (DP-254) | DevOps |
+| `DOCKERHUB_USERNAME` | DockerHub account that publishes the images. Created | repository | `docker-publish.yml` (DP-254) | DevOps |
+| `DOCKERHUB_TOKEN` | DockerHub access token (not the account password) with read and write scope. Created | repository | `docker-publish.yml` (DP-254) | DevOps |
 | `QA_EC2_SSH_KEY` | Private key (`.pem`) of the QA EC2 key pair (Kevin's AWS account), used to connect by SSH and run `docker compose` | repository | Deployment workflow (DP-255) | DevOps |
 | `PROD_EC2_SSH_KEY` | Private key (`.pem`) of the production EC2 key pair (Marcos's AWS account), used to connect by SSH and run `docker compose` | repository | Deployment workflow (DP-255) | DevOps |
 | `QA_POSTGRES_PASSWORD` | Password of the PostgreSQL user (`POSTGRES_PASSWORD`); the backend (`DB_PASSWORD`) and Keycloak (`KC_DB_PASSWORD`) use it too | repository | Deployment workflow (DP-255) > `.env` on the QA instance | DevOps |

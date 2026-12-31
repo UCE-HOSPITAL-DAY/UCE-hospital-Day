@@ -1,0 +1,134 @@
+name: Docker Publish
+
+# Builds and scans the application images (DP-254).
+# Pull requests stop there: they never log in to DockerHub and never push.
+# A push to test or main (a merged pull request) also publishes the images.
+on:
+  pull_request:
+    branches: [main, test]
+  push:
+    branches: [main, test]
+
+permissions:
+  contents: read
+
+# A new commit cancels the previous run of the same pull request. Pushes wait for each other
+# instead, so an older build never overwrites the moving tag (test or latest) of a newer one.
+concurrency:
+  group: docker-publish-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Public URLs, not secrets. Vite writes them into the web app at build time.
+env:
+  QA_PUBLIC_URL: https://grupo4qa.programacionwebuce.net
+  PROD_PUBLIC_URL: https://grupo4prod.programacionwebuce.net
+
+jobs:
+  docker-images:
+    name: docker-images (${{ matrix.image }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: uce-backend
+            context: backend
+            dockerfile: backend/Dockerfile
+          - image: uce-host
+            context: .
+            dockerfile: apps/host/Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # The target branch decides the environment: main is PROD, test is QA.
+      - name: Select the tags and build arguments
+        id: settings
+        env:
+          TARGET_BRANCH: ${{ github.base_ref || github.ref_name }}
+          IMAGE: ${{ matrix.image }}
+        run: |
+          short_sha="${GITHUB_SHA::7}"
+          if [ "$TARGET_BRANCH" = "main" ]; then
+            public_url="$PROD_PUBLIC_URL"
+            tags="latest $short_sha"
+          else
+            public_url="$QA_PUBLIC_URL"
+            tags="test test-$short_sha"
+          fi
+          {
+            echo "tags=$tags"
+            echo "build_args<<EOF"
+            if [ "$IMAGE" = "uce-host" ]; then
+              echo "VITE_OIDC_AUTHORITY=$public_url/keycloak/realms/uce-day-hospital"
+              echo "VITE_API_BASE_URL=$public_url"
+            fi
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      # The image stays on the runner (load, not push) until the scan passes.
+      - name: Build the image
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          build-args: ${{ steps.settings.outputs.build_args }}
+          tags: ${{ matrix.image }}:scan
+          load: true
+          push: false
+          provenance: false
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,scope=${{ matrix.image }},mode=max
+
+      # SECURITY: trivy-action is pinned to a full commit SHA, never to a tag. In March 2026 an
+      # attacker moved its tags to a commit that steals secrets (GHSA-69fq-xp46-6x23); a tag can be
+      # moved, a commit SHA cannot. This SHA is version 0.35.0, which the advisory confirms as safe.
+      # The Trivy version is fixed too, because the same attack published a malicious v0.69.4.
+      # Read the advisory again before changing either one.
+      - name: Show the HIGH and CRITICAL vulnerabilities
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # 0.35.0
+        with:
+          version: v0.69.3
+          image-ref: ${{ matrix.image }}:scan
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          format: table
+          exit-code: "0"
+
+      - name: Fail on CRITICAL vulnerabilities that have a fix
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # 0.35.0
+        with:
+          version: v0.69.3
+          skip-setup-trivy: true
+          image-ref: ${{ matrix.image }}:scan
+          scanners: vuln
+          severity: CRITICAL
+          ignore-unfixed: true
+          format: table
+          exit-code: "1"
+
+      # The login comes after the scan, so the DockerHub token is not on the runner while Trivy runs.
+      - name: Log in to DockerHub
+        if: github.event_name == 'push'
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # Pushes the same image that was scanned, without building it again.
+      - name: Push the image to DockerHub
+        if: github.event_name == 'push'
+        env:
+          REPOSITORY: ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.image }}
+          IMAGE: ${{ matrix.image }}
+          TAGS: ${{ steps.settings.outputs.tags }}
+        run: |
+          for tag in $TAGS; do
+            docker tag "$IMAGE:scan" "$REPOSITORY:$tag"
+            docker push "$REPOSITORY:$tag"
+          done

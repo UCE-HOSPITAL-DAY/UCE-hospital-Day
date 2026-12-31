@@ -26,11 +26,22 @@ ENV VITE_OIDC_AUTHORITY=$VITE_OIDC_AUTHORITY \
 RUN npm run build -w host
 
 # ---- Runtime stage ----
-# Unprivileged nginx: runs as a non-root user and listens on port 8080.
-FROM nginxinc/nginx-unprivileged:1.27-alpine AS runtime
+# Official nginx, set up to run as its non-root user (101) and to listen on port 8080.
+# nginx-unprivileged is not used because it gets the nginx security fixes later (DP-254).
+FROM nginx:1.30-alpine AS runtime
+
+# Without root, nginx cannot switch users or write its PID file and temporary files in the
+# default folders, so they go to /tmp.
+RUN sed -i \
+      -e '/^user /d' \
+      -e 's,^pid .*,pid /tmp/nginx.pid;,' \
+      -e '/^http {/a \    client_body_temp_path /tmp/client_temp;\n    proxy_temp_path /tmp/proxy_temp;\n    fastcgi_temp_path /tmp/fastcgi_temp;\n    uwsgi_temp_path /tmp/uwsgi_temp;\n    scgi_temp_path /tmp/scgi_temp;' \
+      /etc/nginx/nginx.conf
 
 COPY apps/host/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/apps/host/dist /usr/share/nginx/html
+
+USER 101
 
 EXPOSE 8080
 

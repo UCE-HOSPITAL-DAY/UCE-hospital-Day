@@ -54,6 +54,7 @@ Every pull request into `main` or `test` runs these checks:
 | `backend-tests` | `.github/workflows/backend-ci.yml` | Runs `./mvnw -B test` in `backend/` with Java 21 and uploads the OpenAPI specification as the `openapi-spec` artifact |
 | `frontend-checks` | `.github/workflows/frontend-ci.yml` | Runs `npm run lint`, `npm run typecheck`, `npm run build` and `npm run test` through Turborepo, with its cache in `.turbo/` |
 | `compose-health` | `.github/workflows/compose-health.yml` | Starts the Docker Compose stack in `infra/docker/` and checks that the backend `/health` is `UP` |
+| `docker-images (uce-backend)` and `docker-images (uce-host)` | `.github/workflows/docker-publish.yml` | Builds the image and scans it with Trivy: it lists the HIGH and CRITICAL vulnerabilities and fails only on a CRITICAL one that has a fix. A pull request never publishes; a push to `test` or `main` also pushes the images to DockerHub (see [Container images](infra/aws/README.md#container-images-dp-254)) |
 
 `test` requires `repo-checks` to pass before merging.
 
