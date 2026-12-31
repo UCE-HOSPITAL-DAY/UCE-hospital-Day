@@ -10,6 +10,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class ModificationPolicyTests {
@@ -192,4 +193,39 @@ class ModificationPolicyTests {
         ModificationPolicy.requireAssignedProfessionalCanRecordAttendance(
                 requester, ASSIGNED, status, SLOT, outcome, now);
     }
+
+    // Administrative cancellation (DP-224): no time limit while active, and a reason is required.
+
+    @ParameterizedTest
+    @EnumSource(value = AppointmentStatus.class, names = {"PENDING", "CONFIRMED"})
+    void anAdministratorCanCancelAnActiveAppointmentAndTheReasonIsStripped(AppointmentStatus status) {
+        assertThat(ModificationPolicy.requireAdminCanCancel(status, "  La profesional no asistió  "))
+                .isEqualTo("La profesional no asistió");
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = AppointmentStatus.class, names = {"ATTENDED", "NO_SHOW", "CANCELLED"})
+    void anAdministratorCannotCancelAnAppointmentThatIsNoLongerActive(AppointmentStatus status) {
+        assertThatThrownBy(() -> ModificationPolicy.requireAdminCanCancel(status, "Motivo"))
+                .isInstanceOf(AppointmentNotActiveException.class);
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"   "})
+    void anAdministrativeCancellationNeedsAReason(String reason) {
+        assertThatThrownBy(() -> ModificationPolicy.requireAdminCanCancel(AppointmentStatus.CONFIRMED, reason))
+                .isInstanceOf(CancellationReasonRequiredException.class);
+    }
+
+    @Test
+    void theReasonFitsInFiveHundredCharacters() {
+        assertThatCode(() -> ModificationPolicy.requireAdminCanCancel(AppointmentStatus.CONFIRMED, "x".repeat(500)))
+                .doesNotThrowAnyException();
+        String tooLong = "x".repeat(501);
+
+        assertThatThrownBy(() -> ModificationPolicy.requireAdminCanCancel(AppointmentStatus.CONFIRMED, tooLong))
+                .isInstanceOf(CancellationReasonRequiredException.class);
+    }
 }
+
