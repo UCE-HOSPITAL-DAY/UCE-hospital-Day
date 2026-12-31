@@ -143,6 +143,13 @@ class RescheduleAppointmentRulesIntegrationTests {
         assertThat(stored().start()).isEqualTo(TUESDAY_0800);
     }
 
+    @ParameterizedTest
+    @ValueSource(longs = {45, 24 * 60 + 15})
+    void aNewTimeOutsideTheWindowKeepsTheOriginalTime(long minutesAhead) {
+        assertUnchangedAfter(
+                ReplacementOutsideBookingWindowException.class, MONDAY_0700.plus(Duration.ofMinutes(minutesAhead)));
+    }
+
     /** Asserts the command fails and the appointment, its revision and its events stay as they were. */
     private void assertUnchangedAfter(Class<? extends RuntimeException> rejection, Instant newStart) {
         Stored before = stored();
