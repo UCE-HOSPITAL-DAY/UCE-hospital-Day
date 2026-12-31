@@ -51,6 +51,9 @@ services:
       # Pages of the web app where Stripe Checkout returns (DP-232).
       CHECKOUT_SUCCESS_URL: ${PUBLIC_URL}/payments/success
       CHECKOUT_CANCEL_URL: ${PUBLIC_URL}/payments/cancel
+      # Sentry error tracking (DP-259). Off while SENTRY_DSN is empty.
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-}
     expose:
       - "8080"
     deploy:
@@ -76,6 +79,9 @@ services:
       args:
         VITE_OIDC_AUTHORITY: ${PUBLIC_URL:?Set PUBLIC_URL in .env}/keycloak/realms/uce-day-hospital
         VITE_API_BASE_URL: ${PUBLIC_URL}
+        # Sentry error tracking (DP-259). Off while SENTRY_WEB_DSN is empty.
+        VITE_SENTRY_DSN: ${SENTRY_WEB_DSN:-}
+        VITE_SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-}
     image: uce-host:prod
     container_name: uce_prod_web
     expose:
