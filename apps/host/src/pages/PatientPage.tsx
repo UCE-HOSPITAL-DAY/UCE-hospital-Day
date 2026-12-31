@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Box, Paper, Stack, Typography } from '@mui/material'
 import type { AvailabilitySlot } from '@uce/shared'
-import AvailabilitySlotSelect from '../components/AvailabilitySlotSelect'
+import BookingCalendar from '../components/booking/BookingCalendar'
 import BookingConfirmButton from '../components/booking/BookingConfirmButton'
 import BookingOutcome from '../components/booking/BookingOutcome'
 import BookingStepper from '../components/booking/BookingStepper'
@@ -117,7 +117,7 @@ export default function PatientPage() {
           <BookingSection title="Elige el día y la hora">
             <Stack spacing={2}>
               <ClosedDayNotices />
-              <AvailabilitySlotSelect
+              <BookingCalendar
                 state={availability}
                 value={slot}
                 onChange={setSlot}

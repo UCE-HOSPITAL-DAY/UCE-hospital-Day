@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiRequestError } from '@uce/shared'
 import type {
@@ -135,14 +135,16 @@ describe('availability on the patient page', () => {
     apiClient.getProfessionalAvailability.mockResolvedValue(availability([opening]))
     await chooseUnitAndProfessional('Dra. Ana Pérez')
 
+    fireEvent.click(await screen.findByRole('button', { name: /Citas disponibles/ }))
     fireEvent.click(await screen.findByLabelText('07:30'))
-    expect((screen.getByLabelText('07:30') as HTMLInputElement).checked).toBe(true)
+    const summary = screen.getByRole('region', { name: 'Resumen de la cita' })
+    expect(summary.textContent).toContain('de 07:30 a 07:45')
     expect(apiClient.getProfessionalAvailability).toHaveBeenCalledWith('pro-1')
 
     fireEvent.click(screen.getByRole('option', { name: 'Dr. Luis López' }))
 
-    expect(((await screen.findByLabelText('07:30')) as HTMLInputElement).checked).toBe(false)
-    expect(apiClient.getProfessionalAvailability).toHaveBeenCalledWith('pro-2')
+    await waitFor(() => expect(apiClient.getProfessionalAvailability).toHaveBeenCalledWith('pro-2'))
+    expect(screen.getByRole('region', { name: 'Resumen de la cita' }).textContent).not.toContain('07:30')
   })
 
   it('explains a professional that is no longer available (404)', async () => {
@@ -166,7 +168,7 @@ describe('availability on the patient page', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Reintentar' }))
 
-    expect(await screen.findByLabelText('07:30')).toBeTruthy()
+    expect(await screen.findByRole('button', { name: /Citas disponibles 1/ })).toBeTruthy()
     expect(apiClient.getProfessionalAvailability).toHaveBeenCalledTimes(2)
   })
 })
