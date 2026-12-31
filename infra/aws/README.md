@@ -23,6 +23,7 @@ Cloudflare proxies the domain (orange cloud) in SSL mode **Flexible**: it serves
 
 ```text
 User -HTTPS-> Cloudflare -HTTP 80-> (uce-prod-alb on PROD) -> Caddy :80 -> backend | keycloak | web
+User -HTTPS-> API Gateway (uce-prod-api, PROD only) -HTTP 80-> uce-prod-alb -> Caddy :80 -> backend
 ```
 
 Swagger UI is served at `<PUBLIC_URL>/swagger-ui.html` only if `SWAGGER_ENABLED=true` in `.env` (default `false`).
@@ -123,6 +124,46 @@ The health check needs no change: Caddy answers any `Host` on port 80, and `/` g
 ### Cost
 
 The load balancer costs about 16 USD per month while it exists, paid from the Learner Lab credits. Stopping the instance does not stop this charge: delete the load balancer (and its target group) when it is no longer used.
+
+## API Gateway (DP-256)
+
+An AWS API Gateway sits in front of the PROD load balancer. It exists only on PROD and exposes only the backend; the web app and Keycloak have no route in it.
+
+```text
+User -HTTPS-> API Gateway (uce-prod-api) -HTTP 80-> uce-prod-alb -> Caddy :80 -> backend
+```
+
+| Setting | Value |
+| --- | --- |
+| Name | `uce-prod-api` |
+| Type | HTTP API |
+| IP address type | IPv4 |
+| Stage | `$default`, with automatic deployment enabled |
+
+| Route | HTTP integration (load balancer `uce-prod-alb`) |
+| --- | --- |
+| `ANY /api/{proxy+}` | `http://<ALB DNS>/api/{proxy}` |
+| `GET /health` | `http://<ALB DNS>/health` |
+
+The API Gateway only accepts HTTPS from the user. The integration with the load balancer uses plain HTTP on port 80.
+
+The load balancer DNS name and the invoke URL are not stored in this repository. Find `<ALB DNS>` in the EC2 console under **Load Balancers**, and `<invoke URL>` (host name only, without `https://`) in the API Gateway console, in the `$default` stage of `uce-prod-api`.
+
+### Requirement: single-domain Caddy
+
+The PROD server must run the single-domain Caddy configuration (DP-335), which serves HTTP on port 80 without redirecting. The previous Caddy configuration answers `308` to HTTPS, and the target group `uce-prod-tg` becomes **Unhealthy**.
+
+### Verify the API Gateway
+
+```bash
+curl -i "https://<invoke URL>/health"
+```
+
+Expected: `200` with status `UP` (`{"status":"UP"}`). The target group `uce-prod-tg` must also be **Healthy** in the EC2 console, under **Target Groups**.
+
+### API Gateway cost
+
+The HTTP API costs about 1 USD per million requests, so it is almost 0 with the traffic of this project. This is added to the load balancer, about 16 USD per month (see [Cost](#cost)).
 
 ## Security group
 
