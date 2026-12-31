@@ -119,6 +119,9 @@ public interface CatalogRepository {
     /** Returns every closed day, ordered by date. */
     List<ClosedDay> findAllClosedDays();
 
+    /** Returns the closed days between {@code from} and {@code to}, both included, ordered by date. */
+    List<ClosedDay> findClosedDaysBetween(LocalDate from, LocalDate to);
+
     /** Returns the closed day with the given id. */
     Optional<ClosedDay> findClosedDay(UUID closedDayId);
 

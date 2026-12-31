@@ -405,6 +405,18 @@ class JdbcCatalogRepositoryTests {
     }
 
     @Test
+    void closedDaysBetweenIncludesBothEndsAndIsOrderedByDate() {
+        ClosedDay last = new ClosedDay(UUID.randomUUID(), LocalDate.of(2098, 3, 31), "");
+        ClosedDay first = new ClosedDay(UUID.randomUUID(), LocalDate.of(2098, 3, 1), "Feriado");
+        repository.insertClosedDay(last);
+        repository.insertClosedDay(first);
+        repository.insertClosedDay(new ClosedDay(UUID.randomUUID(), LocalDate.of(2098, 4, 1), ""));
+
+        assertThat(repository.findClosedDaysBetween(LocalDate.of(2098, 3, 1), LocalDate.of(2098, 3, 31)))
+                .containsExactly(first, last);
+    }
+
+    @Test
     void theSameDateCannotBeClosedTwice() {
         repository.insertClosedDay(new ClosedDay(UUID.randomUUID(), LocalDate.of(2099, 7, 1), ""));
 

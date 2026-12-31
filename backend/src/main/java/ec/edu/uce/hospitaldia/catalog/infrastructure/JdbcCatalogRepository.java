@@ -115,6 +115,9 @@ class JdbcCatalogRepository implements CatalogRepository {
 
     private static final String FIND_ALL_CLOSED_DAYS =
             "SELECT id, closed_date, description FROM catalog.closed_days ORDER BY closed_date";
+    private static final String FIND_CLOSED_DAYS_BETWEEN =
+            "SELECT id, closed_date, description FROM catalog.closed_days"
+                    + " WHERE closed_date BETWEEN :from AND :to ORDER BY closed_date";
 
     private static final String FIND_CLOSED_DAY =
             "SELECT id, closed_date, description FROM catalog.closed_days WHERE id = :id";
@@ -356,6 +359,15 @@ class JdbcCatalogRepository implements CatalogRepository {
     @Override
     public List<ClosedDay> findAllClosedDays() {
         return jdbcClient.sql(FIND_ALL_CLOSED_DAYS).query(JdbcCatalogRepository::mapClosedDay).list();
+    }
+
+    @Override
+    public List<ClosedDay> findClosedDaysBetween(LocalDate from, LocalDate to) {
+        return jdbcClient.sql(FIND_CLOSED_DAYS_BETWEEN)
+                .param("from", from)
+                .param("to", to)
+                .query(JdbcCatalogRepository::mapClosedDay)
+                .list();
     }
 
     @Override
