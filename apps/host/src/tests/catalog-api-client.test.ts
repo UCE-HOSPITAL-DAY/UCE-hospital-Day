@@ -84,6 +84,20 @@ describe('booking API client', () => {
     expect(JSON.parse(sent.data as string)).toEqual(request)
   })
 })
+describe('closed day notices API client', () => {
+  it('reads the closed days of a range from GET /api/v1/closed-days', async () => {
+    const notices = [{ date: '2027-01-01', description: 'Año Nuevo' }]
+    const adapter = respondWith(notices)
+
+    await expect(createClient().getClosedDayNotices('2026-12-31', '2027-01-01')).resolves.toEqual(notices)
+
+    const sent = adapter.mock.calls[0][0]
+    expect(sent.method).toBe('get')
+    expect(sent.url).toBe('/api/v1/closed-days')
+    expect(sent.params).toEqual({ from: '2026-12-31', to: '2027-01-01' })
+  })
+})
+
 describe('appointment cancellation API client', () => {
   it('cancels an appointment with PATCH /api/v1/appointments/{appointmentId}/cancel', async () => {
     const adapter = respondWith(undefined)

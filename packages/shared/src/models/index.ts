@@ -25,3 +25,4 @@ export type {
   BookedAppointment,
 } from './appointment'
 export type { CheckoutSession } from './payment'
+export type { ClosedDayNotice } from './closed-day'
