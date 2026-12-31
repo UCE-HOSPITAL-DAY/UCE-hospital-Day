@@ -70,7 +70,7 @@ export default function PatientHomePage() {
           {next ? <NextAppointmentCard appointment={next} names={names} /> : <EmptyState message={noUpcomingMessage} />}
           <IndicatorCard
             label={quotaLabel}
-            value={`${activeAppointments(appointments).length} de ${activeAppointmentLimit}`}
+            value={`${activeAppointments(appointments, now).length} de ${activeAppointmentLimit}`}
             caption={quotaCaption}
           />
         </Box>

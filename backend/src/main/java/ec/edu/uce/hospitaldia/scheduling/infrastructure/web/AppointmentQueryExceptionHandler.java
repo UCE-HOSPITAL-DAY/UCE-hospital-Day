@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  * <p>It is hidden from OpenAPI because {@link AppointmentQueryController} documents the error.
  */
 @Hidden
-@RestControllerAdvice(assignableTypes = AppointmentQueryController.class)
+@RestControllerAdvice(assignableTypes = {AppointmentQueryController.class, AdminAppointmentController.class})
 @Order(Ordered.HIGHEST_PRECEDENCE)
 class AppointmentQueryExceptionHandler {
 

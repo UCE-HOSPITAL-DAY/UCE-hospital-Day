@@ -7,9 +7,13 @@ export type {
   AdminProfessionalPage,
   CareUnit,
   CareUnitTariff,
+  NewScheduleBlockRequest,
   Professional,
+  ScheduleBlock,
+  ScheduleDay,
   UpdateCareUnitRequest,
   UpdateProfessionalRequest,
+  UpdateScheduleBlockRequest,
 } from './catalog'
 export type { AvailabilitySlot, ProfessionalAvailability } from './availability'
 export type {

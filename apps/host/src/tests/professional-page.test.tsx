@@ -35,6 +35,12 @@ function renderPage() {
   )
 }
 
+/** The number shown in one summary tile, found by its label. */
+function tile(label: string) {
+  const summary = screen.getByRole('region', { name: 'Resumen del día' })
+  return within(summary).getByText(label).nextElementSibling?.textContent
+}
+
 /** The data rows of the agenda table, without the header row. */
 async function agendaRows() {
   const table = await screen.findByRole('table', { name: 'Citas del día' })
@@ -72,12 +78,13 @@ describe('professional page', () => {
     const [first, second] = await agendaRows()
     expect(first.textContent).toContain('09:00 – 09:15')
     expect(within(first).getByText('Confirmada')).toBeTruthy()
-    expect(within(first).getByRole('button', { name: 'Marcar atendida' })).toBeTruthy()
-    expect(within(first).getByRole('button', { name: 'Marcar ausente' })).toBeTruthy()
+    expect(within(first).getByRole('button', { name: 'Asistió' })).toBeTruthy()
+    expect(within(first).getByRole('button', { name: 'No asistió' })).toBeTruthy()
     expect(second.textContent).toContain('10:00 – 10:15')
     expect(within(second).getByText('Cancelada')).toBeTruthy()
     expect(within(second).queryByRole('button')).toBeNull()
     expect(within(second).getByText('Sin acciones')).toBeTruthy()
+    expect([tile('Citas'), tile('Atendidas'), tile('Pendientes'), tile('No asistió')]).toEqual(['2', '0', '1', '0'])
     expect(apiClient.getMyAgenda).toHaveBeenCalledWith('2027-03-01')
     expect(screen.getByText(/solo puede consultar y actualizar las citas que tiene asignadas/)).toBeTruthy()
   })
@@ -88,6 +95,7 @@ describe('professional page', () => {
 
     expect(await screen.findByText('No tienes citas asignadas para este día.')).toBeTruthy()
     expect(screen.queryByRole('table')).toBeNull()
+    expect([tile('Citas'), tile('Atendidas'), tile('Pendientes'), tile('No asistió')]).toEqual(['0', '0', '0', '0'])
   })
 
   it('explains a failed load and tries again on request', async () => {
@@ -120,9 +128,9 @@ describe('professional page', () => {
   })
 
   it.each([
-    { button: 'Marcar atendida', confirm: 'Sí, marcar atendida', outcome: 'ATTENDED', label: 'Atendida' },
-    { button: 'Marcar ausente', confirm: 'Sí, marcar ausente', outcome: 'NO_SHOW', label: 'Ausente' },
-  ] as const)('records $outcome after a confirmation and shows the stored status', async (row) => {
+    { button: 'Asistió', confirm: 'Sí, asistió', outcome: 'ATTENDED', label: 'Atendida', tile: 'Atendidas' },
+    { button: 'No asistió', confirm: 'Sí, no asistió', outcome: 'NO_SHOW', label: 'Ausente', tile: 'No asistió' },
+  ] as const)('records $outcome after a confirmation and updates the row and the tiles', async (row) => {
     apiClient.getMyAgenda.mockResolvedValue([appointment({})])
     apiClient.recordAttendance.mockResolvedValue(appointment({ status: row.outcome }))
     renderPage()
@@ -138,6 +146,8 @@ describe('professional page', () => {
     const [updated] = await agendaRows()
     expect(within(updated).getByText(row.label)).toBeTruthy()
     expect(within(updated).getByText('Sin acciones')).toBeTruthy()
+    expect(tile('Pendientes')).toBe('0')
+    expect(tile(row.tile)).toBe('1')
     expect(apiClient.recordAttendance).toHaveBeenCalledWith('appt-1', row.outcome)
     expect(apiClient.getMyAgenda).toHaveBeenCalledTimes(1)
   })
@@ -150,8 +160,8 @@ describe('professional page', () => {
     renderPage()
     const [first] = await agendaRows()
 
-    fireEvent.click(within(first).getByRole('button', { name: 'Marcar ausente' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Sí, marcar ausente' }))
+    fireEvent.click(within(first).getByRole('button', { name: 'No asistió' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, no asistió' }))
 
     const dialog = screen.getByRole('dialog')
     expect(await within(dialog).findByText(/se registra desde la hora de fin de la cita/)).toBeTruthy()
@@ -159,5 +169,6 @@ describe('professional page', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     const [unchanged] = await agendaRows()
     expect(within(unchanged).getByText('Confirmada')).toBeTruthy()
+    expect(tile('Pendientes')).toBe('1')
   })
 })

@@ -215,6 +215,64 @@ describe('professional administration API client', () => {
   })
 })
 
+describe('weekly schedule API client', () => {
+  const block = {
+    id: 'schedule-1',
+    professionalId: 'professional-1',
+    day: 'MONDAY',
+    start: '08:00',
+    end: '12:00',
+    active: true,
+  }
+
+  it('reads the blocks of a professional from GET /api/v1/admin/professionals/{professionalId}/schedules', async () => {
+    const adapter = respondWith([block])
+
+    await expect(createClient().getProfessionalSchedules('professional-1')).resolves.toEqual([block])
+
+    const sent = adapter.mock.calls[0][0]
+    expect(sent.method).toBe('get')
+    expect(sent.url).toBe('/api/v1/admin/professionals/professional-1/schedules')
+  })
+
+  it('adds a block with POST /api/v1/admin/professionals/{professionalId}/schedules', async () => {
+    const adapter = respondWith(block)
+    const request = { day: 'MONDAY' as const, start: '08:00', end: '12:00' }
+
+    await expect(createClient().createSchedule('professional-1', request)).resolves.toEqual(block)
+
+    const sent = adapter.mock.calls[0][0]
+    expect(sent.method).toBe('post')
+    expect(sent.url).toBe('/api/v1/admin/professionals/professional-1/schedules')
+    expect(JSON.parse(sent.data as string)).toEqual(request)
+  })
+
+  it('changes only the sent fields with PATCH /api/v1/admin/schedules/{scheduleId}', async () => {
+    const adapter = respondWith({ ...block, active: false })
+    const changes = { active: false }
+
+    await expect(createClient().updateSchedule('schedule-1', changes)).resolves.toEqual({
+      ...block,
+      active: false,
+    })
+
+    const sent = adapter.mock.calls[0][0]
+    expect(sent.method).toBe('patch')
+    expect(sent.url).toBe('/api/v1/admin/schedules/schedule-1')
+    expect(JSON.parse(sent.data as string)).toEqual(changes)
+  })
+
+  it('encodes the ids in the paths', async () => {
+    const adapter = respondWith([])
+
+    await createClient().getProfessionalSchedules('a/b?c')
+    await createClient().updateSchedule('d/e?f', { active: true })
+
+    expect(adapter.mock.calls[0][0].url).toBe('/api/v1/admin/professionals/a%2Fb%3Fc/schedules')
+    expect(adapter.mock.calls[1][0].url).toBe('/api/v1/admin/schedules/d%2Fe%3Ff')
+  })
+})
+
 describe('payment API client', () => {
   it('creates the checkout with POST /api/v1/payments/checkout and returns where to pay', async () => {
     const checkout = {

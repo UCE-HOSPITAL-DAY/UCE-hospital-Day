@@ -8,6 +8,7 @@ import ec.edu.uce.hospitaldia.backend.BackendApplication;
 import ec.edu.uce.hospitaldia.scheduling.application.PatientQuotaLock;
 import ec.edu.uce.hospitaldia.scheduling.domain.PatientQuota;
 import ec.edu.uce.hospitaldia.scheduling.domain.PatientQuotaExceededException;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -18,12 +19,16 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.jdbc.test.autoconfigure.JdbcTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.ContextConfiguration;
@@ -39,12 +44,14 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @JdbcTest(properties = "spring.flyway.enabled=true")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ContextConfiguration(classes = BackendApplication.class)
-@Import(JdbcPatientQuotaLock.class)
+@Import({JdbcPatientQuotaLock.class, JdbcPatientQuotaLockTests.TestClockConfig.class})
 @ActiveProfiles("test")
 @Testcontainers
 class JdbcPatientQuotaLockTests {
 
     private static final ZoneId GUAYAQUIL = ZoneId.of("America/Guayaquil");
+    /** Before every appointment below, so all of them have not ended yet (DP-352). */
+    private static final Instant NOW = Instant.parse("2026-12-27T12:00:00Z");
     private static final UUID UNIT = UUID.randomUUID();
     private static final Instant MONDAY_EIGHT = Instant.parse("2026-12-28T13:00:00Z");
     private static final Instant TUESDAY_EIGHT = Instant.parse("2026-12-29T13:00:00Z");
@@ -62,6 +69,72 @@ class JdbcPatientQuotaLockTests {
 
     @Autowired
     private PlatformTransactionManager transactionManager;
+
+    @Autowired
+    private MovableClock clock;
+
+    @BeforeEach
+    void startBeforeEveryAppointment() {
+        clock.set(NOW);
+    }
+
+    // DP-353: only appointments that have not ended by the backend clock count (DP-352).
+
+    @Test
+    void finishedPendingAndConfirmedAppointmentsAreNotCounted() {
+        UUID patient = UUID.randomUUID();
+        insert(patient, MONDAY_EIGHT, "CONFIRMED");
+        insert(patient, MONDAY_EIGHT.plusSeconds(900), "PENDING");
+        clock.set(MONDAY_EIGHT.plusSeconds(3600));
+
+        assertThat(quotaLock.lockAndRead(patient, UNIT, localDay(MONDAY_EIGHT), null))
+                .isEqualTo(new PatientQuota(0, 0));
+    }
+
+    @Test
+    void anAppointmentEndingExactlyNowIsNotCounted() {
+        UUID patient = UUID.randomUUID();
+        insert(patient, MONDAY_EIGHT, "CONFIRMED");
+        clock.set(MONDAY_EIGHT.plusSeconds(900));
+
+        assertThat(quotaLock.lockAndRead(patient, UNIT, localDay(MONDAY_EIGHT), null))
+                .isEqualTo(new PatientQuota(0, 0));
+    }
+
+    @Test
+    void anAppointmentInProgressIsCounted() {
+        UUID patient = UUID.randomUUID();
+        insert(patient, MONDAY_EIGHT, "CONFIRMED");
+        clock.set(MONDAY_EIGHT.plusSeconds(300));
+
+        assertThat(quotaLock.lockAndRead(patient, UNIT, localDay(MONDAY_EIGHT), null))
+                .isEqualTo(new PatientQuota(1, 1));
+    }
+
+    @Test
+    void aFutureAppointmentIsCountedNextToAFinishedOne() {
+        UUID patient = UUID.randomUUID();
+        insert(patient, MONDAY_EIGHT, "CONFIRMED");
+        insert(patient, TUESDAY_EIGHT, "CONFIRMED");
+        clock.set(MONDAY_EIGHT.plusSeconds(3600));
+
+        // The total counts only Tuesday; Monday's unit and day count is empty because it has ended.
+        assertThat(quotaLock.lockAndRead(patient, UNIT, localDay(MONDAY_EIGHT), null))
+                .isEqualTo(new PatientQuota(1, 0));
+        assertThat(quotaLock.lockAndRead(patient, UNIT, localDay(TUESDAY_EIGHT), null))
+                .isEqualTo(new PatientQuota(1, 1));
+    }
+
+    @Test
+    void theExcludedAppointmentIsStillLeftOutWithFinishedOnes() {
+        UUID patient = UUID.randomUUID();
+        insert(patient, MONDAY_EIGHT, "CONFIRMED");
+        UUID moved = insert(patient, TUESDAY_EIGHT, "CONFIRMED");
+        clock.set(MONDAY_EIGHT.plusSeconds(3600));
+
+        assertThat(quotaLock.lockAndRead(patient, UNIT, localDay(TUESDAY_EIGHT), moved))
+                .isEqualTo(new PatientQuota(0, 0));
+    }
 
     @Test
     void countsOnlyPendingAndConfirmedAppointments() {
@@ -173,5 +246,44 @@ class JdbcPatientQuotaLockTests {
                 .param("status", status)
                 .update();
         return id;
+    }
+
+    @TestConfiguration
+    static class TestClockConfig {
+
+        @Bean
+        @Primary
+        MovableClock movableClock() {
+            return new MovableClock(NOW);
+        }
+    }
+
+    /** A clock the tests can move; JdbcPatientQuotaLock reads it on every call. */
+    static final class MovableClock extends Clock {
+
+        private volatile Instant now;
+
+        MovableClock(Instant now) {
+            this.now = now;
+        }
+
+        void set(Instant instant) {
+            now = instant;
+        }
+
+        @Override
+        public Instant instant() {
+            return now;
+        }
+
+        @Override
+        public ZoneId getZone() {
+            return ZoneOffset.UTC;
+        }
+
+        @Override
+        public Clock withZone(ZoneId zone) {
+            return this;
+        }
     }
 }

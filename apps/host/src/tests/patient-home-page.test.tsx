@@ -78,6 +78,19 @@ describe('patient home page', () => {
     expect(apiClient.getMyAppointments).toHaveBeenCalledWith(0, 10)
   })
 
+  it('leaves out of the quota a confirmed appointment that already ended', async () => {
+    apiClient.getMyAppointments.mockResolvedValue(
+      history([
+        appointment({ appointmentId: 'ended', start: '2020-03-02T14:00:00Z', end: '2020-03-02T14:15:00Z' }),
+        appointment({ appointmentId: 'upcoming' }),
+      ]),
+    )
+    renderPage()
+
+    expect(await screen.findByText('1 de 2')).toBeTruthy()
+    expect(screen.queryByText('2 de 2')).toBeNull()
+  })
+
   it('shows an empty quota when there are no appointments', async () => {
     renderPage()
 

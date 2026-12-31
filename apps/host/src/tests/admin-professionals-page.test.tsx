@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { ThemeProvider } from '@mui/material'
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiRequestError, NetworkError } from '@uce/shared'
 import type { AdminProfessional, AdminProfessionalPage, CareUnit } from '@uce/shared'
@@ -37,7 +38,9 @@ function pageOf(items: AdminProfessional[], page = 0, totalItems = items.length)
 function renderPage() {
   render(
     <ThemeProvider theme={theme}>
-      <AdminProfessionalsPage />
+      <MemoryRouter>
+        <AdminProfessionalsPage />
+      </MemoryRouter>
     </ThemeProvider>,
   )
 }
@@ -68,6 +71,15 @@ describe('professional administration page', () => {
     expect(second.textContent).toContain('Unidad inactiva')
     expect(second.textContent).toContain('Inactivo')
     expect(apiClient.getAdminProfessionals).toHaveBeenCalledWith(0, 10)
+  })
+
+  it('links each professional to the weekly schedule', async () => {
+    apiClient.getAdminProfessionals.mockResolvedValue(pageOf([professionalOf()]))
+    renderPage()
+
+    const link = await screen.findByRole('link', { name: 'Horarios de Andrea Salazar' })
+
+    expect(link.getAttribute('href')).toBe('/admin/professionals/professional-1/schedules')
   })
 
   it('explains that there are no professionals yet', async () => {

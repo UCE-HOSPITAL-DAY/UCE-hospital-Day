@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { Alert, Card, CardContent, Stack, Typography } from '@mui/material'
+import AgendaSummary from '../components/agenda/AgendaSummary'
 import AgendaTable from '../components/agenda/AgendaTable'
 import DayNavigator from '../components/agenda/DayNavigator'
 import { EmptyState, ErrorState, LoadingState } from '../components/ui/RequestStates'
 import { clinicTimeZone } from '../config/appointments'
 import { useProfessionalAgenda } from '../hooks/useProfessionalAgenda'
 import { formatAgendaDay, shiftDay, todayIn } from '../utils/agenda-day'
+import { summarizeAgenda } from '../utils/agenda-summary'
 
 export default function ProfessionalPage() {
   const [day, setDay] = useState(() => todayIn(clinicTimeZone))
@@ -37,6 +39,7 @@ export default function ProfessionalPage() {
             </Stack>
             {state.status === 'loading' && <LoadingState label="Cargando la agenda…" />}
             {state.status === 'error' && <ErrorState message={state.message} onRetry={retry} />}
+            {state.status === 'success' && <AgendaSummary summary={summarizeAgenda(state.appointments)} />}
             {state.status === 'success' && state.appointments.length === 0 && (
               <EmptyState message="No tienes citas asignadas para este día." />
             )}

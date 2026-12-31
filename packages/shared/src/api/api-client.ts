@@ -10,10 +10,13 @@ import type {
   BookedAppointment,
   CareUnit,
   CheckoutSession,
+  NewScheduleBlockRequest,
   Professional,
   ProfessionalAvailability,
+  ScheduleBlock,
   UpdateCareUnitRequest,
   UpdateProfessionalRequest,
+  UpdateScheduleBlockRequest,
   UserProfile,
 } from '../models'
 import { createHttpClient } from './http-client'
@@ -127,6 +130,29 @@ export function createApiClient(options: ApiClientOptions) {
     async updateProfessional(professionalId: string, changes: UpdateProfessionalRequest): Promise<AdminProfessional> {
       const response = await http.patch<AdminProfessional>(
         `/api/v1/admin/professionals/${encodeURIComponent(professionalId)}`,
+        changes,
+      )
+      return response.data
+    },
+    /** GET /api/v1/admin/professionals/{professionalId}/schedules (ADMIN role): the weekly blocks, active or not. */
+    async getProfessionalSchedules(professionalId: string): Promise<ScheduleBlock[]> {
+      const response = await http.get<ScheduleBlock[]>(
+        `/api/v1/admin/professionals/${encodeURIComponent(professionalId)}/schedules`,
+      )
+      return response.data
+    },
+    /** POST /api/v1/admin/professionals/{professionalId}/schedules (ADMIN role): adds an active block. */
+    async createSchedule(professionalId: string, request: NewScheduleBlockRequest): Promise<ScheduleBlock> {
+      const response = await http.post<ScheduleBlock>(
+        `/api/v1/admin/professionals/${encodeURIComponent(professionalId)}/schedules`,
+        request,
+      )
+      return response.data
+    },
+    /** PATCH /api/v1/admin/schedules/{scheduleId} (ADMIN role): changes only the fields that are sent. */
+    async updateSchedule(scheduleId: string, changes: UpdateScheduleBlockRequest): Promise<ScheduleBlock> {
+      const response = await http.patch<ScheduleBlock>(
+        `/api/v1/admin/schedules/${encodeURIComponent(scheduleId)}`,
         changes,
       )
       return response.data
