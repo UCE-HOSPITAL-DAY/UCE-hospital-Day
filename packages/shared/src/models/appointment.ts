@@ -45,3 +45,30 @@ export interface AppointmentHistory {
   size: number
   totalItems: number
 }
+
+/** One appointment of GET /api/v1/admin/appointments, with the patient's contact when it is known. */
+export interface AdminAppointment {
+  appointment: AppointmentSummary
+  patientId: string
+  /** Missing when the patient has no local profile. */
+  patientName?: string
+  patientEmail?: string
+}
+
+/** One page of the appointments for the administrator, the most recent start first. */
+export interface AdminAppointmentPage {
+  items: AdminAppointment[]
+  /** Zero-based page number. */
+  page: number
+  size: number
+  totalItems: number
+}
+
+/** Optional filters of GET /api/v1/admin/appointments; a missing field does not filter. */
+export interface AdminAppointmentFilter {
+  professionalId?: string
+  careUnitId?: string
+  /** America/Guayaquil day, for example 2027-03-01. */
+  date?: string
+  status?: AppointmentStatus
+}

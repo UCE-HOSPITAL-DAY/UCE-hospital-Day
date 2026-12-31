@@ -88,7 +88,12 @@ describe('application routes by role (DP-330)', () => {
   const ownMenus = {
     PATIENT: [['/inicio', 'Inicio'], ['/patient', 'Agendar cita'], ['/appointments', 'Mis citas']],
     PROFESSIONAL: [['/professional', 'Agenda diaria']],
-    ADMIN: [['/admin', 'Resumen'], ['/admin/units', 'Servicios y médicos']],
+    ADMIN: [
+      ['/admin', 'Resumen'],
+      ['/admin/units', 'Servicios y médicos'],
+      ['/admin/appointments', 'Citas'],
+      ['/admin/closed-days', 'Días cerrados'],
+    ],
   }
 
   it.each([
@@ -108,12 +113,16 @@ describe('application routes by role (DP-330)', () => {
     ['PATIENT', '/admin/units', '/inicio'],
     ['PATIENT', '/admin/professionals', '/inicio'],
     ['PATIENT', '/admin/professionals/professional-1/schedules', '/inicio'],
+    ['PATIENT', '/admin/appointments', '/inicio'],
+    ['PATIENT', '/admin/closed-days', '/inicio'],
     ['PROFESSIONAL', '/patient', '/professional'],
     ['PROFESSIONAL', '/appointments', '/professional'],
     ['PROFESSIONAL', '/admin', '/professional'],
     ['PROFESSIONAL', '/admin/units', '/professional'],
     ['PROFESSIONAL', '/admin/professionals', '/professional'],
     ['PROFESSIONAL', '/admin/professionals/professional-1/schedules', '/professional'],
+    ['PROFESSIONAL', '/admin/appointments', '/professional'],
+    ['PROFESSIONAL', '/admin/closed-days', '/professional'],
     ['ADMIN', '/patient', '/admin'],
     ['ADMIN', '/appointments', '/admin'],
     ['ADMIN', '/professional', '/admin'],

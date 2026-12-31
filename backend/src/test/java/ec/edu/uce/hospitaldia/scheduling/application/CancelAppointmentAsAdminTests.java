@@ -32,9 +32,10 @@ class CancelAppointmentAsAdminTests {
 
     private final AppointmentRepository appointments = mock(AppointmentRepository.class);
     private final PaymentHoldCloser paymentHolds = mock(PaymentHoldCloser.class);
+    private final PaymentRefundRequester paymentRefunds = mock(PaymentRefundRequester.class);
     private final AppointmentEvents events = mock(AppointmentEvents.class);
-    private final CancelAppointmentAsAdmin cancelAsAdmin =
-            new CancelAppointmentAsAdmin(appointments, paymentHolds, events, Clock.fixed(NOW, ZoneOffset.UTC));
+    private final CancelAppointmentAsAdmin cancelAsAdmin = new CancelAppointmentAsAdmin(
+            appointments, paymentHolds, paymentRefunds, events, Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test
     void aConfirmedAppointmentIsCancelledAfterItsStartAndTheNoteIsRecorded() {
@@ -42,9 +43,11 @@ class CancelAppointmentAsAdminTests {
 
         cancelAsAdmin.cancel(APPOINTMENT, ADMIN, " La profesional no asistió ");
 
-        InOrder order = inOrder(appointments, events);
+        InOrder order = inOrder(appointments, paymentRefunds, events);
         order.verify(appointments).lockForChange(APPOINTMENT);
         order.verify(appointments).markCancelled(APPOINTMENT, CancelAppointmentAsAdmin.ADMIN_CANCELLED);
+        // A confirmed appointment may have been paid: its refund is requested in the same transaction.
+        order.verify(paymentRefunds).requestRefund(APPOINTMENT);
         order.verify(events).record(new AppointmentCancelled(
                 APPOINTMENT, ADMIN, CancelAppointmentAsAdmin.ADMIN_CANCELLED, "La profesional no asistió", NOW));
         verifyNoInteractions(paymentHolds);
@@ -57,6 +60,7 @@ class CancelAppointmentAsAdminTests {
         cancelAsAdmin.cancel(APPOINTMENT, ADMIN, "Emergencia");
 
         verify(paymentHolds).close(APPOINTMENT);
+        verifyNoInteractions(paymentRefunds);
     }
 
     @Test
@@ -67,7 +71,7 @@ class CancelAppointmentAsAdminTests {
                 .isInstanceOf(CancellationReasonRequiredException.class);
 
         verify(appointments, never()).markCancelled(any(), any());
-        verifyNoInteractions(paymentHolds, events);
+        verifyNoInteractions(paymentHolds, paymentRefunds, events);
     }
 
     @Test
@@ -78,7 +82,7 @@ class CancelAppointmentAsAdminTests {
                 .isInstanceOf(AppointmentNotActiveException.class);
 
         verify(appointments, never()).markCancelled(any(), any());
-        verifyNoInteractions(events);
+        verifyNoInteractions(paymentRefunds, events);
     }
 
     @Test

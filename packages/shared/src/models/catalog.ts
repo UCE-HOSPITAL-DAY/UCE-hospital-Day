@@ -100,3 +100,18 @@ export interface UpdateScheduleBlockRequest {
   end?: string
   active?: boolean
 }
+
+/** A weekday without attention (BR-14), as GET /api/v1/admin/closed-days returns it. */
+export interface AdminClosedDay {
+  id: string
+  /** America/Guayaquil date, for example 2027-01-01. */
+  date: string
+  /** Empty when the administrator wrote none. */
+  description: string
+}
+
+/** Body of POST /api/v1/admin/closed-days. */
+export interface CreateClosedDayRequest {
+  date: string
+  description?: string
+}

@@ -304,3 +304,66 @@ describe('payment API client', () => {
     expect(JSON.parse(sent.data as string)).toEqual({ appointmentId: 'appointment-1' })
   })
 })
+
+describe('administrator appointments API client', () => {
+  it('reads one page of filtered appointments from GET /api/v1/admin/appointments', async () => {
+    const page = { items: [], page: 0, size: 10, totalItems: 0 }
+    const adapter = respondWith(page)
+
+    await expect(
+      createClient().getAdminAppointments({ careUnitId: 'unit-1', date: '2027-03-01', status: 'CONFIRMED' }, 0, 10),
+    ).resolves.toEqual(page)
+
+    const sent = adapter.mock.calls[0][0]
+    expect(sent.method).toBe('get')
+    expect(sent.url).toBe('/api/v1/admin/appointments')
+    expect(sent.params).toEqual({ careUnitId: 'unit-1', date: '2027-03-01', status: 'CONFIRMED', page: 0, size: 10 })
+  })
+
+  it('cancels an appointment for the hospital with the reason in the body', async () => {
+    const adapter = respondWith(undefined)
+
+    await expect(createClient().cancelAppointmentAsAdmin('a/b?c', 'El médico no llegó')).resolves.toBeUndefined()
+
+    const sent = adapter.mock.calls[0][0]
+    expect(sent.method).toBe('patch')
+    expect(sent.url).toBe('/api/v1/appointments/a%2Fb%3Fc/cancel')
+    expect(JSON.parse(sent.data as string)).toEqual({ reason: 'El médico no llegó' })
+  })
+})
+
+describe('closed days API client', () => {
+  const closedDay = { id: 'closed-1', date: '2027-01-01', description: 'Año Nuevo' }
+
+  it('reads the closed days from GET /api/v1/admin/closed-days', async () => {
+    const adapter = respondWith([closedDay])
+
+    await expect(createClient().getClosedDays()).resolves.toEqual([closedDay])
+
+    const sent = adapter.mock.calls[0][0]
+    expect(sent.method).toBe('get')
+    expect(sent.url).toBe('/api/v1/admin/closed-days')
+  })
+
+  it('registers a closed day with POST /api/v1/admin/closed-days', async () => {
+    const adapter = respondWith(closedDay)
+    const request = { date: '2027-01-01', description: 'Año Nuevo' }
+
+    await expect(createClient().createClosedDay(request)).resolves.toEqual(closedDay)
+
+    const sent = adapter.mock.calls[0][0]
+    expect(sent.method).toBe('post')
+    expect(sent.url).toBe('/api/v1/admin/closed-days')
+    expect(JSON.parse(sent.data as string)).toEqual(request)
+  })
+
+  it('removes a closed day with DELETE /api/v1/admin/closed-days/{closedDayId}', async () => {
+    const adapter = respondWith(undefined)
+
+    await expect(createClient().removeClosedDay('a/b?c')).resolves.toBeUndefined()
+
+    const sent = adapter.mock.calls[0][0]
+    expect(sent.method).toBe('delete')
+    expect(sent.url).toBe('/api/v1/admin/closed-days/a%2Fb%3Fc')
+  })
+})

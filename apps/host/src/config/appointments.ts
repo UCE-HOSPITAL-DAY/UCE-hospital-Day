@@ -14,4 +14,11 @@ export const billingModeLabels = {
 /** Why an appointment was cancelled, when the patient should know it. */
 export const cancellationReasonLabels: Partial<Record<string, string>> = {
   PAYMENT_EXPIRED: 'Se canceló porque el pago no se completó a tiempo.',
+  ADMIN_CANCELLED: 'El hospital canceló esta cita. Comunícate con el Hospital del Día para más información.',
 }
+
+/** Appointments on each page of the administrator's list. */
+export const adminAppointmentPageSize = 10
+
+/** Same limit as the note column of the backend (scheduling.appointment_events). */
+export const adminCancellationReasonLimit = 500
