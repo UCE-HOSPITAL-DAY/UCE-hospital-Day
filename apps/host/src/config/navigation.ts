@@ -1,5 +1,14 @@
 import type { UserRole } from '@uce/shared'
-import { AgendaIcon, ClockIcon, CrossIcon, DashboardIcon, EventIcon, HomeIcon, ReportIcon } from '../components/shell/icons'
+import {
+  AgendaIcon,
+  BlockIcon,
+  ClockIcon,
+  CrossIcon,
+  DashboardIcon,
+  EventIcon,
+  HomeIcon,
+  ReportIcon,
+} from '../components/shell/icons'
 import type { NavItem, UpcomingNavItem } from '../components/shell/types'
 
 export interface RoleNavItem extends NavItem {
@@ -18,6 +27,8 @@ export const mainMenu: RoleNavItem[] = [
   { to: '/professional', label: 'Agenda diaria', icon: AgendaIcon, role: 'PROFESSIONAL' },
   { to: '/admin', label: 'Resumen', icon: DashboardIcon, role: 'ADMIN' },
   { to: '/admin/units', label: 'Servicios y médicos', icon: CrossIcon, role: 'ADMIN' },
+  { to: '/admin/appointments', label: 'Citas', icon: AgendaIcon, role: 'ADMIN' },
+  { to: '/admin/closed-days', label: 'Días cerrados', icon: BlockIcon, role: 'ADMIN' },
 ]
 
 /** Menu entries that a user with these roles can see, in menu order. */
