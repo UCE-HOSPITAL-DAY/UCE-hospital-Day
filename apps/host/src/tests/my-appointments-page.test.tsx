@@ -79,6 +79,18 @@ describe('my appointments page', () => {
     expect(apiClient.getMyAppointments).toHaveBeenCalledWith(0, 10)
   })
 
+  it('tells the patient that the hospital cancelled the appointment', async () => {
+    apiClient.getMyAppointments.mockResolvedValue(
+      history([appointment({ status: 'CANCELLED', cancellationReason: 'ADMIN_CANCELLED' })]),
+    )
+    renderPage()
+
+    const [item] = within(await screen.findByRole('list')).getAllByRole('listitem')
+    expect(item.textContent).toContain(
+      'El hospital canceló esta cita. Comunícate con el Hospital del Día para más información.',
+    )
+  })
+
   it('offers to cancel and reschedule only the active appointments that have not started', async () => {
     apiClient.getMyAppointments.mockResolvedValue(
       history([

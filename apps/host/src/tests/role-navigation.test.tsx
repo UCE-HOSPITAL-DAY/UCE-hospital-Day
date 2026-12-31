@@ -37,7 +37,12 @@ describe('menu and home by role', () => {
   it('gives each role only its own entry and home', () => {
     expect(menuFor(['PATIENT']).map((item) => item.to)).toEqual(['/inicio', '/patient', '/appointments'])
     expect(menuFor(['PROFESSIONAL']).map((item) => item.to)).toEqual(['/professional'])
-    expect(menuFor(['ADMIN']).map((item) => item.to)).toEqual(['/admin', '/admin/units'])
+    expect(menuFor(['ADMIN']).map((item) => item.to)).toEqual([
+      '/admin',
+      '/admin/units',
+      '/admin/appointments',
+      '/admin/closed-days',
+    ])
     expect(homePathFor(['PROFESSIONAL'])).toBe('/professional')
   })
 
@@ -48,6 +53,8 @@ describe('menu and home by role', () => {
       '/appointments',
       '/admin',
       '/admin/units',
+      '/admin/appointments',
+      '/admin/closed-days',
     ])
     expect(homePathFor(['ADMIN', 'PATIENT'])).toBe('/inicio')
   })
@@ -68,6 +75,8 @@ describe('signed-in menu', () => {
       [
         ['/admin', 'Resumen'],
         ['/admin/units', 'Servicios y médicos'],
+        ['/admin/appointments', 'Citas'],
+        ['/admin/closed-days', 'Días cerrados'],
       ],
     ],
   ] as const)('shows a %s only its own entries, with the approved labels', (role, path, entries) => {
@@ -111,7 +120,12 @@ describe('upcoming menu entries', () => {
     )
 
     const menu = within(screen.getByRole('navigation', { name: 'Principal' }))
-    expect(menu.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/admin', '/admin/units'])
+    expect(menu.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/admin',
+      '/admin/units',
+      '/admin/appointments',
+      '/admin/closed-days',
+    ])
     const entry = menu.getByRole('button', { name: /Reportes/ })
     expect(entry.getAttribute('aria-disabled')).toBe('true')
     expect(within(entry).getByText('Pronto')).toBeTruthy()
