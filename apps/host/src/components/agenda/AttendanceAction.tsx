@@ -16,15 +16,15 @@ import { describeAttendanceError } from './agenda-errors'
 
 const copy = {
   ATTENDED: {
-    button: 'Marcar atendida',
-    title: '¿Marcar la cita como atendida?',
-    confirm: 'Sí, marcar atendida',
+    button: 'Asistió',
+    title: '¿Confirmas que el paciente asistió?',
+    confirm: 'Sí, asistió',
     color: 'primary',
   },
   NO_SHOW: {
-    button: 'Marcar ausente',
-    title: '¿Marcar la cita como ausente?',
-    confirm: 'Sí, marcar ausente',
+    button: 'No asistió',
+    title: '¿Confirmas que el paciente no asistió?',
+    confirm: 'Sí, no asistió',
     color: 'warning',
   },
 } as const satisfies Record<AttendanceOutcome, { button: string; title: string; confirm: string; color: string }>
