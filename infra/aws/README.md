@@ -207,6 +207,27 @@ Token validation (DP-300): the backend receives `KEYCLOAK_ISSUER_URI` (`<PUBLIC_
 
 To allow a new web origin, set `CORS_ALLOWED_ORIGINS` (comma separated) in `.env`. The default list covers `PUBLIC_URL`, `http://localhost:5173`, Tauri and Capacitor; if you set the variable, include `PUBLIC_URL` too.
 
+## Container images (DP-254)
+
+GitHub Actions builds the two application images, scans them with Trivy and publishes them to DockerHub ([docker-publish.yml](../../.github/workflows/docker-publish.yml)). `<DOCKERHUB_USERNAME>` is the account stored in GitHub Secrets (see [SECRETS.md](../SECRETS.md)).
+
+| Image | Built from |
+| --- | --- |
+| `<DOCKERHUB_USERNAME>/uce-backend` | `backend/Dockerfile` |
+| `<DOCKERHUB_USERNAME>/uce-host` | `apps/host/Dockerfile` (context: repository root) |
+
+| Event | Published tags | `PUBLIC_URL` in the web image |
+| --- | --- | --- |
+| Pull request to `test` or `main` | None: only builds and scans | The one of the target branch |
+| Push to `test` | `test`, `test-<short sha>` | QA |
+| Push to `main` | `latest`, `<short sha>` | PROD |
+
+`<short sha>` is the first 7 characters of the commit. An image with a CRITICAL vulnerability that has a fix is not published.
+
+The web image holds the public URL of its environment, because Vite reads it at build time: do not run a `test` image on PROD, or the opposite. The images contain no secrets; the backend receives its settings at runtime.
+
+The instances do not use these images yet: `docker-compose.prod.yml` still builds them on the server until DP-255.
+
 ## Verify
 
 ```bash
