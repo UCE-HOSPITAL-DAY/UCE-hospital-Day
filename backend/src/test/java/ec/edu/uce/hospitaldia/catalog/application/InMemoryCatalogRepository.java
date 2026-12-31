@@ -1,6 +1,7 @@
 package ec.edu.uce.hospitaldia.catalog.application;
 
 import ec.edu.uce.hospitaldia.catalog.domain.CareUnit;
+import ec.edu.uce.hospitaldia.catalog.domain.ClosedDay;
 import ec.edu.uce.hospitaldia.catalog.domain.Professional;
 import ec.edu.uce.hospitaldia.catalog.domain.WorkingSchedule;
 import java.time.LocalDate;
@@ -19,6 +20,7 @@ class InMemoryCatalogRepository implements CatalogRepository {
     private final List<Professional> professionals = new ArrayList<>();
     private final Map<UUID, List<WeeklyScheduleEntry>> schedules = new HashMap<>();
     private final List<WorkingSchedule> workingSchedules = new ArrayList<>();
+    private final List<ClosedDay> closedDays = new ArrayList<>();
     CareUnit add(CareUnit careUnit) {
         careUnits.add(careUnit);
         return careUnit;
@@ -200,5 +202,28 @@ class InMemoryCatalogRepository implements CatalogRepository {
     @Override
     public Set<LocalDate> findClosedDates(LocalDate from, LocalDate to) {
         return Set.of(); // the application tests have no closed days
+    }
+
+    @Override
+    public List<ClosedDay> findAllClosedDays() {
+        return closedDays.stream().sorted(Comparator.comparing(ClosedDay::date)).toList();
+    }
+
+    @Override
+    public Optional<ClosedDay> findClosedDay(UUID closedDayId) {
+        return closedDays.stream().filter(closedDay -> closedDay.id().equals(closedDayId)).findFirst();
+    }
+
+    @Override
+    public void insertClosedDay(ClosedDay closedDay) {
+        if (closedDays.stream().anyMatch(existing -> existing.date().equals(closedDay.date()))) {
+            throw new ClosedDayAlreadyExistsException(closedDay.date(), null);
+        }
+        closedDays.add(closedDay);
+    }
+
+    @Override
+    public void deleteClosedDay(UUID closedDayId) {
+        closedDays.removeIf(closedDay -> closedDay.id().equals(closedDayId));
     }
 }

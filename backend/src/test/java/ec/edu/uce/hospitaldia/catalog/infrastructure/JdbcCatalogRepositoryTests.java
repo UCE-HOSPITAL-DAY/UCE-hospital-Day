@@ -8,14 +8,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ec.edu.uce.hospitaldia.backend.BackendApplication;
+import ec.edu.uce.hospitaldia.catalog.application.ClosedDayAlreadyExistsException;
 import ec.edu.uce.hospitaldia.catalog.application.DuplicateCareUnitNameException;
 import ec.edu.uce.hospitaldia.catalog.application.ProfessionalUserTakenException;
 import ec.edu.uce.hospitaldia.catalog.application.WeeklyScheduleEntry;
 import ec.edu.uce.hospitaldia.catalog.domain.CareUnit;
+import ec.edu.uce.hospitaldia.catalog.domain.ClosedDay;
 import ec.edu.uce.hospitaldia.catalog.domain.Professional;
 import ec.edu.uce.hospitaldia.catalog.domain.ServiceTariff;
 import ec.edu.uce.hospitaldia.catalog.domain.WorkingSchedule;
 import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
@@ -381,4 +384,34 @@ class JdbcCatalogRepositoryTests {
 
         assertThat(repository.findWeeklySchedule(ana)).containsExactly(
                 new WeeklyScheduleEntry(DayOfWeek.MONDAY, LocalTime.of(7, 30), LocalTime.of(12, 0)));
-    }}
+    }
+
+    @Test
+    void closedDaysAreSavedListedByDateFoundAndDeleted() {
+        ClosedDay later = new ClosedDay(UUID.randomUUID(), LocalDate.of(2099, 6, 2), "Mantenimiento");
+        ClosedDay earlier = new ClosedDay(UUID.randomUUID(), LocalDate.of(2099, 6, 1), "");
+        repository.insertClosedDay(later);
+        repository.insertClosedDay(earlier);
+
+        assertThat(repository.findAllClosedDays()).containsSubsequence(earlier, later);
+        assertThat(repository.findClosedDay(later.id())).contains(later);
+        assertThat(repository.findClosedDates(LocalDate.of(2099, 6, 1), LocalDate.of(2099, 6, 30)))
+                .containsExactlyInAnyOrder(earlier.date(), later.date());
+
+        repository.deleteClosedDay(later.id());
+
+        assertThat(repository.findClosedDay(later.id())).isEmpty();
+        assertThat(repository.findClosedDay(earlier.id())).contains(earlier);
+    }
+
+    @Test
+    void theSameDateCannotBeClosedTwice() {
+        repository.insertClosedDay(new ClosedDay(UUID.randomUUID(), LocalDate.of(2099, 7, 1), ""));
+
+        ClosedDay sameDate = new ClosedDay(UUID.randomUUID(), LocalDate.of(2099, 7, 1), "");
+
+        assertThatThrownBy(() -> repository.insertClosedDay(sameDate))
+                .isInstanceOf(ClosedDayAlreadyExistsException.class);
+    }
+}
+

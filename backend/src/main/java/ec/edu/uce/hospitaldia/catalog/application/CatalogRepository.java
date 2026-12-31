@@ -1,6 +1,7 @@
 package ec.edu.uce.hospitaldia.catalog.application;
 
 import ec.edu.uce.hospitaldia.catalog.domain.CareUnit;
+import ec.edu.uce.hospitaldia.catalog.domain.ClosedDay;
 import ec.edu.uce.hospitaldia.catalog.domain.Professional;
 import ec.edu.uce.hospitaldia.catalog.domain.WorkingSchedule;
 import java.time.LocalDate;
@@ -114,4 +115,20 @@ public interface CatalogRepository {
 
     /** Returns the institutional closed dates between {@code from} and {@code to}, both included. */
     Set<LocalDate> findClosedDates(LocalDate from, LocalDate to);
+
+    /** Returns every closed day, ordered by date. */
+    List<ClosedDay> findAllClosedDays();
+
+    /** Returns the closed day with the given id. */
+    Optional<ClosedDay> findClosedDay(UUID closedDayId);
+
+    /**
+     * Inserts a closed day.
+     *
+     * @throws ClosedDayAlreadyExistsException when the date is already closed
+     */
+    void insertClosedDay(ClosedDay closedDay);
+
+    /** Deletes the closed day with the given id. */
+    void deleteClosedDay(UUID closedDayId);
 }
