@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { ThemeProvider } from '@mui/material'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AppointmentStatus, AppointmentSummary } from '@uce/shared'
@@ -27,6 +27,18 @@ function appointment(minutesToStart: number, status: AppointmentStatus): Appoint
 
 async function renderPage(items: AppointmentSummary[], totalItems = items.length) {
   apiClient.getMyAppointments.mockResolvedValue({ items, page: 0, size: 10, totalItems })
+  await renderTabs()
+}
+
+/** Renders the page with an API that splits the appointments into pages. */
+async function renderPages(all: AppointmentSummary[]) {
+  apiClient.getMyAppointments.mockImplementation((page: number, size: number) =>
+    Promise.resolve({ items: all.slice(page * size, (page + 1) * size), page, size, totalItems: all.length }),
+  )
+  await renderTabs()
+}
+
+async function renderTabs() {
   render(
     <ThemeProvider theme={theme}>
       <MyAppointmentsPage />
@@ -35,8 +47,11 @@ async function renderPage(items: AppointmentSummary[], totalItems = items.length
   await screen.findByRole('tablist', { name: 'Tus citas' })
 }
 
+/** The statuses in the open tab, without the pagination buttons, which are list items too. */
 function statuses() {
-  return screen.getAllByRole('listitem').map((item) => item.querySelector('.MuiChip-label')?.textContent)
+  return within(screen.getByRole('tabpanel'))
+    .getAllByRole('listitem')
+    .map((item) => item.querySelector('.MuiChip-label')?.textContent)
 }
 
 beforeEach(() => apiClient.getMyAppointments.mockReset())
@@ -77,6 +92,37 @@ describe('my appointments tabs', () => {
 
     expect(screen.getByText('Todavía no tienes citas en el historial.')).toBeTruthy()
     expect(screen.queryByRole('list')).toBeNull()
+  })
+
+  it('explains that another page may have the upcoming appointments', async () => {
+    const all = [
+      ...[120, 60].map((minutes) => appointment(minutes, 'CONFIRMED')),
+      ...Array.from({ length: 11 }, (_, index) => appointment(-60 * (index + 1), 'ATTENDED')),
+    ]
+    await renderPages(all)
+    expect(statuses()).toEqual(['Confirmada', 'Confirmada'])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ir a la página 2' }))
+
+    expect(await screen.findByText('No hay citas de esta pestaña en esta página.')).toBeTruthy()
+    expect(screen.queryByText('No tienes citas próximas.')).toBeNull()
+  })
+
+  it('explains that another page may have the history', async () => {
+    const all = [
+      ...Array.from({ length: 10 }, (_, index) => appointment(60 * (10 - index), 'CONFIRMED')),
+      ...[-60, -120, -180].map((minutes) => appointment(minutes, 'ATTENDED')),
+    ]
+    await renderPages(all)
+    fireEvent.click(screen.getByRole('tab', { name: 'Historial' }))
+
+    expect(screen.getByText('No hay citas de esta pestaña en esta página.')).toBeTruthy()
+    expect(screen.queryByText('Todavía no tienes citas en el historial.')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ir a la página 2' }))
+
+    await screen.findAllByText('Atendida')
+    expect(statuses()).toEqual(['Atendida', 'Atendida', 'Atendida'])
   })
 
   it('moves between the tabs with the arrow keys and leaves only the selected one in the tab order', async () => {

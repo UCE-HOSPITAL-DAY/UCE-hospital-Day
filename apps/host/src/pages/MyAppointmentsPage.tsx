@@ -70,7 +70,9 @@ export default function MyAppointmentsPage() {
               <>
                 {requestState}
                 {state.status === 'success' && appointments[value].length === 0 && (
-                  <EmptyState message={emptyMessage} />
+                  <EmptyState
+                    message={pageCount > 1 ? 'No hay citas de esta pestaña en esta página.' : emptyMessage}
+                  />
                 )}
                 {appointments[value].length > 0 && (
                   <AppointmentHistoryList
