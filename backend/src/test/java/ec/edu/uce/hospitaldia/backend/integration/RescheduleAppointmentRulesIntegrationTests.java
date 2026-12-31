@@ -178,6 +178,29 @@ class RescheduleAppointmentRulesIntegrationTests {
         assertUnchangedAfter(SlotUnavailableException.class, TUESDAY_0800);
     }
 
+    @Test
+    void twoCommandsForTheSameNewTimeMoveTheAppointmentOnce() throws Exception {
+        CountDownLatch ready = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            List<CompletableFuture<Throwable>> attempts = List.of(attempt(pool, ready), attempt(pool, ready));
+            ready.countDown();
+            List<Throwable> results = attempts.stream().map(CompletableFuture::join).toList();
+
+            assertThat(results).filteredOn(result -> result == null).hasSize(1);
+            assertThat(results).filteredOn(result -> result != null)
+                    .singleElement()
+                    .isInstanceOf(SlotUnavailableException.class);
+        } finally {
+            pool.shutdown();
+            assertThat(pool.awaitTermination(30, TimeUnit.SECONDS)).isTrue();
+        }
+
+        assertThat(stored().start()).isEqualTo(MONDAY_1000);
+        assertThat(stored().revision()).isEqualTo(1);
+        assertThat(events()).isEqualTo(1);
+    }
+
     /** Asserts the command fails and the appointment, its revision and its events stay as they were. */
     private void assertUnchangedAfter(Class<? extends RuntimeException> rejection, Instant newStart) {
         Stored before = stored();
