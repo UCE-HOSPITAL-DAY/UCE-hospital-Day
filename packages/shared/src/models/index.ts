@@ -3,10 +3,12 @@ export type { ApiError } from './api-error'
 export type {
   AdminCareUnit,
   AdminCareUnitPage,
+  AdminClosedDay,
   AdminProfessional,
   AdminProfessionalPage,
   CareUnit,
   CareUnitTariff,
+  CreateClosedDayRequest,
   NewScheduleBlockRequest,
   Professional,
   ScheduleBlock,
@@ -17,6 +19,9 @@ export type {
 } from './catalog'
 export type { AvailabilitySlot, ProfessionalAvailability } from './availability'
 export type {
+  AdminAppointment,
+  AdminAppointmentFilter,
+  AdminAppointmentPage,
   AppointmentHistory,
   AppointmentSummary,
   AttendanceOutcome,
