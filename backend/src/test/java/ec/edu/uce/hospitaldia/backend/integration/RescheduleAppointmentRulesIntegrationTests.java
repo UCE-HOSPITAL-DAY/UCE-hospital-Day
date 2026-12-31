@@ -150,6 +150,16 @@ class RescheduleAppointmentRulesIntegrationTests {
                 ReplacementOutsideBookingWindowException.class, MONDAY_0700.plus(Duration.ofMinutes(minutesAhead)));
     }
 
+    @Test
+    void theAppointmentDoesNotCountAgainstItsOwnQuota() {
+        // The patient already has the maximum of two active appointments, this one included.
+        insertConfirmed(patient, UUID.randomUUID(), TUESDAY_0800);
+
+        rescheduleAppointment.reschedule(appointment, patient, MONDAY_1000);
+
+        assertThat(stored().start()).isEqualTo(MONDAY_1000);
+    }
+
     /** Asserts the command fails and the appointment, its revision and its events stay as they were. */
     private void assertUnchangedAfter(Class<? extends RuntimeException> rejection, Instant newStart) {
         Stored before = stored();
