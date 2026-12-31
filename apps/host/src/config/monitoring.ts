@@ -17,11 +17,16 @@ const collectNothing = {
   stackFrameVariables: false,
 }
 
-/** Last check before sending: keeps the error and the page path, without the query string. */
+/**
+ * Last check before sending: keeps the error types, their stack traces and the page path without the
+ * query string. The error messages are removed because some could include patient data.
+ */
 export function removePersonalData(event: ErrorEvent): ErrorEvent {
   delete event.user
   delete event.extra
   delete event.breadcrumbs
+  delete event.message
+  event.exception?.values?.forEach((exception) => delete exception.value)
   event.request = event.request?.url ? { url: event.request.url.split(/[?#]/)[0] } : undefined
   return event
 }

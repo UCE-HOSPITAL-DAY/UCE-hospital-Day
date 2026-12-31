@@ -298,7 +298,7 @@ Two Sentry projects receive the unexpected errors: `uce-backend` (Spring Boot) a
 
 Then run `docker compose -f docker-compose.prod.yml up -d --build`: Vite reads the web values at build time. While a DSN is empty, Sentry is off in that application. Never commit a DSN.
 
-Only errors are sent: no tracing, profiling, session replay or breadcrumbs. Personal data is never collected: no user, IP address, headers, cookies, query strings or request bodies. The backend also removes the exception messages, because some include stored values; read the full message in `docker compose -f docker-compose.prod.yml logs backend`. When you add a log or an error message, do not write patient data in it.
+Only errors are sent: no tracing, profiling, session replay or breadcrumbs. Personal data is never collected: no user, IP address, headers, cookies, query strings or request bodies. Both applications also remove the error messages, because some could include patient data: Sentry receives the error type and the stack trace. Read the full backend message in `docker compose -f docker-compose.prod.yml logs backend`; the web app shows rendering errors in the browser console. When you add a log or an error message, do not write patient data in it.
 
 ### Site24x7 (availability)
 

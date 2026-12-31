@@ -11,7 +11,7 @@ vi.mock('@sentry/react', async (importOriginal) => {
 const DSN = 'http://public@localhost:1/1'
 
 function BrokenPage(): never {
-  throw new Error('render failed')
+  throw new TypeError('Paciente Juan Pérez, cédula 1712345678')
 }
 
 describe('monitoring', () => {
@@ -30,7 +30,7 @@ describe('monitoring', () => {
     expect(Sentry.init).not.toHaveBeenCalled()
   })
 
-  it('reports a React rendering error once, with the environment', async () => {
+  it('reports a React rendering error once, with its type and stack trace but not its message', async () => {
     vi.stubEnv('VITE_SENTRY_DSN', DSN)
     vi.stubEnv('VITE_SENTRY_ENVIRONMENT', 'qa')
     vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -44,7 +44,11 @@ describe('monitoring', () => {
 
     expect(send).toHaveBeenCalledTimes(1)
     const body = String(send.mock.calls[0][1]?.body)
-    expect(body).toContain('render failed')
+    expect(body).toContain('"type":"TypeError"')
+    expect(body).toMatch(/"filename":"[^"]*monitoring\.test\.tsx/)
+    expect(body).toMatch(/"lineno":\d+/)
+    expect(body).not.toContain('Juan Pérez')
+    expect(body).not.toContain('1712345678')
     expect(body).toContain('"environment":"qa"')
   })
 
@@ -67,6 +71,7 @@ describe('monitoring', () => {
       user: { email: 'ana@example.com' },
       extra: { patient: 'Ana' },
       breadcrumbs: [{ message: 'Ana' }],
+      message: 'Paciente Ana',
       request: {
         url: 'https://example.com/auth/callback?code=abc#top',
         headers: { Referer: 'https://example.com/?email=ana@example.com' },
@@ -77,7 +82,7 @@ describe('monitoring', () => {
     expect(event).toEqual({
       type: undefined,
       request: { url: 'https://example.com/auth/callback' },
-      exception: { values: [{ type: 'Error', value: 'render failed' }] },
+      exception: { values: [{ type: 'Error' }] },
     })
   })
 })
