@@ -46,7 +46,7 @@ export default function AppointmentActions({
           describedBy={deadlineId}
         />
       </Stack>
-      <Typography id={deadlineId} variant="body2" color="text.secondary">
+      <Typography id={deadlineId} variant="body2" color="textSecondary">
         {deadlinePassed
           ? `Ya no puedes cancelar ni reprogramar: faltan menos de ${changeDeadlineMinutes} minutos para el inicio.`
           : `Puedes cancelar o reprogramar hasta ${changeDeadlineMinutes} minutos antes.`}

@@ -49,6 +49,8 @@ export const theme = createTheme({
         },
       },
     },
+    // The tab list clips what is outside each tab, so the focus ring is drawn inside it.
+    MuiTab: { styleOverrides: { root: { '&.Mui-focusVisible': { outlineOffset: -3, boxShadow: 'none' } } } },
     MuiIconButton: { styleOverrides: { root: { minWidth: 44, minHeight: 44 } } },
     MuiPaper: { styleOverrides: { rounded: { borderRadius: shape.radius.card } } },
     MuiChip: { styleOverrides: { root: { borderRadius: shape.radius.pill, fontWeight: 600 } } },

@@ -42,10 +42,10 @@ export default function AppointmentHistoryList({
           >
             <Stack spacing={0.5}>
               <Typography sx={{ fontWeight: 600 }}>{formatSlotDate(appointment.start, timeZone)}</Typography>
-              <Typography color="text.secondary">
+              <Typography color="textSecondary">
                 {formatSlotTime(appointment.start, timeZone)} – {formatSlotTime(appointment.end, timeZone)}
               </Typography>
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" color="textSecondary">
                 {billingModeLabels[appointment.billingMode]}
               </Typography>
               {reason && <Typography variant="body2">{reason}</Typography>}
